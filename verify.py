@@ -86,27 +86,32 @@ def path_ends(size, edges):
 
 def alternating_cycle(original_bits, original_edges):
     """Insert carry identities, then connect the path components into one cycle."""
-    bits, edges, translated = [], [], []
+    bits, edges, _, _ = cycle_layout(original_bits, original_edges)
+    return bits, edges
 
-    def insert(path, local_target, tails=()):
+
+def cycle_layout(original_bits, original_edges):
+    bits, edges, translated, insertions = [], [], [], []
+
+    def insert(path, local_target, configurations, tails=(), *, column=None):
         start = add_block(bits, (bit(local_target, j) for j in range(len(path))), False)
         order = [start + j for j in path]
         if tails:
             order = [tails[0], *order, tails[1]]
         edges.extend(zip(order, order[1:]))
+        insertions.append((start, configurations, column))
 
-    for value in original_bits:
+    for column, value in enumerate(original_bits):
         if bits and bits[-1] == value:
-            path, local_target, _ = IDENTITIES[1 - value]
-            insert(path, local_target)
+            insert(*IDENTITIES[1 - value], column=column)
         translated.append(len(bits))
         bits.append(value)
     edges.extend((translated[u], translated[v]) for u, v in original_edges)
     paths = path_ends(len(bits), edges)
     for (_, end), (start, _) in zip(paths, paths[1:]):
-        insert(*BRIDGE[:2], (end, start))
-    insert(*CLOSURE[:2], (paths[-1][1], paths[0][0]))
-    return bits, edges
+        insert(*BRIDGE, (end, start))
+    insert(*CLOSURE, (paths[-1][1], paths[0][0]))
+    return bits, edges, translated, insertions
 
 
 def assert_cycle(bits, edges):
@@ -203,6 +208,103 @@ def check_alternating_reduction():
         positive += bool(expected)
         max_columns = max(max_columns, len(bits))
     return len(formulas), positive, max_columns
+
+
+def affine_tseitin_core(vertex_count, graph_edges, charged_vertex, doubled_bits):
+    """Build the cubic Tseitin path forest and evaluate twice its affine edge values."""
+    bits, edges, values = [], [], []
+    ports = [[] for _ in range(vertex_count)]
+
+    def edge(u, v, value):
+        edges.append((u, v))
+        values.append(value)
+
+    def cap(column, value):
+        start = add_block(bits, (0, 1, 1))
+        edge(column, start, value)
+        edge(start, start + 2, value)
+        edge(start + 1, start + 2, 2 - value)
+
+    for (u, v), value in zip(graph_edges, doubled_bits):
+        start = add_block(bits, (0, 0, 1, 1))
+        ports[u].append((start, value))
+        ports[v].append((start + 1, value))
+        edge(start, start + 3, value)
+        edge(start + 2, start + 3, 2 - value)
+
+    for vertex, ((u, a), (v, b), (w, c)) in enumerate(ports):
+        charge = int(vertex == charged_vertex)
+        start = add_block(bits, (0, charge, 1))
+        quotient, remainder = divmod(a + b + c - 2 * charge, 2)
+        assert remainder == 0
+        edge(u, start, a)
+        edge(v, start + 1, b)
+        edge(w, start + 1, c)
+        cap(start, a)
+        cap(start + 2, 2 - quotient)
+
+    return bits, edges, values
+
+
+def check_affine_tseitin():
+    evaluations = 0
+    for vertex_count in (4, 6, 8, 10, 12):
+        halfway = vertex_count // 2
+        graph_edges = (
+            [(v, (v + 1) % vertex_count) for v in range(vertex_count)]
+            + [(v, v + halfway) for v in range(halfway)]
+        )
+        for charged_vertex in (0, vertex_count - 1):
+            for basis_index in range(-1, len(graph_edges)):
+                # The zero vector and each unit vector determine an affine polynomial.
+                doubled_bits = [2 * int(j == basis_index) for j in range(len(graph_edges))]
+                bits, edges, values = affine_tseitin_core(
+                    vertex_count, graph_edges, charged_vertex, doubled_bits
+                )
+                selected = [0] * len(bits)
+                for (u, v), value in zip(edges, values):
+                    selected[u] += value
+                    selected[v] += value
+                carries = [0]
+                for degree, wanted in zip(selected, bits):
+                    carry, remainder = divmod(degree + carries[-1] - 2 * wanted, 2)
+                    assert remainder == 0
+                    carries.append(carry)
+                assert carries[-1] == 0
+
+                cycle_bits, cycle_edges, translated, insertions = cycle_layout(bits, edges)
+                assert_cycle(cycle_bits, cycle_edges)
+                assert len(cycle_bits) == 194 * vertex_count - 14
+                moved_edges = [(translated[u], translated[v]) for u, v in edges]
+                doubled_sum = sum(w * value for w, value in zip(weights(moved_edges), values))
+                for start, configurations, column in insertions:
+                    # The connector's two terminal edges have selection zero.
+                    if column is None:
+                        local_sum = 2 * sum(configurations)
+                    else:
+                        zeros, ones = configurations
+                        carry = carries[column]
+                        local_sum = (2 - carry) * sum(zeros) + carry * sum(ones)
+                    doubled_sum += local_sum << start
+                assert doubled_sum == 2 * target(cycle_bits)
+                evaluations += 1
+
+    # Both polynomials have individual degree at most two in each sign variable.
+    local_cases = 0
+    for sign in (-1, 1):
+        for a, b, c in product((-1, 0, 1), repeat=3):
+            total = a + b + c
+            parity = a * b * c - sign
+            lhs = (2 + sign - total) * (sign - total - 2)
+            rhs = (
+                2 * total * parity
+                + (1 - 2 * b * c) * (a * a - 1)
+                + (1 - 2 * a * c) * (b * b - 1)
+                + (1 - 2 * a * b) * (c * c - 1)
+            )
+            assert lhs == rhs
+            local_cases += 1
+    return evaluations, local_cases
 
 
 def degree_vectors(bits):
@@ -511,6 +613,8 @@ def check_run_frontiers():
 def main():
     formula_count, positive, largest = check_alternating_reduction()
     print(f"Alternating target: {formula_count} formulas; {positive} positive; up to {largest} columns")
+    evaluations, local_cases = check_affine_tseitin()
+    print(f"Affine Tseitin transfer: {evaluations} basis evaluations; {local_cases} polynomial checks")
     cases, multiple, schedules = check_cycle_counting()
     print(f"Carry counting: {cases} instances; {multiple} with multiple cycles; {schedules} schedules")
     print(f"Open chain: {check_open_matchgates()} matchgate identities")

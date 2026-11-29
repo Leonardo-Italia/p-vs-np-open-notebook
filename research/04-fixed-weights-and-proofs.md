@@ -1,6 +1,6 @@
 # Fixed weights and proof complexity
 
-**Proof drafts.** The two constructions below are mathematical arguments based on the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those shared blocks. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). The release checker does not test those full transfers. Independent proof review has not been recorded.
+**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks and checks the affine sum identity on finitely many cubic Tseitin instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
 
 ## Black-box verifier
 
@@ -61,6 +61,43 @@ L(f(x))=\sum_v2^{j_v}g_v(x).
 ```
 
 The equality holds on the Boolean cube, and both sides are multilinear. The polynomial $g_v$ is a scalar multiple of the usual Tseitin polynomial constraint. Substituting into an SOS refutation preserves squares. Each Boolean residue $f_e^2-f_e$ lies in the source Boolean ideal with a constant-degree derivation by multilinear reduction. A target degree-$D$ proof would give a source proof of degree $O(D)$. The lower bound of [Grigoriev](https://logic.pdmi.ras.ru/~grigorev/pub/square_journal.pdf) therefore transfers. The [Atserias–Hakoniemi size–degree trade-off](https://drops.dagstuhl.de/storage/00lipics/lipics-vol137-ccc2019/LIPIcs.CCC.2019.24/LIPIcs.CCC.2019.24.pdf) gives the exponential monomial bound.
+
+### An additive degree bound for cubic Tseitin
+
+Let $G$ be a connected simple cubic graph on $n$ vertices. Charge one vertex and leave all other charges zero. Apply the construction above with one ternary test per vertex and one two-occurrence variable block per edge. Write $\delta(U)$ for the edges with exactly one endpoint in $U$ and set
+
+```math
+b(G)=\min_{\lceil n/3\rceil\le |U|\le n-\lceil n/3\rceil}|\delta(U)|.
+```
+
+The resulting alternating-target instance has no sum-of-squares refutation of even degree $r\ge 2$ with $r+2<b(G)$. This bound holds both for the single weighted equation and for the column equations with explicit Boolean carries. The refutation convention bounds the degree of every equation multiple by $r$ and the degree of each polynomial before squaring by $r/2$.
+
+**Affine substitution.** Use sign variables $y_e$ on the source edges and set $a_e=(1-y_e)/2$. In each ternary test let $b$ be the target parity and set $S=y_1+y_2+y_3$, $\sigma=1-2b$. Give the quotient the affine value
+
+```math
+q=\frac{a_1+a_2+a_3-b}{2}=\frac{2+\sigma-S}{4}.
+```
+
+Set the two auxiliary wires to $a_1$ and $1-q$. The three column equations now hold identically with carries $0,a_1,q,0$. Every variable block copies its source value and uses its complement where required. In a free-end block with incoming wire value $w$, give the two internal edges of weights $5$ and $6$ the values $w$ and $1-w$ respectively. Its weighted contribution including the wire is identically $6$, and its column carries are $0,w,0,0$. Every original carry is therefore a constant, a source bit, a quotient, or a complement of one of these.
+
+Extend across an inserted identity by interpolating its two table rows with coefficients $1-c$ and $c$, where $c$ is the affine carry at the insertion point. The interpolation applies to both the edge selections and the column carries because the column equations are linear. Connectors use their constant row with terminal selections zero. Every target edge and carry now has an affine value $f$, and each is a constant bit, a source bit, a quotient, or a complement of one of these. The column equations and both endpoint constraints hold identically. Multiplying the column equations by their powers of two and summing cancels the carries, giving $L(f)=0$ as a polynomial identity.
+
+**Boolean axioms.** For a source bit, $a_e^2-a_e=(y_e^2-1)/4$. Taking a complement leaves its Boolean residual unchanged. For the quotient, put $P=y_1y_2y_3-\sigma$. The local polynomial identity is
+
+```math
+16(q^2-q)=2SP+\sum_{i=1}^{3}(1-2y_jy_k)(y_i^2-1),
+\qquad \{j,k\}=\{1,2,3\}\setminus\{i\}.
+```
+
+This gives a degree-four derivation of every remaining Boolean residual using the parity and sign equations. In a degree-$r$ target refutation, affine substitution preserves the degree bounds on squares. Multiples of the target's weighted or column equations vanish. Each multiplier of a Boolean axiom has degree at most $r-2$, which gives source products of degree at most $r+2$ after applying the identity. The result is a degree-$(r+2)$ source refutation.
+
+**Width premise and conclusion.** Every derived XOR line is the sum of the vertex equations indexed by some $U$. The variables on that line are $\delta(U)$. An initial equation has a singleton $U$, and adding lines takes symmetric difference of their vertex sets. In a refutation the final line has empty boundary and right-hand side one. Connectedness gives $U=V(G)$ for that line. Traverse the derivation from axioms upward and take the first line with $|U|\ge m=\lceil n/3\rceil$. Its two parents each have at most $m-1$ vertices, so $|U|\le 2(m-1)\le n-m$. That line has width at least $b(G)$.
+
+The sign encoding is the one used in [open-goat's L115](https://github.com/open-goat/pequalnp-proofs/blob/ce4640f1c1e3dd02fde6086bd4151aca518af8d3/lean/PEqualNP/Library/L115.lean), which formalizes the XOR-to-sum-of-squares implication and cites [Grigoriev](https://logic.pdmi.ras.ru/~grigorev/pub/square_journal.pdf) and [Schoenebeck](https://schoeneb.people.si.umich.edu/papers/LasserreNew.pdf). Apply it with XOR width budget $r+2$ and sum-of-squares half-degree $(r+2)/2$. It excludes the source refutation whenever $r+2<b(G)$, hence also the target refutation.
+
+For a [cubic expander family](https://snap.stanford.edu/class/cs224w-readings/ellis11expansion.pdf), constant edge expansion gives $b(G)=\Omega(n)$. To count target columns, lay out each edge variable in five columns and each ternary test with its two free ends in twelve columns, counting separators. The initial forest has $39n/2$ columns, $12n$ edges and $15n/2$ components. Seven-column identities go at each consecutive pair of zero bits and five-column identities at each consecutive pair of one bits. Counting these pairs gives $7n-2$ and $7n/2+1$ respectively. Each inserted identity adds one path component. After connection by the six-column bridges and the seven-column closing block, the total is $N=194n-14$. Thus the degree lower bound is linear in the number of target columns.
+
+The [local quotient identity](../lean/OpenNotebook/TseitinIdentity.lean) is checked in Lean after clearing denominators. The full transfer above is a mathematical proof draft. Run `python verify.py` to check the weighted-sum identity on an affine basis for each of ten constructed instances and the local identity on an exact interpolation grid.
 
 ### Cutting planes
 
