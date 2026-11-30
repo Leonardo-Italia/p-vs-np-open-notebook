@@ -2,6 +2,12 @@
 
 **Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity, the signed moments, the carry windows and the equality of the two graph widths on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
 
+## Lean coverage
+
+The main checked statement is [`finiteTseitinRefutation_iff_partitionTree`](../lean/OpenNotebook/CutGraph.lean). It represents graph connectivity by edge reachability, computes the charge from a finite list and measures width by counting listed edges crossing the cut. The theorem proves equivalence at every fixed width budget supplied to it. It takes the published tree-or-tangle dichotomy as a theorem hypothesis. The [cut function](../lean/OpenNotebook/CutFunction.lean) is proved normalized, symmetric and submodular, which are the structural premises for that dichotomy (Geelen, Gerards, Robertson and Whittle, Theorem 3.2). The hypothesis is visible in the Lean statement and introduces no new kernel axiom.
+
+For the sum-of-squares bound, Lean checks the carry window identities, the local zero-norm moment argument, the integer carry test at a positive-mass row, the shifted square identity, the optimal arithmetic of its monomial supports, and nonpositivity along a deficit tree with permitted squares. Lean also checks the [finite block tables](../lean/OpenNotebook/BlockTables.lean) and the [original local gadget equations](../lean/OpenNotebook/LocalGadgets.lean) used in the recovery. The full construction of the weighted instance, the assembly of the truncated polynomial pseudoexpectations, the use of Boolean duality, and the resulting end-to-end degree inequalities are still given as mathematical arguments below.
+
 ## Black-box verifier
 
 For a Boolean circuit $V(x,y)$ of AND and NOT gates, there is a fixed list $W_V$ of distinct two-bit weights whose graph is a single cycle. The target $T_V(x)$ has each input bit of $x$ in a distinct position, with all other positions fixed. Valid subsets are in bijection with witnesses $y$ for which $V(x,y)=1$. The number of bit positions and weights is linear in the circuit size plus the number of input and witness bits. The topology is fixed for a given verifier.

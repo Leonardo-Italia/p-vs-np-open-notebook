@@ -1,6 +1,6 @@
 # Subset Sum on a single cycle with an alternating target
 
-**Proof draft and formal carry lemma.** The construction is given below. The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. Independent proof review has not yet been recorded.
+**Proof draft with formal carry and local block lemmas.** The construction is given below. The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. Independent proof review has not yet been recorded.
 
 ## Result
 
@@ -32,7 +32,7 @@ The [Lean proof](../lean/OpenNotebook/CarryProof.lean) checks the characterizati
 
 **Clause.** Use target bits $0,1$. Attach occurrence $x_1$ and an auxiliary wire $u$ to the first column, so the outgoing carry and $u$ equal $x_1$. Attach $x_2,x_3$ to the second column. Its outgoing carry is zero because of the separator, so this column checks $x_1+x_2+x_3=1$.
 
-**Free end for $u$.** Use a three-column block with local target $6$. Connect $u$ to the least significant column and add the two internal edges of weights $5$ and $6$. For $u=0$, select the weight $6$. For $u=1$, select the weight $5$. Both extensions are unique.
+**Free end for $u$.** Use a three-column block with local target $6$. Connect $u$ to the least significant column and add the two internal edges of weights $5$ and $6$. For $u=0$, select the weight $6$. For $u=1$, select the weight $5$. Both extensions are unique. The [Lean gadget lemmas](../lean/OpenNotebook/LocalGadgets.lean) verify the variable relay for arbitrary finite occurrence lists, the clause relation, and the free-end equation with its unique extension.
 
 An occurrence wire links the corresponding variable column and clause column. The resulting edge graph is a forest of paths. A variable occurrence has either a single endpoint on its variable side or, for its first occurrence, a three-vertex arm ending at the first one column. Each clause column connects two such arms, or one arm and the path through the free-end block. The separators are isolated vertices. Each satisfying assignment extends uniquely, and any valid subset gives a satisfying assignment.
 
@@ -47,7 +47,7 @@ A block of length $k$ with local target $U$ needs a local weight sum $U+2^k d-c$
 | Six-column connector | $(0,3,2,5,1,4)$ | 21 | $9+12$ | impossible |
 | Seven-column closing connector | $(0,2,3,1,5,4,6)$ | 85 | $5+80$ | impossible |
 
-The mixed carry cases are impossible for all four blocks. The available contributions for the four rows are respectively $(17,24,10,6)$, $(3,10,24,48,96,68)$, $(1,9,12,36,34,18,16)$ and $(1,5,12,10,34,48,80,64)$. The first and last contributions in a connector belong to its terminal edges. Each table entry can be verified as the coefficient of $X^{U+2^kd-c}$ in $\prod_w(1+X^w)$. In particular both terminal edges of a connector are unselected.
+The mixed carry cases are impossible for all four blocks. The available contributions for the four rows are respectively $(17,24,10,6)$, $(3,10,24,48,96,68)$, $(1,9,12,36,34,18,16)$ and $(1,5,12,10,34,48,80,64)$. The first and last contributions in a connector belong to its terminal edges. Each table entry can be verified as the coefficient of $X^{U+2^kd-c}$ in $\prod_w(1+X^w)$. In particular both terminal edges of a connector are unselected. The [Lean block tables](../lean/OpenNotebook/BlockTables.lean) prove the four tables for all boundary carry pairs after deriving the weights from the indicated paths. The enumeration is proved complete for all item selections.
 
 Between two consecutive original columns with equal target bit, insert the odd-length identity beginning with the opposite bit. Its endpoints have the same target bit, so the expanded sequence alternates. The identity preserves the carry with a unique extension. Each identity adds a new path component to the edge graph.
 

@@ -6,10 +6,10 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 | Note | Subject | Executable evidence in this repository |
 |---|---|---|
-| [01 — Alternating target](research/01-alternating-target.md) | Parsimonious reduction to Subset Sum on one cycle with an alternating target | Carry equivalence checked in Lean, plus exhaustive local tables and exact counts on 165 formulas |
+| [01 — Alternating target](research/01-alternating-target.md) | Parsimonious reduction to Subset Sum on one cycle with an alternating target | Carry equivalence, local gadgets and four block tables checked in Lean, plus exact counts on 165 formulas |
 | [02 — Counting and parameters](research/02-counting-and-parameters.md) | Carry algorithms, parameterized classifications, and conditional ETH bounds | Carry-based counts compared with integer subset search on 240 instances |
 | [03 — Matchgate representations](research/03-matchgate-representations.md) | Open-chain compression and representation-specific lower bounds | 32 local coefficients, 67,648 matchgate identities, and the transformed-triangle rank certificate |
-| [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Fixed-weight circuit compilation and proof-system bounds in terms of carving-width | Affine transfer, signed moments, carry windows, carving trees, and balanced squares |
+| [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Fixed-weight circuit compilation and proof-system bounds in terms of carving-width | Conditional carving-width equivalence, cut-function properties and algebraic proof steps checked in Lean |
 | [05 — Isolated forbidden tuples](research/05-local-constraint-arity.md) | Sharp limits for local paths and cycles with unary required degrees | Exact gadget counts and a finite search for the shortest cycle |
 | [06 — Counting by run cutwidth](research/06-run-cutwidth.md) | Exact counting by contraction across run boundaries | 440 exhaustive and 240 sampled instances in two processing orders |
 | [07 — Counting with trees of runs](research/07-run-trees.md) | Exact counting by tree contraction and a logarithmic width separation | 270 exact comparisons and six optimal linear width checks |
@@ -32,8 +32,11 @@ The carry equivalence in Note 01 is checked for arbitrary finite lists of binary
 
 The [polynomial identities](lean/OpenNotebook/TseitinIdentity.lean) used in Note 04's degree bounds are checked over commutative rings after clearing denominators.
 The [carry window identities](lean/OpenNotebook/CarryWindow.lean) are checked for arbitrary finite prefixes and suffixes.
-The [tangle invariant](lean/OpenNotebook/TangleXor.lean) rules out a narrow XOR refutation whenever a tangle orients the narrow cuts.
-The [merge-degree lemmas](lean/OpenNotebook/MergeDegree.lean) check the optimal support bound for balanced character shifts and the resulting arithmetic bound in terms of carving-width.
+The [four local block tables](lean/OpenNotebook/BlockTables.lean) derive edge weights from their paths and check all four carry transitions. An enumeration theorem proves that every admissible selection is represented. The [local gadget lemmas](lean/OpenNotebook/LocalGadgets.lean) cover variables with arbitrary occurrence lists, exact-one clauses, free ends and ternary parity.
+
+The [finite Tseitin theorem](lean/OpenNotebook/CutGraph.lean) proves the equivalence between a Gaussian refutation and a read-once cut tree at any fixed budget, assuming the published tree-or-tangle dichotomy. The [cut-function lemmas](lean/OpenNotebook/CutFunction.lean) verify normalization, symmetry and submodularity.
+
+The [shifted square identity](lean/OpenNotebook/ShiftedSquare.lean), [merge-degree arithmetic](lean/OpenNotebook/MergeDegree.lean), [deficit propagation](lean/OpenNotebook/DeficitTree.lean) and [local moment arguments](lean/OpenNotebook/MomentLemmas.lean) are checked separately. [Note 04](research/04-fixed-weights-and-proofs.md#lean-coverage) records the external hypothesis and the parts of the degree argument still given in prose.
 
 With [Lean installed](https://lean-lang.org/install/), run from the repository root
 
@@ -43,6 +46,8 @@ lake build
 ```
 
 The carry lemma has a separate [statement](lean/OpenNotebook/CarryStatement.lean) and [proof](lean/OpenNotebook/CarryProof.lean). The [build audit](lean/OpenNotebook.lean) rejects any transitive axiom dependency outside the standard allowlist for every audited theorem. The build pins Lean 4.36.0 and uses its standard library. The verification layout was inspired by [open-goat/pequalnp-proofs](https://github.com/open-goat/pequalnp-proofs/tree/ce4640f1c1e3dd02fde6086bd4151aca518af8d3).
+
+[GitHub Actions](.github/workflows/lean.yml) runs the Lean build and finite-instance checks when the formalization changes.
 
 ## Run the checks
 
@@ -71,7 +76,7 @@ Run frontiers: 440 exhaustive and 240 sampled instances in two orders
 
 ## Attribution
 
-Leonardo initiated and directed the investigation and maintains the notebook. OpenAI's ChatGPT/Codex developed the mathematical constructions, proof drafts, and verification code. The idea of publishing a public notebook was discussed with Google Gemini. The notes cite the outside theorems on which their arguments depend.
+Leonardo initiated and directed the investigation and maintains the notebook. OpenAI's ChatGPT/Codex developed the mathematical constructions, proof drafts, and verification code. The idea of publishing a public notebook was discussed with Google Gemini. Leonardo proposed extending the Lean formalization after another conversation with Gemini. The notes cite the outside theorems on which their arguments depend.
 
 Cite the [notebook](CITATION.cff) and link to the exact commit when referring to a specific version of a result.
 
