@@ -436,6 +436,29 @@ def check_small_graph_carving():
     return checked
 
 
+def check_merge_square_degrees():
+    checked = 0
+    for a, b, c in product(range(7), repeat=3):
+        def degree(p, q, r):
+            return 2 * max(
+                p + q + r,
+                (a - p) + (b - q) + r,
+                (a - p) + q + (c - r),
+                p + (b - q) + (c - r),
+            )
+
+        odd_parts = a % 2 + b % 2 + c % 2
+        expected = a + b + c + (2 if odd_parts == 2 else odd_parts % 2)
+        optimum = min(degree(p, q, r) for p, q, r in product(
+            range(a + 1), range(b + 1), range(c + 1)
+        ))
+        width = max(a + b, a + c, b + c)
+        assert optimum == degree(a // 2, b // 2, c // 2) == expected
+        assert optimum <= 2 * ((3 * width + 3) // 4)
+        checked += 1
+    return checked
+
+
 def monomial_masks(variable_count, degree):
     return [
         sum(1 << variable for variable in variables)
@@ -797,6 +820,7 @@ def main():
     carving_cases = check_small_graph_carving()
     assert carving_cases == 771
     print(f"Carving trees and XOR width: {carving_cases} exhaustive graphs and {len(widths)} cubic examples")
+    print(f"Balanced XOR squares: {check_merge_square_degrees()} exact shift optima")
     cases, multiple, schedules = check_cycle_counting()
     print(f"Carry counting: {cases} instances; {multiple} with multiple cycles; {schedules} schedules")
     print(f"Open chain: {check_open_matchgates()} matchgate identities")

@@ -1,5 +1,6 @@
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
+import OpenNotebook.MergeDegree
 import OpenNotebook.TangleXor
 import OpenNotebook.TseitinIdentity
 import Lean
@@ -15,6 +16,9 @@ run_cmd do
   let theorems := #[
     ``OpenNotebook.carryEquivalence,
     ``OpenNotebook.carryWindowIdentities,
+    ``OpenNotebook.balancedMergeDegree,
+    ``OpenNotebook.mergeDegree_le_shift,
+    ``OpenNotebook.mergeDegree_le_carving,
     ``OpenNotebook.noNarrowXorRefutationOfTangle,
     ``OpenNotebook.tseitinQuotientIdentity,
     ``OpenNotebook.tseitinQuotientSplit,
@@ -28,6 +32,9 @@ run_cmd do
 
 #print axioms OpenNotebook.carryEquivalence
 #print axioms OpenNotebook.carryWindowIdentities
+#print axioms OpenNotebook.balancedMergeDegree
+#print axioms OpenNotebook.mergeDegree_le_shift
+#print axioms OpenNotebook.mergeDegree_le_carving
 #print axioms OpenNotebook.noNarrowXorRefutationOfTangle
 #print axioms OpenNotebook.tseitinQuotientIdentity
 #print axioms OpenNotebook.tseitinQuotientSplit
