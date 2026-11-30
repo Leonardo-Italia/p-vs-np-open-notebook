@@ -21,7 +21,7 @@ theorem signCharacter_square {E : Type u} {R : Type} [Lean.Grind.CommRing R]
   | nil => simp [signCharacter, Lean.Grind.Semiring.one_mul]
   | cons e rest ih =>
     cases bit : support e <;> simp only [signCharacter, List.foldr_cons, bit,
-      Bool.false_eq_true, if_false, if_true] at *
+      Bool.false_eq_true, ite_false, ite_true] at *
     · exact ih
     · have h := isSign e
       grind

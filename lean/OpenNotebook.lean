@@ -4,6 +4,7 @@ import OpenNotebook.CarryWindow
 import OpenNotebook.CutGraph
 import OpenNotebook.ShiftedSquare
 import OpenNotebook.MergeDegree
+import OpenNotebook.MomentLemmas
 import OpenNotebook.TangleXor
 import OpenNotebook.TseitinCuts
 import OpenNotebook.TseitinIdentity
@@ -39,6 +40,9 @@ run_cmd do
     ``OpenNotebook.signCharacter_square,
     ``OpenNotebook.signCharacter_xor,
     ``OpenNotebook.shiftedCharacterSquare,
+    ``OpenNotebook.mixedMoment_eq_zero,
+    ``OpenNotebook.integerCarryOfPositiveRow,
+    ``OpenNotebook.productBooleanResidual,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -69,3 +73,6 @@ run_cmd do
 #print axioms OpenNotebook.signCharacter_square
 #print axioms OpenNotebook.signCharacter_xor
 #print axioms OpenNotebook.shiftedCharacterSquare
+#print axioms OpenNotebook.mixedMoment_eq_zero
+#print axioms OpenNotebook.integerCarryOfPositiveRow
+#print axioms OpenNotebook.productBooleanResidual

@@ -10,7 +10,7 @@ universe u v
 /-- Reachability along the undirected edges given by the endpoint map. -/
 inductive EdgeReach {V : Type u} {E : Type v} (ends : E → V × V) (start : V) : V → Prop
   | refl : EdgeReach ends start start
-  | step {x y : V} (prefix : EdgeReach ends start x) (e : E)
+  | step {x y : V} (preceding : EdgeReach ends start x) (e : E)
       (dir : ends e = (x, y) ∨ ends e = (y, x)) : EdgeReach ends start y
 
 theorem cutConnected_of_reach {V : Type u} {E : Type v} {ends : E → V × V}
