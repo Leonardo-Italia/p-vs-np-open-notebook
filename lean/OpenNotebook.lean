@@ -1,6 +1,8 @@
 import OpenNotebook.CarvingWidth
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
+import OpenNotebook.CutGraph
+import OpenNotebook.ShiftedSquare
 import OpenNotebook.MergeDegree
 import OpenNotebook.TangleXor
 import OpenNotebook.TseitinCuts
@@ -29,6 +31,14 @@ run_cmd do
     ``OpenNotebook.narrowGaussianDerivable_iff_image,
     ``OpenNotebook.edgeCut_symmetricDifference,
     ``OpenNotebook.tseitinRefutation_iff_partitionTree,
+    ``OpenNotebook.cutConnected_of_reach,
+    ``OpenNotebook.listedCharge_empty,
+    ``OpenNotebook.listedCharge_full,
+    ``OpenNotebook.listedCharge_symmetricDifference,
+    ``OpenNotebook.finiteTseitinRefutation_iff_partitionTree,
+    ``OpenNotebook.signCharacter_square,
+    ``OpenNotebook.signCharacter_xor,
+    ``OpenNotebook.shiftedCharacterSquare,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -51,3 +61,11 @@ run_cmd do
 #print axioms OpenNotebook.narrowGaussianDerivable_iff_image
 #print axioms OpenNotebook.edgeCut_symmetricDifference
 #print axioms OpenNotebook.tseitinRefutation_iff_partitionTree
+#print axioms OpenNotebook.cutConnected_of_reach
+#print axioms OpenNotebook.listedCharge_empty
+#print axioms OpenNotebook.listedCharge_full
+#print axioms OpenNotebook.listedCharge_symmetricDifference
+#print axioms OpenNotebook.finiteTseitinRefutation_iff_partitionTree
+#print axioms OpenNotebook.signCharacter_square
+#print axioms OpenNotebook.signCharacter_xor
+#print axioms OpenNotebook.shiftedCharacterSquare
