@@ -30,11 +30,12 @@ theorem carryRelay_iff (occurrences : List Nat) (before after : Nat) :
       obtain ⟨headEq, carryEq⟩ := relayColumn_bit x before next hx hb hn sum
       exact ⟨hb, ih.2.1.trans carryEq, fun w h =>
         (List.mem_cons.mp h).elim (fun he => he.trans headEq) (fun hm => (ih.2.2 w hm).trans carryEq)⟩
-  · rintro ⟨bit, rfl, agree⟩
+  · rintro ⟨bit, equal, agree⟩
+    subst after
     induction occurrences with
     | nil => exact CarryRelay.nil before bit
     | cons x rest ih =>
-      have headEq : x = before := agree x (List.mem_cons_self _ _)
+      have headEq : x = before := agree x List.mem_cons_self
       have tailEq : ∀ w, w ∈ rest → w = before :=
         fun w h => agree w (List.mem_cons_of_mem _ h)
       refine CarryRelay.cons (next := before) (by omega) bit bit (by omega) (ih tailEq)
