@@ -6,6 +6,7 @@ import OpenNotebook.CutGraph
 import OpenNotebook.CutFunction
 import OpenNotebook.DeficitTree
 import OpenNotebook.ShiftedSquare
+import OpenNotebook.LocalGadgets
 import OpenNotebook.MergeDegree
 import OpenNotebook.MomentLemmas
 import OpenNotebook.TangleXor
@@ -56,6 +57,12 @@ run_cmd do
     ``OpenNotebook.identityOne_blockTable,
     ``OpenNotebook.bridge_blockTable,
     ``OpenNotebook.closing_blockTable,
+    ``OpenNotebook.relayColumn_bit,
+    ``OpenNotebook.carryRelay_iff,
+    ``OpenNotebook.variableBlock_iff,
+    ``OpenNotebook.clauseBlock_iff,
+    ``OpenNotebook.freeEndBlock_iff,
+    ``OpenNotebook.ternaryParityColumn_iff,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -99,3 +106,9 @@ run_cmd do
 #print axioms OpenNotebook.identityOne_blockTable
 #print axioms OpenNotebook.bridge_blockTable
 #print axioms OpenNotebook.closing_blockTable
+#print axioms OpenNotebook.relayColumn_bit
+#print axioms OpenNotebook.carryRelay_iff
+#print axioms OpenNotebook.variableBlock_iff
+#print axioms OpenNotebook.clauseBlock_iff
+#print axioms OpenNotebook.freeEndBlock_iff
+#print axioms OpenNotebook.ternaryParityColumn_iff
