@@ -347,6 +347,95 @@ def bounded_xor_lines(equations, width):
     return seen
 
 
+def optimal_carving_tree(vertex_count, edges):
+    """Find an optimal binary tree of vertex cuts by subset dynamic programming."""
+    full = (1 << vertex_count) - 1
+    widths, splits = [0] * (full + 1), [0] * (full + 1)
+    for vertices in range(1, full + 1):
+        cut = sum(bit(vertices, u) != bit(vertices, v) for u, v in edges)
+        anchor = vertices & -vertices
+        if vertices == anchor:
+            widths[vertices] = cut
+            continue
+        best = len(edges) + 1
+        part = (vertices - 1) & vertices
+        while part:
+            if part & anchor:
+                cost = max(cut, widths[part], widths[vertices ^ part])
+                if cost < best:
+                    best, splits[vertices] = cost, part
+                    if best == cut:
+                        break
+            part = (part - 1) & vertices
+        widths[vertices] = best
+
+    def reconstruct(vertices):
+        part = splits[vertices]
+        if not part:
+            return vertices.bit_length() - 1
+        return reconstruct(part), reconstruct(vertices ^ part)
+
+    return widths[full], reconstruct(full)
+
+
+def check_carving_tree(vertex_count, edges, equations):
+    width, tree = optimal_carving_tree(vertex_count, edges)
+
+    def evaluate(branch):
+        if isinstance(branch, int):
+            mask, charge = equations[branch]
+            return 1 << branch, mask, charge, mask.bit_count()
+        left, right = branch
+        left_vertices, left_mask, left_charge, left_width = evaluate(left)
+        right_vertices, right_mask, right_charge, right_width = evaluate(right)
+        assert not left_vertices & right_vertices
+        mask = left_mask ^ right_mask
+        return (
+            left_vertices | right_vertices,
+            mask,
+            left_charge ^ right_charge,
+            max(left_width, right_width, mask.bit_count()),
+        )
+
+    assert evaluate(tree) == ((1 << vertex_count) - 1, 0, 1, width)
+    assert (0, 1) in bounded_xor_lines(equations, width)
+    assert (0, 1) not in bounded_xor_lines(equations, width - 1)
+    return width
+
+
+def incident_edge_bits(vertex_count, edges):
+    incident = [[] for _ in range(vertex_count)]
+    for i, (u, v) in enumerate(edges):
+        incident[u].append(1 << i)
+        incident[v].append(1 << i)
+    return incident
+
+
+def check_small_graph_carving():
+    checked = 0
+    for size in range(2, 6):
+        possible = tuple(combinations(range(size), 2))
+        for selected in product((False, True), repeat=len(possible)):
+            edges = [edge for edge, keep in zip(possible, selected) if keep]
+            adjacent = [[] for _ in range(size)]
+            for u, v in edges:
+                adjacent[u].append(v)
+                adjacent[v].append(u)
+            reached, queue = {0}, [0]
+            for v in queue:
+                for u in adjacent[v]:
+                    if u not in reached:
+                        reached.add(u)
+                        queue.append(u)
+            if len(reached) != size:
+                continue
+            incident = incident_edge_bits(size, edges)
+            equations = [(sum(ports), int(v == 0)) for v, ports in enumerate(incident)]
+            check_carving_tree(size, edges, equations)
+            checked += 1
+    return checked
+
+
 def monomial_masks(variable_count, degree):
     return [
         sum(1 << variable for variable in variables)
@@ -364,12 +453,9 @@ def check_xor_width_moments():
     graphs.append((10, outer_cycle + inner_star + spokes))
     widths = []
     for vertex_count, edges in graphs:
-        incident = [[] for _ in range(vertex_count)]
-        for i, (u, v) in enumerate(edges):
-            incident[u].append(1 << i)
-            incident[v].append(1 << i)
+        incident = incident_edge_bits(vertex_count, edges)
         equations = [(sum(ports), int(v == 0)) for v, ports in enumerate(incident)]
-        width = next(w for w in range(3, len(edges) + 1) if (0, 1) in bounded_xor_lines(equations, w))
+        width = check_carving_tree(vertex_count, edges, equations)
         widths.append(width)
         degree = 2 * ((width - 1) // 2)
         lines = bounded_xor_lines(equations, max(3, degree))
@@ -708,6 +794,9 @@ def main():
     widths = check_xor_width_moments()
     assert widths == [4, 4, 4, 4, 4, 5]
     print(f"XOR widths with checked moments: {widths}")
+    carving_cases = check_small_graph_carving()
+    assert carving_cases == 771
+    print(f"Carving trees and XOR width: {carving_cases} exhaustive graphs and {len(widths)} cubic examples")
     cases, multiple, schedules = check_cycle_counting()
     print(f"Carry counting: {cases} instances; {multiple} with multiple cycles; {schedules} schedules")
     print(f"Open chain: {check_open_matchgates()} matchgate identities")

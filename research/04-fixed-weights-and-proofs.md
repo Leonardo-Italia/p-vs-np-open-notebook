@@ -1,6 +1,6 @@
 # Fixed weights and proof complexity
 
-**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity, the signed moment matrices and the carry window identities on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
+**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity, the signed moments, the carry windows and the equality of the two graph widths on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
 
 ## Black-box verifier
 
@@ -213,6 +213,26 @@ Follow a width-$W$ XOR refutation with the squared-deficit identity in the prece
 **Boolean duality at the same degree.** For completeness, work in the space of polynomials through degree $2d$ modulo the Boolean axioms and the allowed multiples of $L$. Let $C$ be the cone of squares of polynomials of degree at most $d$, including their sums. Before quotienting by $L$, the sign-monomial Gram map is onto that polynomial space since every monomial splits into two parts of degree at most $d$. The identity Gram matrix represents a positive constant, so $1$ is interior to the cone. This property survives the linear quotient by the multiples of $L$. If $-1\notin C$, then $-1$ is outside the closure as well. Otherwise $-2$ would be in the closure, and adding the interior point $1$ would put $-1$ in $C$. A separating functional is nonnegative on $C$ and positive at $1$, and can be normalized to yield $E$. Consequently absence of $E$ gives an exact refutation at degree $2d$. See also [Barak and Steurer's discussion of Boolean duality](https://www.sumofsquares.org/public/lec-definitions-general).
 
 Lean checks the two carry window identities over commutative rings. The degree bounds and the pseudoexpectation argument are mathematical proof drafts. The Python checker tests every prefix of the possible selected counts and target bits through length five.
+
+### XOR width equals carving-width
+
+Let $G$ be a connected simple graph on at least two vertices, with any odd-total Tseitin charge. Write $W$ for its minimum XOR refutation width, and $\operatorname{cw}(G)$ for its carving-width. A carving decomposition is a subcubic tree with the vertices of $G$ as its leaves. Removing a tree edge divides the leaves into complementary sets, and the edge width counts the edges of $G$ crossing this partition. The carving-width is the minimum possible maximum edge width. Then
+
+```math
+W=\operatorname{cw}(G).
+```
+
+In particular, there is a minimum-width XOR refutation that uses each vertex equation exactly once and has $|V(G)|-1$ additions. [Alekhnovich and Razborov, Section 4](https://people.cs.uchicago.edu/~razborov/files/automat_pos.pdf) identify the read-once variant with the dual-hypergraph branch-width and compare it with unrestricted width up to constants. The following argument gives the equality for the graph cut function by using tangle duality.
+
+**From a tree to a refutation.** Root a carving decomposition by subdividing any tree edge. At each internal node add the equations of the two child leaf sets. The child sets are disjoint, so their union labels the resulting equation. All non-root equations have widths given by edges of the decomposition. The root has empty edge support and odd total charge. This proves $W\le\operatorname{cw}(G)$.
+
+**From tangles to a lower bound.** Put $f(A)=|\delta(A)|$. This is a normalized symmetric submodular function, by summing the crossing indicators of the individual edges. Its branch-width is exactly $\operatorname{cw}(G)$. For any nonnegative integer $k<\operatorname{cw}(G)$, the [tangle duality theorem](https://www.math.uwaterloo.ca/~jfgeelen/Publications/net.pdf) gives a tangle of order $k+1$. Its chosen small sets have three relevant properties. At least one side of each cut of width at most $k$ is small, no three small sets cover the vertex set, and the complement of a singleton is never small.
+
+Label an XOR line by the set $A$ of vertex equations summed to obtain it. Adding lines takes symmetric differences. The label is determined by the line: two sets with the same edge support differ by either the empty set or all vertices by connectedness, and the odd total charge distinguishes the latter pair. The trivial line and all narrow singleton lines have small labels by the tangle axioms. If two small labels $A,B$ give a narrow $A\triangle B$, the complement of that difference cannot be small, since together with $A,B$ it covers the graph. Hence $A\triangle B$ is small. Induction keeps every width-$k$ line small. The contradiction has label $V(G)$, which cannot be small. Thus $W>k$. This induction is [checked in Lean for an abstract tangle orientation](../lean/OpenNotebook/TangleXor.lean). The existence of the tangle uses the cited theorem.
+
+For the cubic construction, the weighted refutation degree is consequently between $\operatorname{cw}(G)$ and $\max(2\operatorname{cw}(G),18)$. [Korhonen and Oum](https://arxiv.org/abs/2601.04756) give a fixed-parameter algorithm to find a carving decomposition at a prescribed width budget or rule one out. Testing budgets in increasing order and using the first returned decomposition constructs a minimum-width XOR refutation from the source graph.
+
+The Python check computes the optimum tree by subset dynamic programming independently of the XOR closure. It checks the reconstructed read-once refutation and excludes a refutation one level below its width. This runs on all 771 connected labeled simple graphs with two through five vertices and on the six cubic examples used for the moment checks. The latter include $K_4$, which occurs in both groups.
 
 ### Cutting planes
 

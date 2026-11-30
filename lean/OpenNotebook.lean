@@ -1,5 +1,6 @@
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
+import OpenNotebook.TangleXor
 import OpenNotebook.TseitinIdentity
 import Lean
 
@@ -14,6 +15,7 @@ run_cmd do
   let theorems := #[
     ``OpenNotebook.carryEquivalence,
     ``OpenNotebook.carryWindowIdentities,
+    ``OpenNotebook.noNarrowXorRefutationOfTangle,
     ``OpenNotebook.tseitinQuotientIdentity,
     ``OpenNotebook.tseitinQuotientSplit,
     ``OpenNotebook.xorSquareIdentity
@@ -26,6 +28,7 @@ run_cmd do
 
 #print axioms OpenNotebook.carryEquivalence
 #print axioms OpenNotebook.carryWindowIdentities
+#print axioms OpenNotebook.noNarrowXorRefutationOfTangle
 #print axioms OpenNotebook.tseitinQuotientIdentity
 #print axioms OpenNotebook.tseitinQuotientSplit
 #print axioms OpenNotebook.xorSquareIdentity
