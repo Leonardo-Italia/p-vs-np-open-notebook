@@ -52,9 +52,10 @@ theorem narrowXorRefutation_iff_partitionTree {V : Type u}
     NarrowXorDerivable narrow (fun _ => True) ↔ NarrowPartitionTree narrow (fun _ => True) := by
   constructor
   · intro refutation
-    rcases duality with tree | ⟨tangle⟩
+    rcases duality with tree | oriented
     · exact tree
-    · exact False.elim
+    · rcases oriented with ⟨tangle⟩
+      exact False.elim
         (noNarrowXorRefutationOfTangle tangle.orient tangle.noCover tangle.noCoSingleton refutation)
   · exact narrowPartitionTree_toXor
 

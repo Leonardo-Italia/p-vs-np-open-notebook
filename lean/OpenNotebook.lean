@@ -3,6 +3,7 @@ import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
 import OpenNotebook.MergeDegree
 import OpenNotebook.TangleXor
+import OpenNotebook.TseitinCuts
 import OpenNotebook.TseitinIdentity
 import Lean
 
@@ -25,6 +26,9 @@ run_cmd do
     ``OpenNotebook.tseitinQuotientSplit,
     ``OpenNotebook.narrowPartitionTree_toXor,
     ``OpenNotebook.narrowXorRefutation_iff_partitionTree,
+    ``OpenNotebook.narrowGaussianDerivable_iff_image,
+    ``OpenNotebook.edgeCut_symmetricDifference,
+    ``OpenNotebook.tseitinRefutation_iff_partitionTree,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -44,3 +48,6 @@ run_cmd do
 #print axioms OpenNotebook.xorSquareIdentity
 #print axioms OpenNotebook.narrowPartitionTree_toXor
 #print axioms OpenNotebook.narrowXorRefutation_iff_partitionTree
+#print axioms OpenNotebook.narrowGaussianDerivable_iff_image
+#print axioms OpenNotebook.edgeCut_symmetricDifference
+#print axioms OpenNotebook.tseitinRefutation_iff_partitionTree
