@@ -2,6 +2,8 @@ import OpenNotebook.CarvingWidth
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
 import OpenNotebook.CutGraph
+import OpenNotebook.CutFunction
+import OpenNotebook.DeficitTree
 import OpenNotebook.ShiftedSquare
 import OpenNotebook.MergeDegree
 import OpenNotebook.MomentLemmas
@@ -43,6 +45,10 @@ run_cmd do
     ``OpenNotebook.mixedMoment_eq_zero,
     ``OpenNotebook.integerCarryOfPositiveRow,
     ``OpenNotebook.productBooleanResidual,
+    ``OpenNotebook.listedEdgeCut_empty,
+    ``OpenNotebook.listedEdgeCut_symmetric,
+    ``OpenNotebook.listedEdgeCut_submodular,
+    ``OpenNotebook.deficitTree_nonpositive,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -76,3 +82,7 @@ run_cmd do
 #print axioms OpenNotebook.mixedMoment_eq_zero
 #print axioms OpenNotebook.integerCarryOfPositiveRow
 #print axioms OpenNotebook.productBooleanResidual
+#print axioms OpenNotebook.listedEdgeCut_empty
+#print axioms OpenNotebook.listedEdgeCut_symmetric
+#print axioms OpenNotebook.listedEdgeCut_submodular
+#print axioms OpenNotebook.deficitTree_nonpositive
