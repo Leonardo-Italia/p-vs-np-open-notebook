@@ -10,7 +10,13 @@ example : OpenNotebook.CarryEquivalence := OpenNotebook.carryEquivalence
 open Lean Elab Command in
 run_cmd do
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
-  for theoremName in #[``OpenNotebook.carryEquivalence, ``OpenNotebook.tseitinQuotientIdentity] do
+  let theorems := #[
+    ``OpenNotebook.carryEquivalence,
+    ``OpenNotebook.tseitinQuotientIdentity,
+    ``OpenNotebook.tseitinQuotientSplit,
+    ``OpenNotebook.xorSquareIdentity
+  ]
+  for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
     for dependency in dependencies do
       unless allowed.contains dependency do
@@ -18,3 +24,5 @@ run_cmd do
 
 #print axioms OpenNotebook.carryEquivalence
 #print axioms OpenNotebook.tseitinQuotientIdentity
+#print axioms OpenNotebook.tseitinQuotientSplit
+#print axioms OpenNotebook.xorSquareIdentity

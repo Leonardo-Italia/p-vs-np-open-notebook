@@ -246,14 +246,18 @@ def affine_tseitin_core(vertex_count, graph_edges, charged_vertex, doubled_bits)
     return bits, edges, values
 
 
+def cycle_with_opposite_matching(vertex_count):
+    halfway = vertex_count // 2
+    return (
+        [(v, (v + 1) % vertex_count) for v in range(vertex_count)]
+        + [(v, v + halfway) for v in range(halfway)]
+    )
+
+
 def check_affine_tseitin():
     evaluations = 0
     for vertex_count in (4, 6, 8, 10, 12):
-        halfway = vertex_count // 2
-        graph_edges = (
-            [(v, (v + 1) % vertex_count) for v in range(vertex_count)]
-            + [(v, v + halfway) for v in range(halfway)]
-        )
+        graph_edges = cycle_with_opposite_matching(vertex_count)
         for charged_vertex in (0, vertex_count - 1):
             for basis_index in range(-1, len(graph_edges)):
                 # The zero vector and each unit vector determine an affine polynomial.
@@ -305,6 +309,70 @@ def check_affine_tseitin():
             assert lhs == rhs
             local_cases += 1
     return evaluations, local_cases
+
+
+def bounded_xor_lines(equations, width):
+    """Close the Boolean-sign equations under binary sums up to the given width."""
+    lines = [(0, 0), *dict.fromkeys((mask, b) for mask, b in equations if mask.bit_count() <= width)]
+    seen = set(lines)
+    for index, (mask, charge) in enumerate(lines):
+        for other, other_charge in lines[:index]:
+            merged = mask ^ other, charge ^ other_charge
+            if merged not in seen and merged[0].bit_count() <= width:
+                seen.add(merged)
+                if merged == (0, 1):
+                    return seen
+                lines.append(merged)
+    return seen
+
+
+def monomial_masks(variable_count, degree):
+    return [
+        sum(1 << variable for variable in variables)
+        for size in range(degree + 1)
+        for variables in combinations(range(variable_count), size)
+    ]
+
+
+def check_xor_width_moments():
+    graphs = [(n, cycle_with_opposite_matching(n)) for n in (4, 6, 8, 10, 12)]
+    # Petersen graph: outer pentagon, inner star, and corresponding spokes.
+    outer_cycle = [(v, (v + 1) % 5) for v in range(5)]
+    inner_star = [(5 + v, 5 + (v + 2) % 5) for v in range(5)]
+    spokes = [(v, 5 + v) for v in range(5)]
+    graphs.append((10, outer_cycle + inner_star + spokes))
+    widths = []
+    for vertex_count, edges in graphs:
+        incident = [[] for _ in range(vertex_count)]
+        for i, (u, v) in enumerate(edges):
+            incident[u].append(1 << i)
+            incident[v].append(1 << i)
+        equations = [(sum(ports), int(v == 0)) for v, ports in enumerate(incident)]
+        width = next(w for w in range(3, len(edges) + 1) if (0, 1) in bounded_xor_lines(equations, w))
+        widths.append(width)
+        degree = 2 * ((width - 1) // 2)
+        lines = bounded_xor_lines(equations, max(3, degree))
+        moments = {mask: 1 - 2 * charge for mask, charge in lines}
+        assert len(moments) == len(lines) and moments[0] == 1
+
+        basis = monomial_masks(len(edges), degree // 2)
+        rows = []
+        for mask in basis:
+            representative = next(other for other in basis if moments.get(mask ^ other, 0))
+            rows.append((mask, representative, moments[mask ^ representative]))
+        for mask, rep, sign in rows:
+            for other, other_rep, other_sign in rows:
+                expected = sign * other_sign if rep == other_rep else 0
+                assert moments.get(mask ^ other, 0) == expected
+
+        multipliers = monomial_masks(len(edges), degree - 2)
+        for vertex, ports in enumerate(incident):
+            sign = -1 if vertex == 0 else 1
+            for single in ports:
+                pair = sum(ports) ^ single
+                for multiplier in multipliers:
+                    assert moments.get(multiplier ^ pair, 0) == sign * moments.get(multiplier ^ single, 0)
+    return widths
 
 
 def degree_vectors(bits):
@@ -615,6 +683,9 @@ def main():
     print(f"Alternating target: {formula_count} formulas; {positive} positive; up to {largest} columns")
     evaluations, local_cases = check_affine_tseitin()
     print(f"Affine Tseitin transfer: {evaluations} basis evaluations; {local_cases} polynomial checks")
+    widths = check_xor_width_moments()
+    assert widths == [4, 4, 4, 4, 4, 5]
+    print(f"XOR widths with checked moments: {widths}")
     cases, multiple, schedules = check_cycle_counting()
     print(f"Carry counting: {cases} instances; {multiple} with multiple cycles; {schedules} schedules")
     print(f"Open chain: {check_open_matchgates()} matchgate identities")

@@ -1,6 +1,6 @@
 # Fixed weights and proof complexity
 
-**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks and checks the affine sum identity on finitely many cubic Tseitin instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
+**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity and the signed moment matrices on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
 
 ## Black-box verifier
 
@@ -98,6 +98,61 @@ The sign encoding is the one used in [open-goat's L115](https://github.com/open-
 For a [cubic expander family](https://snap.stanford.edu/class/cs224w-readings/ellis11expansion.pdf), constant edge expansion gives $b(G)=\Omega(n)$. To count target columns, lay out each edge variable in five columns and each ternary test with its two free ends in twelve columns, counting separators. The initial forest has $39n/2$ columns, $12n$ edges and $15n/2$ components. Seven-column identities go at each consecutive pair of zero bits and five-column identities at each consecutive pair of one bits. Counting these pairs gives $7n-2$ and $7n/2+1$ respectively. Each inserted identity adds one path component. After connection by the six-column bridges and the seven-column closing block, the total is $N=194n-14$. Thus the degree lower bound is linear in the number of target columns.
 
 The [local quotient identity](../lean/OpenNotebook/TseitinIdentity.lean) is checked in Lean after clearing denominators. The full transfer above is a mathematical proof draft. Run `python verify.py` to check the weighted-sum identity on an affine basis for each of ten constructed instances and the local identity on an exact interpolation grid.
+
+### Bounds in terms of XOR refutation width
+
+Let $W$ be the minimum XOR refutation width of the cubic Tseitin system used above. Let $D_{\mathrm{carry}}$ and $D_{\mathrm{sum}}$ be the minimum even sum-of-squares refutation degrees for the explicit Boolean carry system and the single weighted equation respectively, including the Boolean axioms in both cases. Then
+
+```math
+W\le D_{\mathrm{carry}}\le D_{\mathrm{sum}},
+\qquad
+D_{\mathrm{carry}}\le \max(2W,52).
+```
+
+In particular, the lower bound uses the source width directly. The upper bound gives a static sum-of-squares certificate for the explicit system. The inequality $D_{\mathrm{carry}}\le D_{\mathrm{sum}}$ follows because the weighted equation is a linear combination of column and endpoint equations.
+
+#### Lower bound via the signed moments
+
+For an even degree $r\ge 2$ below $W$, put $d=\max(r,3)$. A simple cubic graph has $W\ge 4$. Two distinct vertex equations sum to a line supported on at least four edges, so at width three the vertex equations and the trivial line are already closed under all allowed additions. In particular $d<W$.
+
+Use the signed functional from the proof of [open-goat's L115](https://github.com/open-goat/pequalnp-proofs/blob/ce4640f1c1e3dd02fde6086bd4151aca518af8d3/lean/PEqualNP/Search/Helpers/Hierarchy/WallFunctional.lean). Write $\chi_A=\prod_{e\in A}y_e$ and let $E(\chi_A)$ be the sign of the width-$d$ derivation on $A$, or zero if neither sign is derivable. Two derivable opposite signs on one support would sum to the contradiction. Extend $E$ linearly by reducing all exponents modulo two. It gives $E(1)=1$ and annihilates multiples of each sign axiom.
+
+For monomials indexed by $A,B$ of size at most $r/2$, the moment entry is $E(\chi_{A\triangle B})$. A nonzero entry defines an equivalence relation. Reflexivity uses the trivial line, symmetry uses symmetric difference, and transitivity adds the two derived lines to obtain a support of size at most $r$. Within each class, fix a representative $R$. The entry at $(A,B)$ is the product of the entries at $(A,R)$ and $(B,R)$. Thus the moment matrix consists of signed rank-one blocks and is positive semidefinite.
+
+For a ternary source equation with sign $\sigma$, split it into quadratic relations $y_jy_k-\sigma y_i$. For any monomial multiplier with degree at most $r-2$ and odd support $M$, the two moments have supports $M\triangle\{j,k\}$ and $M\triangle\{i\}$. Each has size at most $r$. Adding the width-three vertex equation takes a derivation on either support to a derivation on the other and multiplies its sign by $\sigma$. The corresponding moment difference is therefore zero.
+
+The quotient from the affine substitution has the following second identity.
+
+```math
+16(q^2-q)=\sum_{i=1}^3 (y_i^2-1)
+       +2\sum_{i=1}^3 (y_jy_k-\sigma y_i),
+\qquad \{j,k\}=\{1,2,3\}\setminus\{i\}.
+```
+
+Pull $E$ back along the affine substitution of the preceding section. Multiples of the linear target equations map to zero identically. The identity above and the corresponding sign axiom for a source bit annihilate the Boolean residuals through degree $r$, including those of the carries. Squares of degree at most $r$ retain nonnegative expectation because the substitution is affine. The value at one remains one. Applying this functional to a degree-$r$ refutation would give $-1\ge 0$. Degree zero is also impossible since the system has no nonzero constant premise.
+
+#### Upper bound for the explicit carry system
+
+First derive the source parity polynomials over the explicit target variables. For each source edge $e$, choose the first occurrence $z_e$ as its representative and set $y_e=1-2z_e$. The sign axioms follow from $y_e^2-1=4(z_e^2-z_e)$.
+
+Use the following finite interpolation rule. If the Boolean cube on $m$ variables satisfies $H=0$ whenever a list of linear equations holds, $H$ has an ideal derivation of degree at most $\max(\deg H,m+1)$ from those equations and the Boolean axioms. For each invalid Boolean row $a$ with $H(a)\ne 0$, multiply the indicator of $a$ by one equation $L$ with $L(a)\ne 0$ and by $H(a)/L(a)$. The sum of these products agrees with $H$ on the cube. Their difference reduces to zero by replacing powers of Boolean variables by their multilinear reductions. This gives a degree-bounded ideal derivation because each replacement contributes a Boolean axiom multiple of degree at most the original degree. If the linear premises themselves have ideal derivations of degree at most $B$, substituting them raises the bound to at most $\max(\deg H,m+1,B+m)$.
+
+Apply this rule locally in the following order.
+
+1. A connector with at most seven columns uses at most eight edges and eight carries. Its table forces the terminal edges and boundary carries to zero, with ideal derivations of degree at most 17.
+2. An identity block uses at most sixteen variables including any terminal edges. With the corresponding pins it equates its input and output carries in degree at most 33. Remove terminal edges and identify the carries across inserted identities by linear combinations. Each original column equation, in the original order with a shared carry between adjacent columns, now has an ideal derivation with the same bound.
+3. An original separator has two Boolean carries and no original edges. It forces both carries to zero in degree at most 35. With its incoming carry pinned, a two-occurrence variable block forces its two occurrences equal. Its first two columns involve two occurrence bits, one internal edge and three carries, giving degree at most 41.
+4. The first two columns of a parity test involve three input bits, one auxiliary wire and three carries. Together with the pin and at most three representative bits equated to the inputs, they imply $\chi_A=\sigma$ for that vertex's edge set $A$. The interpolation rule on at most ten variables gives degree at most 51.
+
+Now fix a width-$W$ XOR refutation and work modulo the target Boolean axioms. For premise lines $A,B$ with signs $s,t$, let $u=s\chi_A$, $v=t\chi_B$, and $w=st\chi_{A\triangle B}$. Then $u^2=v^2=1$ and $uv=w$ in the Boolean quotient, so
+
+```math
+1-w=(1-u)+(1-v)-\left(\frac{1-u-v+w}{2}\right)^2.
+```
+
+Each polynomial inside the square has degree at most $W$ because all three XOR lines have that width. After substituting $y_e=1-2z_e$, the equality modulo the Boolean axioms lifts to an ideal identity of degree at most $2W$ by the same multilinear reduction. At every derived line, its signed deficit $1-s\chi_A$ is consequently a sum of equation multiples minus a sum of squares, with degree bounded by $\max(2W,52)$. An initial deficit uses the corresponding parity derivation, the trivial line has deficit zero, and each addition combines the previous certificates with scalar coefficients and one square. The final deficit is $2$. Multiplication by $-1/2$ yields the claimed refutation.
+
+The two new polynomial identities are [checked in Lean](../lean/OpenNotebook/TseitinIdentity.lean). The full bounds are mathematical proof drafts. The checker computes the exact XOR widths of six small graphs by bounded closure and verifies the signed block factorization and split parity moment identities at the largest even degree below each width.
 
 ### Cutting planes
 
