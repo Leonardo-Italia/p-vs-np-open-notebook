@@ -1,3 +1,4 @@
+import OpenNotebook.CarvingWidth
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
 import OpenNotebook.MergeDegree
@@ -22,6 +23,8 @@ run_cmd do
     ``OpenNotebook.noNarrowXorRefutationOfTangle,
     ``OpenNotebook.tseitinQuotientIdentity,
     ``OpenNotebook.tseitinQuotientSplit,
+    ``OpenNotebook.narrowPartitionTree_toXor,
+    ``OpenNotebook.narrowXorRefutation_iff_partitionTree,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -39,3 +42,5 @@ run_cmd do
 #print axioms OpenNotebook.tseitinQuotientIdentity
 #print axioms OpenNotebook.tseitinQuotientSplit
 #print axioms OpenNotebook.xorSquareIdentity
+#print axioms OpenNotebook.narrowPartitionTree_toXor
+#print axioms OpenNotebook.narrowXorRefutation_iff_partitionTree
