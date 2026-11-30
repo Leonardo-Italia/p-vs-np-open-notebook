@@ -254,6 +254,27 @@ def cycle_with_opposite_matching(vertex_count):
     )
 
 
+def check_carry_windows():
+    cases = 0
+    column_types = tuple(product(range(3), range(2)))
+    for size in range(6):
+        for columns in product(column_types, repeat=size):
+            residuals = tuple(selected - wanted for selected, wanted in columns)
+            residual = target(residuals)
+            for i in range(size + 1):
+                low = residuals[:i]
+                carry = -target(residuals[i:])
+                scale = 1 << i
+                slack_below = 1 + target(tuple(value + 1 for value in low))
+                slack_above = 2 + target(tuple(2 - value for value in low))
+                assert scale * (carry + 1) + residual == slack_below >= 1
+                assert scale * (2 - carry) - residual == slack_above >= 2
+                if residual == 0:
+                    assert carry in (0, 1)
+                cases += 1
+    return cases
+
+
 def check_affine_tseitin():
     evaluations = 0
     for vertex_count in (4, 6, 8, 10, 12):
@@ -683,6 +704,7 @@ def main():
     print(f"Alternating target: {formula_count} formulas; {positive} positive; up to {largest} columns")
     evaluations, local_cases = check_affine_tseitin()
     print(f"Affine Tseitin transfer: {evaluations} basis evaluations; {local_cases} polynomial checks")
+    print(f"Weighted carry windows: {check_carry_windows()} prefix checks")
     widths = check_xor_width_moments()
     assert widths == [4, 4, 4, 4, 4, 5]
     print(f"XOR widths with checked moments: {widths}")

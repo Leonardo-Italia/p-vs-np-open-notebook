@@ -9,7 +9,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 | [01 — Alternating target](research/01-alternating-target.md) | Parsimonious reduction to Subset Sum on one cycle with an alternating target | Carry equivalence checked in Lean, plus exhaustive local tables and exact counts on 165 formulas |
 | [02 — Counting and parameters](research/02-counting-and-parameters.md) | Carry algorithms, parameterized classifications, and conditional ETH bounds | Carry-based counts compared with integer subset search on 240 instances |
 | [03 — Matchgate representations](research/03-matchgate-representations.md) | Open-chain compression and representation-specific lower bounds | 32 local coefficients, 67,648 matchgate identities, and the transformed-triangle rank certificate |
-| [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Target-only circuit compilation and a separation between resolution, sum of squares, and cutting planes | Exact affine transfer checks on ten instances and signed moment checks for six cubic graphs |
+| [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Fixed-weight circuit compilation and proof-system bounds for the single weighted equation | Affine transfer, signed moments, and carry window checks |
 | [05 — Isolated forbidden tuples](research/05-local-constraint-arity.md) | Sharp limits for local paths and cycles with unary required degrees | Exact gadget counts and a finite search for the shortest cycle |
 | [06 — Counting by run cutwidth](research/06-run-cutwidth.md) | Exact counting by contraction across run boundaries | 440 exhaustive and 240 sampled instances in two processing orders |
 | [07 — Counting with trees of runs](research/07-run-trees.md) | Exact counting by tree contraction and a logarithmic width separation | 270 exact comparisons and six optimal linear width checks |
@@ -31,6 +31,7 @@ pdflatex -halt-on-error technical-appendix.tex
 The carry equivalence in Note 01 is checked for arbitrary finite lists of binary columns with at most two selected ones per column. A valid weighted sum is equivalent to a unique binary carry chain whose initial and final carries are zero.
 
 The [polynomial identities](lean/OpenNotebook/TseitinIdentity.lean) used in Note 04's degree bounds are checked over commutative rings after clearing denominators.
+The [carry window identities](lean/OpenNotebook/CarryWindow.lean) are checked for arbitrary finite prefixes and suffixes.
 
 With [Lean installed](https://lean-lang.org/install/), run from the repository root
 
@@ -54,6 +55,7 @@ The checker uses the Python standard library. It stops on the first discrepancy.
 ```text
 Alternating target: 165 formulas; 74 positive; up to 658 columns
 Affine Tseitin transfer: 130 basis evaluations; 54 polynomial checks
+Weighted carry windows: 54121 prefix checks
 XOR widths with checked moments: [4, 4, 4, 4, 4, 5]
 Carry counting: 240 instances; 86 with multiple cycles; 4566 schedules
 Open chain: 67648 matchgate identities

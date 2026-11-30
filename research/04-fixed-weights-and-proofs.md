@@ -1,6 +1,6 @@
 # Fixed weights and proof complexity
 
-**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity and the signed moment matrices on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
+**Proof drafts.** The arguments use the [local blocks](01-alternating-target.md). The [checker](../verify.py) exercises those blocks, the affine sum identity, the signed moment matrices and the carry window identities on finite instances. The fixed circuit compiler and proof-system transfers are described here and in the [technical drafts](technical-drafts.md). Independent proof review has not been recorded.
 
 ## Black-box verifier
 
@@ -153,6 +153,66 @@ Now fix a width-$W$ XOR refutation and work modulo the target Boolean axioms. Fo
 Each polynomial inside the square has degree at most $W$ because all three XOR lines have that width. After substituting $y_e=1-2z_e$, the equality modulo the Boolean axioms lifts to an ideal identity of degree at most $2W$ by the same multilinear reduction. At every derived line, its signed deficit $1-s\chi_A$ is consequently a sum of equation multiples minus a sum of squares, with degree bounded by $\max(2W,52)$. An initial deficit uses the corresponding parity derivation, the trivial line has deficit zero, and each addition combines the previous certificates with scalar coefficients and one square. The final deficit is $2$. Multiplication by $-1/2$ yields the claimed refutation.
 
 The two new polynomial identities are [checked in Lean](../lean/OpenNotebook/TseitinIdentity.lean). The full bounds are mathematical proof drafts. The checker computes the exact XOR widths of six small graphs by bounded closure and verifies the signed block factorization and split parity moment identities at the largest even degree below each width.
+
+### Recovering the carries from the weighted equation
+
+For every infeasible binary instance with a nonconstant weighted sum and at most two Boolean terms per column, the minimum even degrees of the two sum-of-squares refutations satisfy
+
+```math
+D_{\mathrm{carry}}\le D_{\mathrm{sum}}\le \max(8,2D_{\mathrm{carry}}-4).
+```
+
+For the specific cubic Tseitin construction there is a sharper bound directly in terms of the source width:
+
+```math
+W\le D_{\mathrm{sum}}\le\max(2W,18).
+```
+
+In particular the width controls the degree of certificates for the **single weighted equation**, using only its original Boolean variables.
+
+#### A local distribution on recovered Boolean values
+
+Let $E$ be a degree-$2d$ pseudoexpectation satisfying the weighted equation and all original Boolean axioms, with $d\ge4$. Say that a polynomial $p$ of degree at most $d$ is zero in squared expectation if $E(p^2)=0$. Cauchy–Schwarz then gives $E(pq)=0$ for every $q$ of degree at most $d$.
+
+Consider $\ell$ original bits and $k$ affine forms $f$ whose Boolean residuals $f^2-f$ are zero in squared expectation. Put $m=\ell+k$ and suppose $d\ge m$ and $d\ge \ell+2k-2$ whenever $k>0$. For each Boolean row $a$, write $\delta_a$ for the product of its $m$ literal indicators, after substituting these forms. The masses $E(\delta_a)$ sum to one. They are nonnegative because $E(\delta_a)=E(\delta_a^2)$. To see the equality, reduce the squared original literals first using the original Boolean axioms. The remaining squared affine literals can then be reduced using their Boolean residuals times multipliers of degree at most $\ell+2k-2$. These multiples have expectation zero by Cauchy–Schwarz.
+
+For a polynomial $H$ in the local coordinates of degree $h$ with $\max(m,h)\le d+2$, its expectation is $\sum_a H(a)E(\delta_a)$. Subtract the row interpolation polynomial and reduce powers using the local Boolean residuals. The difference vanishes on the Boolean cube, and each multiplier has degree at most $\max(m,h)-2$. In particular $E(H^2)=0$ forces $H(a)=0$ at every positive-mass row whenever $\max(m,2h)\le d+2$.
+
+#### Induction on carry positions
+
+Write $x_j=s_j-t_j$ for the column residual, $L=\sum_j2^j x_j$, and take the affine forms $c_i=-\sum_{j\ge i}2^{j-i}x_j$. Thus $c_N=0$, $c_0=-L$, and $c_i=2c_{i+1}-x_i$. Separating the prefix and suffix gives the two [identities checked in Lean](../lean/OpenNotebook/CarryWindow.lean):
+
+```math
+2^i(c_i+1)+L=1+\sum_{j<i}2^j(1+x_j),
+\qquad
+2^i(2-c_i)-L=2+\sum_{j<i}2^j(2-x_j).
+```
+
+Assume $d\ge4$. Descend from $c_N=0$, assuming $E((c_{i+1}^2-c_{i+1})^2)=0$. Use the local distribution on $c_{i+1}$ and the at most two original bits at column $i$. On row $a$, let $v_a$ be the integer value of $2c_{i+1}+t_i-s_i$. For its indicator $\delta_a$, interpolation, or direct Boolean reduction, gives $E(c_i\delta_a)=v_a E(\delta_a)$.
+
+For every original bit $z$, the quantities $E(z\delta_a)$ and $E((1-z)\delta_a)$ are nonnegative by applying the local distribution argument with that extra original bit. There are at most three original bits and one affine bit, so $d=4$ suffices. Each $1+x_j$ and $2-x_j$ is a nonnegative sum of bit literals and constants. The identities above, multiplied by $\delta_a$ and evaluated under $E$, therefore give
+
+```math
+2^i(v_a+1)E(\delta_a)\ge E(\delta_a),
+\qquad
+2^i(2-v_a)E(\delta_a)\ge 2E(\delta_a).
+```
+
+Here $E(L\delta_a)=0$ by the weighted equation. Every positive-mass row has $-1<v_a<2$, so $v_a$ is zero or one. Interpolation of $(c_i^2-c_i)^2$ on the same local coordinates now gives expectation zero. This completes the induction.
+
+The column equations hold identically after affine substitution. The endpoint equations hold identically or by $c_0=-L$. The Boolean residuals of the recovered carries vanish against multipliers of degree at most $d$. Hence the pullback is a degree-$s$ pseudoexpectation for the explicit carry system whenever $2d\ge \max(8,2s-4)$ for even $s\ge2$. A degree-$D_{\mathrm{carry}}$ refutation excludes such a weighted pseudoexpectation and yields the general upper bound by Boolean duality below.
+
+#### Direct use of the XOR proof
+
+For the cubic construction it suffices to use $2d\ge\max(2W,18)$. In a connector or an identity block, take its at most eight original edge bits and its outgoing carry as local coordinates. Every other carry of the block is affine in these coordinates by the backward recurrence. The distribution exists for $d\ge9$. The squared expectations of the carry Boolean residuals are zero, so all carries are Boolean at each positive-mass row. The column equations hold there automatically. The connector table forces its terminal and boundary pins to be zero in squared expectation. With those pins, the identity table equates the two boundary carries in squared expectation. Use those equalities to compress the columns as in the explicit proof. Sums of polynomials that are zero in squared expectation have the same property by Cauchy–Schwarz, so every compressed equation is zero in squared expectation. The initial carry is zero in that sense by $c_0=-L$.
+
+A separator now pins its two carries. The two-occurrence block uses three original bits and three carries to give the copy equality in squared expectation. A parity test's first two columns use four original bits and three carries to recover the parity of the three actual inputs. In each case the local distribution exists for $d\ge9$, and the linear equations and any pins hold at every positive-mass row. Replacing an input by its representative leaves the expectation of the parity monomial unchanged. The difference is the product of a copy equality and a polynomial of degree at most two. Thus every source signed deficit $1-\sigma\chi_A$ has expectation zero.
+
+Follow a width-$W$ XOR refutation with the squared-deficit identity in the preceding section. Every square has degree at most $2W$, and the identities hold modulo the original Boolean axioms. The expectation of each resulting deficit is at most zero. Its final value is $2$, giving a contradiction. The upper bound for $D_{\mathrm{sum}}$ follows.
+
+**Boolean duality at the same degree.** For completeness, work in the space of polynomials through degree $2d$ modulo the Boolean axioms and the allowed multiples of $L$. Let $C$ be the cone of squares of polynomials of degree at most $d$, including their sums. Before quotienting by $L$, the sign-monomial Gram map is onto that polynomial space since every monomial splits into two parts of degree at most $d$. The identity Gram matrix represents a positive constant, so $1$ is interior to the cone. This property survives the linear quotient by the multiples of $L$. If $-1\notin C$, then $-1$ is outside the closure as well. Otherwise $-2$ would be in the closure, and adding the interior point $1$ would put $-1$ in $C$. A separating functional is nonnegative on $C$ and positive at $1$, and can be normalized to yield $E$. Consequently absence of $E$ gives an exact refutation at degree $2d$. See also [Barak and Steurer's discussion of Boolean duality](https://www.sumofsquares.org/public/lec-definitions-general).
+
+Lean checks the two carry window identities over commutative rings. The degree bounds and the pseudoexpectation argument are mathematical proof drafts. The Python checker tests every prefix of the possible selected counts and target bits through length five.
 
 ### Cutting planes
 
