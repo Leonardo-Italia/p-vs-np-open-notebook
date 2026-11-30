@@ -1,3 +1,4 @@
+import OpenNotebook.BlockTables
 import OpenNotebook.CarvingWidth
 import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
@@ -49,6 +50,12 @@ run_cmd do
     ``OpenNotebook.listedEdgeCut_symmetric,
     ``OpenNotebook.listedEdgeCut_submodular,
     ``OpenNotebook.deficitTree_nonpositive,
+    ``OpenNotebook.mem_allBlockSelections,
+    ``OpenNotebook.mem_blockSolutions,
+    ``OpenNotebook.identityZero_blockTable,
+    ``OpenNotebook.identityOne_blockTable,
+    ``OpenNotebook.bridge_blockTable,
+    ``OpenNotebook.closing_blockTable,
     ``OpenNotebook.xorSquareIdentity
   ]
   for theoremName in theorems do
@@ -86,3 +93,9 @@ run_cmd do
 #print axioms OpenNotebook.listedEdgeCut_symmetric
 #print axioms OpenNotebook.listedEdgeCut_submodular
 #print axioms OpenNotebook.deficitTree_nonpositive
+#print axioms OpenNotebook.mem_allBlockSelections
+#print axioms OpenNotebook.mem_blockSolutions
+#print axioms OpenNotebook.identityZero_blockTable
+#print axioms OpenNotebook.identityOne_blockTable
+#print axioms OpenNotebook.bridge_blockTable
+#print axioms OpenNotebook.closing_blockTable
