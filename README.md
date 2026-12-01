@@ -6,7 +6,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 | Note | Subject | Executable evidence in this repository |
 |---|---|---|
-| [01 — Alternating target](research/01-alternating-target.md) | Parsimonious reduction to Subset Sum on one cycle with an alternating target | Carry equivalence, local gadgets and four block tables checked in Lean, plus exact counts on 165 formulas |
+| [01 — Alternating target](research/01-alternating-target.md) | Parsimonious reduction to Subset Sum on one cycle with an alternating target | Carry segments, local gadgets, and composition with all four alternating blocks checked in Lean, plus exact counts on 165 formulas |
 | [02 — Counting and parameters](research/02-counting-and-parameters.md) | Carry algorithms, parameterized classifications, and conditional ETH bounds | Carry-based counts compared with integer subset search on 240 instances |
 | [03 — Matchgate representations](research/03-matchgate-representations.md) | Open-chain compression and representation-specific lower bounds | 32 local coefficients, 67,648 matchgate identities, and the transformed-triangle rank certificate |
 | [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Fixed-weight circuit compilation and proof-system bounds in terms of carving-width | Conditional carving-width equivalence, cut-function properties and algebraic proof steps checked in Lean |
@@ -28,11 +28,13 @@ pdflatex -halt-on-error technical-appendix.tex
 
 ## Formal verification in Lean
 
-The carry equivalence in Note 01 is checked for arbitrary finite lists of binary columns with at most two selected ones per column. A valid weighted sum is equivalent to a unique binary carry chain whose initial and final carries are zero.
+The [carry equivalence](lean/OpenNotebook/CarryProof.lean) is checked for arbitrary finite column lists with at most two selected ones per column and for either bit at each boundary. The [composition theorem](lean/OpenNotebook/CarryComposition.lean) splits and joins the exact lists of carries.
 
 The [polynomial identities](lean/OpenNotebook/TseitinIdentity.lean) used in Note 04's degree bounds are checked over commutative rings after clearing denominators.
 The [carry window identities](lean/OpenNotebook/CarryWindow.lean) are checked for arbitrary finite prefixes and suffixes.
 The [four local block tables](lean/OpenNotebook/BlockTables.lean) derive edge weights from their paths and check all four carry transitions. An enumeration theorem proves that every admissible selection is represented. The [local gadget lemmas](lean/OpenNotebook/LocalGadgets.lean) cover variables with arbitrary occurrence lists, exact-one clauses, free ends and ternary parity.
+
+The [positional block semantics](lean/OpenNotebook/BlockLayout.lean) connects selected endpoints to column counts and carry equations. Lean proves that [inserting either identity](lean/OpenNotebook/AlternatingBlocks.lean) in any fixed column context preserves feasibility with a unique selection inside the inserted block. Both connectors force zero boundary carries and leave their terminal edges unselected. The [alternating-target arithmetic](lean/OpenNotebook/AlternatingTarget.lean) checks the target formula and the bound on weights excluding the highest pair of positions.
 
 The [finite Tseitin theorem](lean/OpenNotebook/CutGraph.lean) proves the equivalence between a Gaussian refutation and a read-once cut tree at any fixed budget, assuming the published tree-or-tangle dichotomy. The [cut-function lemmas](lean/OpenNotebook/CutFunction.lean) verify normalization, symmetry and submodularity.
 

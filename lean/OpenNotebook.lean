@@ -1,3 +1,4 @@
+import OpenNotebook.AlternatingTarget
 import OpenNotebook.BlockTables
 import OpenNotebook.CarvingWidth
 import OpenNotebook.CarryProof
@@ -63,7 +64,30 @@ run_cmd do
     ``OpenNotebook.clauseBlock_iff,
     ``OpenNotebook.freeEndBlock_iff,
     ``OpenNotebook.ternaryParityColumn_iff,
-    ``OpenNotebook.xorSquareIdentity
+    ``OpenNotebook.xorSquareIdentity,
+    ``OpenNotebook.targetValueWithCarry_eq,
+    ``OpenNotebook.carrySegment_unique,
+    ``OpenNotebook.weightedCarrySegment_iff,
+    ``OpenNotebook.hasCarrySegment_iff,
+    ``OpenNotebook.hasCarrySegment_final_unique,
+    ``OpenNotebook.carrySegment_append_iff,
+    ``OpenNotebook.hasCarrySegment_append_iff,
+    ``OpenNotebook.insertCarryIdentity_iff,
+    ``OpenNotebook.columnsOfPositions_length,
+    ``OpenNotebook.targetValue_columnsOfPositions,
+    ``OpenNotebook.selectedValue_columnsOfPositions,
+    ``OpenNotebook.CarryLayout.fits_of_checks,
+    ``OpenNotebook.CarryLayout.mem_solutions_iff,
+    ``OpenNotebook.identityLayout_fits,
+    ``OpenNotebook.connectorLayout_fits,
+    ``OpenNotebook.identityLayout_carry_iff,
+    ``OpenNotebook.connectorLayout_carry_iff,
+    ``OpenNotebook.connectorLayout_excludes_terminalEdges,
+    ``OpenNotebook.insertAlternatingIdentity_iff,
+    ``OpenNotebook.appendAlternatingConnector_iff,
+    ``OpenNotebook.alternatingTarget_scaled,
+    ``OpenNotebook.alternatingTarget_value,
+    ``OpenNotebook.twoBitWeight_lt_alternatingTarget
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -112,3 +136,26 @@ run_cmd do
 #print axioms OpenNotebook.clauseBlock_iff
 #print axioms OpenNotebook.freeEndBlock_iff
 #print axioms OpenNotebook.ternaryParityColumn_iff
+#print axioms OpenNotebook.targetValueWithCarry_eq
+#print axioms OpenNotebook.carrySegment_unique
+#print axioms OpenNotebook.weightedCarrySegment_iff
+#print axioms OpenNotebook.hasCarrySegment_iff
+#print axioms OpenNotebook.hasCarrySegment_final_unique
+#print axioms OpenNotebook.carrySegment_append_iff
+#print axioms OpenNotebook.hasCarrySegment_append_iff
+#print axioms OpenNotebook.insertCarryIdentity_iff
+#print axioms OpenNotebook.columnsOfPositions_length
+#print axioms OpenNotebook.targetValue_columnsOfPositions
+#print axioms OpenNotebook.selectedValue_columnsOfPositions
+#print axioms OpenNotebook.CarryLayout.fits_of_checks
+#print axioms OpenNotebook.CarryLayout.mem_solutions_iff
+#print axioms OpenNotebook.identityLayout_fits
+#print axioms OpenNotebook.connectorLayout_fits
+#print axioms OpenNotebook.identityLayout_carry_iff
+#print axioms OpenNotebook.connectorLayout_carry_iff
+#print axioms OpenNotebook.connectorLayout_excludes_terminalEdges
+#print axioms OpenNotebook.insertAlternatingIdentity_iff
+#print axioms OpenNotebook.appendAlternatingConnector_iff
+#print axioms OpenNotebook.alternatingTarget_scaled
+#print axioms OpenNotebook.alternatingTarget_value
+#print axioms OpenNotebook.twoBitWeight_lt_alternatingTarget

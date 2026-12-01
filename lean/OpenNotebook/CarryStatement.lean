@@ -18,13 +18,25 @@ def targetValue : List Column → Nat
   | [] => 0
   | column :: rest => column.target.toNat + 2 * targetValue rest
 
-/-- One binary outgoing carry per column, with final carry zero. -/
-def CarryChain : List Column → Bool → List Bool → Prop
-  | [], incoming, [] => incoming = false
-  | column :: rest, incoming, outgoing :: carries =>
+/-- The target value when the segment also sends a carry to the next position. -/
+def targetValueWithCarry : List Column → Bool → Nat
+  | [], final => final.toNat
+  | column :: rest, final => column.target.toNat + 2 * targetValueWithCarry rest final
+
+/-- One binary outgoing carry per column with prescribed boundary carries. -/
+def CarrySegment : List Column → Bool → Bool → List Bool → Prop
+  | [], incoming, final, [] => incoming = final
+  | column :: rest, incoming, final, outgoing :: carries =>
       column.selected + incoming.toNat = column.target.toNat + 2 * outgoing.toNat ∧
-      CarryChain rest outgoing carries
-  | _, _, _ => False
+      CarrySegment rest outgoing final carries
+  | _, _, _, _ => False
+
+/-- One binary outgoing carry per column, with final carry zero. -/
+def CarryChain (columns : List Column) (incoming : Bool) (carries : List Bool) : Prop :=
+  CarrySegment columns incoming false carries
+
+def HasCarrySegment (columns : List Column) (incoming final : Bool) : Prop :=
+  ∃ carries, CarrySegment columns incoming final carries
 
 /-- A valid weighted sum has exactly one binary carry chain with both ends zero. -/
 def CarryEquivalence : Prop :=

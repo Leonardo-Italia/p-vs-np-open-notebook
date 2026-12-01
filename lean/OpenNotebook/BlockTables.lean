@@ -6,20 +6,20 @@ set_option warningAsError true
 namespace OpenNotebook
 
 /-- Keep or skip each item occurrence in its original order. -/
-inductive BlockSelection : List Nat → List Nat → Prop
+inductive BlockSelection {α : Type} : List α → List α → Prop
   | nil : BlockSelection [] []
-  | skip (w : Nat) {rest chosen : List Nat} (h : BlockSelection rest chosen) :
+  | skip (w : α) {rest chosen : List α} (h : BlockSelection rest chosen) :
       BlockSelection (w :: rest) chosen
-  | take (w : Nat) {rest chosen : List Nat} (h : BlockSelection rest chosen) :
+  | take (w : α) {rest chosen : List α} (h : BlockSelection rest chosen) :
       BlockSelection (w :: rest) (w :: chosen)
 
-def allBlockSelections : List Nat → List (List Nat)
+def allBlockSelections {α : Type} : List α → List (List α)
   | [] => [[]]
   | w :: rest =>
     let rows := allBlockSelections rest
     rows ++ rows.map (fun row => w :: row)
 
-theorem mem_allBlockSelections (weights chosen : List Nat) :
+theorem mem_allBlockSelections {α : Type} (weights chosen : List α) :
     chosen ∈ allBlockSelections weights ↔ BlockSelection weights chosen := by
   induction weights generalizing chosen with
   | nil =>
@@ -53,11 +53,20 @@ theorem mem_blockSolutions (weights chosen : List Nat) (target length incoming o
         chosen.sum + incoming = target + (2 ^ length) * outgoing := by
   simp [blockSolutions, mem_allBlockSelections]
 
+def positionWeight (positions : List Nat) : Nat :=
+  (positions.map (fun p => 2 ^ p)).sum
+
+def pathBlockEdges (path : List Nat) : List (List Nat) :=
+  path.zipWith (fun a b => [a, b]) (path.drop 1)
+
+def connectorBlockEdges (path : List Nat) : List (List Nat) :=
+  [path.headD 0] :: (pathBlockEdges path ++ [[path.reverse.headD 0]])
+
 def pathBlockWeights (path : List Nat) : List Nat :=
-  path.zipWith (fun a b => 2 ^ a + 2 ^ b) (path.drop 1)
+  (pathBlockEdges path).map positionWeight
 
 def connectorBlockWeights (path : List Nat) : List Nat :=
-  (2 ^ path.headD 0) :: (pathBlockWeights path ++ [2 ^ path.reverse.headD 0])
+  (connectorBlockEdges path).map positionWeight
 
 /-- Entries are ordered by the incoming and outgoing carries: 00, 01, 10, 11. -/
 def blockTable (weights : List Nat) (target length : Nat) : List (List (List Nat)) :=
