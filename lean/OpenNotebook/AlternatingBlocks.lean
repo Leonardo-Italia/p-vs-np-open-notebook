@@ -25,9 +25,9 @@ def identitySelection (startsWithOne incoming : Bool) : List (List Nat) :=
 
 def connectorLayout (closing : Bool) : CarryLayout :=
   if closing then
-    ⟨alternatingBits 7 true, connectorBlockEdges [0, 2, 3, 1, 5, 4, 6]⟩
+    ⟨alternatingBits 7 true, connectorBlockEdges closingPath⟩
   else
-    ⟨alternatingBits 6 true, connectorBlockEdges [0, 3, 2, 5, 1, 4]⟩
+    ⟨alternatingBits 6 true, connectorBlockEdges bridgePath⟩
 
 def connectorSelection (closing : Bool) : List (List Nat) :=
   if closing then [[0, 2], [4, 6]] else [[0, 3], [3, 2]]

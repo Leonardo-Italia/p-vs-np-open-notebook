@@ -27,6 +27,37 @@ theorem columnsOfPositions_length (bits : List Bool) (positions : List Nat) :
   | nil => rfl
   | cons bit rest ih => simp [columnsOfPositions, ih]
 
+private theorem lowerPositions_count (positions : List Nat) (p : Nat) :
+    (positions.filterMap lowerPosition).count p = positions.count (p + 1) := by
+  induction positions with
+  | nil => rfl
+  | cons position rest ih =>
+    cases position with
+    | zero => simp [List.filterMap_cons, lowerPosition, ih]
+    | succ old =>
+      by_cases equal : old = p
+      · subst old
+        simp [lowerPosition, ih]
+      · have different : old + 1 ≠ p + 1 := by omega
+        simp [lowerPosition, List.count_cons_of_ne equal,
+          List.count_cons_of_ne different, ih]
+
+theorem columnsOfPositions_bounded_of_counts (bits : List Bool) (positions : List Nat)
+    (counts : ∀ p < bits.length, positions.count p ≤ 2) :
+    ∀ column ∈ columnsOfPositions bits positions, column.selected ≤ 2 := by
+  induction bits generalizing positions with
+  | nil => simp [columnsOfPositions]
+  | cons bit rest ih =>
+    intro column member
+    change column ∈ ⟨positions.count 0, bit⟩ :: columnsOfPositions rest (positions.filterMap lowerPosition) at member
+    rcases List.mem_cons.mp member with head | tail
+    · subst column
+      exact counts 0 (by simp)
+    · apply ih (positions.filterMap lowerPosition) _ column tail
+      intro index bound
+      rw [lowerPositions_count]
+      exact counts (index + 1) (by simpa using bound)
+
 theorem targetValue_columnsOfPositions (bits : List Bool) (positions : List Nat) :
     targetValue (columnsOfPositions bits positions) = binaryValue bits := by
   induction bits generalizing positions with

@@ -1,6 +1,6 @@
 # Subset Sum on a single cycle with an alternating target
 
-**Proof draft with formal carry and local block lemmas.** The construction is given below. The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. Independent proof review has not yet been recorded.
+**Proof draft with formal column semantics and cycle completion.** The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. See [Lean coverage](#lean-coverage) for the scope of the formal proofs. Independent proof review has not yet been recorded.
 
 ## Result
 
@@ -53,7 +53,15 @@ Between two consecutive original columns with equal target bit, insert the odd-l
 
 Order and orient the path components, treating isolated vertices as paths with both endpoints at the same vertex. Join adjacent paths using six-column connectors above the expanded sequence, then join the last path to the first using the seven-column connector. Each six-column block starts with one and ends with zero, and the last block starts and ends with one. The original sequence starts and ends with zero, so the final target is $T_N$ with even $N$. The graph is a simple cycle and the connectors add no independent choices. Their terminal edges stay unselected in every solution.
 
-The two highest positions are nonadjacent in the closing connector. Thus every weight is at most $2^{N-1}+2^{N-3}\lt T_N$ for even $N\ge6$. Lean checks [this strict weight bound and the closed form for $T_N$](../lean/OpenNotebook/AlternatingTarget.lean). The construction has a linear number of positions and edges in the size of the formula, so the explicit binary encoding is polynomial. The bijections above prove parsimony. The global graph construction and the resulting reduction are still proved in prose. Membership in NP and #P follows by checking the sum of a proposed subset or counting the accepting branches of that verifier.
+The two highest positions are nonadjacent in the closing connector. Thus every weight is at most $2^{N-1}+2^{N-3}\lt T_N$ for even $N\ge6$. The construction has a linear number of positions and edges in the size of the formula, so the explicit binary encoding is polynomial. The bijections above prove parsimony. Membership in NP and #P follows by checking the sum of a proposed subset or counting the accepting branches of that verifier.
+
+## Lean coverage
+
+The [shared-wire model](../lean/OpenNotebook/ExactOneWires.lean) chooses a first occurrence for each used variable, treats repeated occurrences as distinct ports, and identifies the satisfying assignments with the valid wire selections. The [column construction](../lean/OpenNotebook/ExactOneColumns.lean) verifies that the concatenated variable, clause, and free-end blocks linked by these wires obey precisely the corresponding carry equations. It proves that each satisfying assignment has a unique selection of the original wires and of all added edges in the column model. This uses [simultaneous target alignment](../lean/OpenNotebook/TargetAlignment.lean) and the [full connector suffix](../lean/OpenNotebook/ConnectorSequence.lean).
+
+Given a partition of the low positions presented in path order, the [cycle construction](../lean/OpenNotebook/CycleCompletion.lean) produces an order containing every position exactly once and proves that each position belongs to two edges. The [weight theorems](../lean/OpenNotebook/CycleWeights.lean) prove distinct weights, exclude the highest pair, and establish the strict bound for odd low width. The [numeric semantics](../lean/OpenNotebook/CycleLayout.lean) proves that the weighted subset equation on the emitted edge list is equivalent to the carry equations of its selected columns. The [target arithmetic](../lean/OpenNotebook/AlternatingTarget.lean) gives the closed form for $T_N$.
+
+The proof in prose still supplies the placement of the original shared wires and inserted identity edges into the low paths, and the identification of their local selections with the actual edges of the emitted cycle. The polynomial bound for the explicit encoding and the complexity-class consequences are also given in prose.
 
 ## Extensions in the research notebook
 

@@ -5,7 +5,9 @@ import OpenNotebook.CarryProof
 import OpenNotebook.CarryWindow
 import OpenNotebook.CutGraph
 import OpenNotebook.CutFunction
+import OpenNotebook.CycleLayout
 import OpenNotebook.DeficitTree
+import OpenNotebook.ExactOneColumns
 import OpenNotebook.ShiftedSquare
 import OpenNotebook.LocalGadgets
 import OpenNotebook.MergeDegree
@@ -87,7 +89,49 @@ run_cmd do
     ``OpenNotebook.appendAlternatingConnector_iff,
     ``OpenNotebook.alternatingTarget_scaled,
     ``OpenNotebook.alternatingTarget_value,
-    ``OpenNotebook.twoBitWeight_lt_alternatingTarget
+    ``OpenNotebook.twoBitWeight_lt_alternatingTarget,
+    ``OpenNotebook.originalColumns_align,
+    ``OpenNotebook.alignmentTargets_alternate,
+    ``OpenNotebook.materializedAlignment_targets,
+    ``OpenNotebook.materializedAlignment_erases,
+    ``OpenNotebook.materializedAlignment_exists,
+    ``OpenNotebook.materializedAlignment_unique,
+    ``OpenNotebook.alignColumns_unique_extension,
+    ``OpenNotebook.interleaveBridges_perm,
+    ``OpenNotebook.completedCycleOrder_perm,
+    ``OpenNotebook.cyclicEdges_positions_perm,
+    ``OpenNotebook.completedCycle_degree_two,
+    ``OpenNotebook.cyclicNext_lt,
+    ``OpenNotebook.cyclicEdges_length,
+    ``OpenNotebook.cyclicEdges_getElem,
+    ``OpenNotebook.twoBitWeight_eq_unordered,
+    ``OpenNotebook.cyclicWeights_nodup,
+    ``OpenNotebook.completedCycle_distinctWeights,
+    ``OpenNotebook.completedCycle_topPairExcluded,
+    ``OpenNotebook.completedCycle_weights_lt_target,
+    ``OpenNotebook.columnsOfPositions_bounded_of_counts,
+    ``OpenNotebook.alternatingBits_length,
+    ``OpenNotebook.completedCycleLayout_fits,
+    ``OpenNotebook.completedCycleLayout_weighted_iff,
+    ``OpenNotebook.completionConnectors_targets,
+    ``OpenNotebook.completedAlternatingTargets,
+    ``OpenNotebook.canonicalConnectors_valid,
+    ``OpenNotebook.materializedConnectors_forced,
+    ``OpenNotebook.materializedConnectors_prefix,
+    ``OpenNotebook.validCompletionSelection_erases,
+    ``OpenNotebook.carryCompletion_unique_extension,
+    ``OpenNotebook.mem_occurrences,
+    ``OpenNotebook.firstOccurrence_sound,
+    ``OpenNotebook.validCoreSelection_extends,
+    ``OpenNotebook.validCoreSelection_extracts,
+    ``OpenNotebook.exactOne_iff_unique_coreSelection,
+    ``OpenNotebook.zeroSeparator_pins,
+    ``OpenNotebook.separatedColumns_carry_iff,
+    ``OpenNotebook.relayColumns_carry_iff,
+    ``OpenNotebook.variableColumns_carry_iff,
+    ``OpenNotebook.clauseAndCap_carry_iff,
+    ``OpenNotebook.coreSelectedColumns_carry_iff,
+    ``OpenNotebook.exactOne_iff_unique_columnCompletion
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -159,3 +203,45 @@ run_cmd do
 #print axioms OpenNotebook.alternatingTarget_scaled
 #print axioms OpenNotebook.alternatingTarget_value
 #print axioms OpenNotebook.twoBitWeight_lt_alternatingTarget
+#print axioms OpenNotebook.originalColumns_align
+#print axioms OpenNotebook.alignmentTargets_alternate
+#print axioms OpenNotebook.materializedAlignment_targets
+#print axioms OpenNotebook.materializedAlignment_erases
+#print axioms OpenNotebook.materializedAlignment_exists
+#print axioms OpenNotebook.materializedAlignment_unique
+#print axioms OpenNotebook.alignColumns_unique_extension
+#print axioms OpenNotebook.interleaveBridges_perm
+#print axioms OpenNotebook.completedCycleOrder_perm
+#print axioms OpenNotebook.cyclicEdges_positions_perm
+#print axioms OpenNotebook.completedCycle_degree_two
+#print axioms OpenNotebook.cyclicNext_lt
+#print axioms OpenNotebook.cyclicEdges_length
+#print axioms OpenNotebook.cyclicEdges_getElem
+#print axioms OpenNotebook.twoBitWeight_eq_unordered
+#print axioms OpenNotebook.cyclicWeights_nodup
+#print axioms OpenNotebook.completedCycle_distinctWeights
+#print axioms OpenNotebook.completedCycle_topPairExcluded
+#print axioms OpenNotebook.completedCycle_weights_lt_target
+#print axioms OpenNotebook.columnsOfPositions_bounded_of_counts
+#print axioms OpenNotebook.alternatingBits_length
+#print axioms OpenNotebook.completedCycleLayout_fits
+#print axioms OpenNotebook.completedCycleLayout_weighted_iff
+#print axioms OpenNotebook.completionConnectors_targets
+#print axioms OpenNotebook.completedAlternatingTargets
+#print axioms OpenNotebook.canonicalConnectors_valid
+#print axioms OpenNotebook.materializedConnectors_forced
+#print axioms OpenNotebook.materializedConnectors_prefix
+#print axioms OpenNotebook.validCompletionSelection_erases
+#print axioms OpenNotebook.carryCompletion_unique_extension
+#print axioms OpenNotebook.mem_occurrences
+#print axioms OpenNotebook.firstOccurrence_sound
+#print axioms OpenNotebook.validCoreSelection_extends
+#print axioms OpenNotebook.validCoreSelection_extracts
+#print axioms OpenNotebook.exactOne_iff_unique_coreSelection
+#print axioms OpenNotebook.zeroSeparator_pins
+#print axioms OpenNotebook.separatedColumns_carry_iff
+#print axioms OpenNotebook.relayColumns_carry_iff
+#print axioms OpenNotebook.variableColumns_carry_iff
+#print axioms OpenNotebook.clauseAndCap_carry_iff
+#print axioms OpenNotebook.coreSelectedColumns_carry_iff
+#print axioms OpenNotebook.exactOne_iff_unique_columnCompletion

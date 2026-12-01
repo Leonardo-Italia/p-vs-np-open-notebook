@@ -62,6 +62,10 @@ def pathBlockEdges (path : List Nat) : List (List Nat) :=
 def connectorBlockEdges (path : List Nat) : List (List Nat) :=
   [path.headD 0] :: (pathBlockEdges path ++ [[path.reverse.headD 0]])
 
+def bridgePath : List Nat := [0, 3, 2, 5, 1, 4]
+
+def closingPath : List Nat := [0, 2, 3, 1, 5, 4, 6]
+
 def pathBlockWeights (path : List Nat) : List Nat :=
   (pathBlockEdges path).map positionWeight
 
@@ -87,13 +91,13 @@ theorem identityOne_blockTable :
 
 set_option maxRecDepth 4096 in
 theorem bridge_blockTable :
-    blockTable (connectorBlockWeights [0, 3, 2, 5, 1, 4]) 21 6 =
+    blockTable (connectorBlockWeights bridgePath) 21 6 =
       [[[9, 12]], [], [], []] := by
   decide
 
 set_option maxRecDepth 4096 in
 theorem closing_blockTable :
-    blockTable (connectorBlockWeights [0, 2, 3, 1, 5, 4, 6]) 85 7 =
+    blockTable (connectorBlockWeights closingPath) 85 7 =
       [[[5, 80]], [], [], []] := by
   decide
 
