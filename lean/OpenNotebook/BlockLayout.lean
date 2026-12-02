@@ -42,6 +42,21 @@ private theorem lowerPositions_count (positions : List Nat) (p : Nat) :
         simp [lowerPosition, List.count_cons_of_ne equal,
           List.count_cons_of_ne different, ih]
 
+/-- Reading a column returns the multiplicity of that endpoint and the
+original bit at the same position. -/
+theorem columnsOfPositions_getElem (bits : List Bool) (positions : List Nat) (i : Nat)
+    (bound : i < bits.length) :
+    (columnsOfPositions bits positions)[i]'(by rwa [columnsOfPositions_length]) =
+      ⟨positions.count i, bits[i]⟩ := by
+  induction bits generalizing positions i with
+  | nil => simp at bound
+  | cons bit rest ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      have tail : i < rest.length := by simpa using bound
+      exact (ih (positions.filterMap lowerPosition) i tail).trans (by rw [lowerPositions_count]; rfl)
+
 theorem columnsOfPositions_bounded_of_counts (bits : List Bool) (positions : List Nat)
     (counts : ∀ p < bits.length, positions.count p ≤ 2) :
     ∀ column ∈ columnsOfPositions bits positions, column.selected ≤ 2 := by

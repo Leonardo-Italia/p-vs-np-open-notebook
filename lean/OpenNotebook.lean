@@ -6,6 +6,7 @@ import OpenNotebook.CarryWindow
 import OpenNotebook.CutGraph
 import OpenNotebook.CutFunction
 import OpenNotebook.CycleLayout
+import OpenNotebook.CyclePathEmbedding
 import OpenNotebook.DeficitTree
 import OpenNotebook.ExactOneColumns
 import OpenNotebook.ShiftedSquare
@@ -131,7 +132,49 @@ run_cmd do
     ``OpenNotebook.variableColumns_carry_iff,
     ``OpenNotebook.clauseAndCap_carry_iff,
     ``OpenNotebook.coreSelectedColumns_carry_iff,
-    ``OpenNotebook.exactOne_iff_unique_columnCompletion
+    ``OpenNotebook.exactOne_iff_unique_columnCompletion,
+    ``OpenNotebook.columnsOfPositions_getElem,
+    ``OpenNotebook.identityPath_edges,
+    ``OpenNotebook.placeAligned_partition,
+    ``OpenNotebook.placeAligned_original_length,
+    ``OpenNotebook.placeAligned_size,
+    ``OpenNotebook.placeAligned_width_eq,
+    ``OpenNotebook.placeAligned_parity,
+    ``OpenNotebook.corePaths_count,
+    ``OpenNotebook.corePaths_nonempty,
+    ``OpenNotebook.coreVertices_nodup,
+    ``OpenNotebook.corePaths_partition,
+    ``OpenNotebook.CoreVertex.column_target,
+    ``OpenNotebook.coreVertices_columns,
+    ``OpenNotebook.coreVertices_length_le,
+    ``OpenNotebook.usedVariables_le_occurrences,
+    ``OpenNotebook.coreVertices_lastTarget,
+    ``OpenNotebook.corePathWires_adjacent,
+    ``OpenNotebook.corePathWires_covers,
+    ``OpenNotebook.projectEdges_selection,
+    ``OpenNotebook.projectEdges_columns,
+    ``OpenNotebook.projectEdges_carry_window,
+    ``OpenNotebook.projectEdges_forced_connector,
+    ``OpenNotebook.projectEdges_cyclic_connector,
+    ``OpenNotebook.completedCycle_project_bridge,
+    ``OpenNotebook.completedCycle_project_closing,
+    ``OpenNotebook.completedCycle_forces_bridge,
+    ``OpenNotebook.completedCycle_forces_closing,
+    ``OpenNotebook.exactOnePlacement_partition,
+    ``OpenNotebook.exactOneCycle_width_le,
+    ``OpenNotebook.exactOneCycle_fits,
+    ``OpenNotebook.exactOneCycle_distinctWeights,
+    ``OpenNotebook.exactOneCycle_edge_count,
+    ``OpenNotebook.exactOneCycle_weight_lt_pow,
+    ``OpenNotebook.exactOneCycle_encoding_le,
+    ``OpenNotebook.exactOneCycle_even_width,
+    ``OpenNotebook.exactOneCycle_weight_lt_target,
+    ``OpenNotebook.exactOneCycle_connectors_forced,
+    ``OpenNotebook.pathBlockEdges_sublist_cycle,
+    ``OpenNotebook.completedCycle_contains_path,
+    ``OpenNotebook.exactOneCycle_contains_path,
+    ``OpenNotebook.exactOneCycle_contains_identity_edge,
+    ``OpenNotebook.exactOneCycle_contains_core_wire
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -245,3 +288,45 @@ run_cmd do
 #print axioms OpenNotebook.clauseAndCap_carry_iff
 #print axioms OpenNotebook.coreSelectedColumns_carry_iff
 #print axioms OpenNotebook.exactOne_iff_unique_columnCompletion
+#print axioms OpenNotebook.columnsOfPositions_getElem
+#print axioms OpenNotebook.identityPath_edges
+#print axioms OpenNotebook.placeAligned_partition
+#print axioms OpenNotebook.placeAligned_original_length
+#print axioms OpenNotebook.placeAligned_size
+#print axioms OpenNotebook.placeAligned_width_eq
+#print axioms OpenNotebook.placeAligned_parity
+#print axioms OpenNotebook.corePaths_count
+#print axioms OpenNotebook.corePaths_nonempty
+#print axioms OpenNotebook.coreVertices_nodup
+#print axioms OpenNotebook.corePaths_partition
+#print axioms OpenNotebook.CoreVertex.column_target
+#print axioms OpenNotebook.coreVertices_columns
+#print axioms OpenNotebook.coreVertices_length_le
+#print axioms OpenNotebook.usedVariables_le_occurrences
+#print axioms OpenNotebook.coreVertices_lastTarget
+#print axioms OpenNotebook.corePathWires_adjacent
+#print axioms OpenNotebook.corePathWires_covers
+#print axioms OpenNotebook.projectEdges_selection
+#print axioms OpenNotebook.projectEdges_columns
+#print axioms OpenNotebook.projectEdges_carry_window
+#print axioms OpenNotebook.projectEdges_forced_connector
+#print axioms OpenNotebook.projectEdges_cyclic_connector
+#print axioms OpenNotebook.completedCycle_project_bridge
+#print axioms OpenNotebook.completedCycle_project_closing
+#print axioms OpenNotebook.completedCycle_forces_bridge
+#print axioms OpenNotebook.completedCycle_forces_closing
+#print axioms OpenNotebook.exactOnePlacement_partition
+#print axioms OpenNotebook.exactOneCycle_width_le
+#print axioms OpenNotebook.exactOneCycle_fits
+#print axioms OpenNotebook.exactOneCycle_distinctWeights
+#print axioms OpenNotebook.exactOneCycle_edge_count
+#print axioms OpenNotebook.exactOneCycle_weight_lt_pow
+#print axioms OpenNotebook.exactOneCycle_encoding_le
+#print axioms OpenNotebook.exactOneCycle_even_width
+#print axioms OpenNotebook.exactOneCycle_weight_lt_target
+#print axioms OpenNotebook.exactOneCycle_connectors_forced
+#print axioms OpenNotebook.pathBlockEdges_sublist_cycle
+#print axioms OpenNotebook.completedCycle_contains_path
+#print axioms OpenNotebook.exactOneCycle_contains_path
+#print axioms OpenNotebook.exactOneCycle_contains_identity_edge
+#print axioms OpenNotebook.exactOneCycle_contains_core_wire

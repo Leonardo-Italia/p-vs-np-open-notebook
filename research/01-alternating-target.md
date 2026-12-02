@@ -1,6 +1,6 @@
 # Subset Sum on a single cycle with an alternating target
 
-**Proof draft with formal column semantics and cycle completion.** The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. See [Lean coverage](#lean-coverage) for the scope of the formal proofs. Independent proof review has not yet been recorded.
+**Proof draft with a verified cycle construction and formal column semantics.** The [executable checker](../verify.py) exhausts the local tables and compares exact counts on finite instances. See [Lean coverage](#lean-coverage) for the scope of the formal proofs. Independent proof review has not yet been recorded.
 
 ## Result
 
@@ -61,7 +61,9 @@ The [shared-wire model](../lean/OpenNotebook/ExactOneWires.lean) chooses a first
 
 Given a partition of the low positions presented in path order, the [cycle construction](../lean/OpenNotebook/CycleCompletion.lean) produces an order containing every position exactly once and proves that each position belongs to two edges. The [weight theorems](../lean/OpenNotebook/CycleWeights.lean) prove distinct weights, exclude the highest pair, and establish the strict bound for odd low width. The [numeric semantics](../lean/OpenNotebook/CycleLayout.lean) proves that the weighted subset equation on the emitted edge list is equivalent to the carry equations of its selected columns. The [target arithmetic](../lean/OpenNotebook/AlternatingTarget.lean) gives the closed form for $T_N$.
 
-The proof in prose still supplies the placement of the original shared wires and inserted identity edges into the low paths, and the identification of their local selections with the actual edges of the emitted cycle. The polynomial bound for the explicit encoding and the complexity-class consequences are also given in prose.
+The [forest construction](../lean/OpenNotebook/ExactOneForest.lean) builds the original paths explicitly and proves that they partition the named vertices in the column layout. The [wire theorem](../lean/OpenNotebook/ExactOneEdges.lean) identifies their adjacencies with the source wires. [Aligned placement](../lean/OpenNotebook/AlignedPlacement.lean) allocates concrete positions to all original vertices and each inserted identity. The [compiler](../lean/OpenNotebook/ExactOneCycle.lean) combines these constructions and emits an even-width alternating target and a simple cycle with distinct weights below the target, for every nonempty formula on its occurring variables. It proves an upper bound of $308m+7$ positions for $m$ clauses and at most $(308m+8)(308m+7)$ bits for the explicit binary payload. Every original wire and inserted identity edge [appears at its assigned endpoints](../lean/OpenNotebook/CyclePathEmbedding.lean).
+
+The [connector projection](../lean/OpenNotebook/ConnectorProjection.lean) isolates each connector in a weighted solution, including the wraparound edge at the close. It proves that every numerical solution gives the canonical row for each connector. The remaining formal step is to translate numerical subsets back and forth to the original wire choices and the selected identity rows, proving that their column counts agree at every low position. The end-to-end parsimonious theorem, the running-time analysis, and the complexity-class consequences are still given in prose.
 
 ## Extensions in the research notebook
 
