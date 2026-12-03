@@ -207,7 +207,10 @@ run_cmd do
     ``OpenNotebook.placementIndexCost_exact,
     ``OpenNotebook.positionReadCells_hit,
     ``OpenNotebook.placementPositionReads_eq,
-    ``OpenNotebook.compileExactOne_indexCost_input_bound
+    ``OpenNotebook.compileExactOne_indexCost_input_bound,
+    ``OpenNotebook.otherOccurrenceTrace_result,
+    ``OpenNotebook.otherOccurrenceTrace_cost,
+    ``OpenNotebook.otherOccurrenceTrace_all_variables
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -395,3 +398,6 @@ run_cmd do
 #print axioms OpenNotebook.positionReadCells_hit
 #print axioms OpenNotebook.placementPositionReads_eq
 #print axioms OpenNotebook.compileExactOne_indexCost_input_bound
+#print axioms OpenNotebook.otherOccurrenceTrace_result
+#print axioms OpenNotebook.otherOccurrenceTrace_cost
+#print axioms OpenNotebook.otherOccurrenceTrace_all_variables

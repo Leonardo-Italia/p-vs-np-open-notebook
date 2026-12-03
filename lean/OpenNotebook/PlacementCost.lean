@@ -108,4 +108,64 @@ theorem compileExactOne_indexCost_input_bound {n : Nat} (f : ExactOneFormula n)
   rw [placementIndexCost_exact f port sound]
   exact Nat.mul_le_mul (by omega) (by omega)
 
+/-- Trace one direct clause lookup for each evaluation of the filter predicate.
+The last field charges the linked-list read performed by occurrenceVariable. -/
+def otherOccurrenceTrace {n : Nat} (f : ExactOneFormula n)
+    (headPort : Fin n → Occurrence f.length) (v : Fin n) :=
+  (occurrences f.length).map (fun p =>
+    (p, decide (occurrenceVariable f p = v ∧ p ≠ headPort v), positionReadCells f p.1.val))
+
+theorem otherOccurrenceTrace_result {n : Nat} (f : ExactOneFormula n)
+    (headPort : Fin n → Occurrence f.length) (v : Fin n) :
+    (((otherOccurrenceTrace f headPort v).filter (fun t => t.2.1)).map Prod.fst) =
+      otherOccurrences f headPort v := by
+  simp [otherOccurrenceTrace,otherOccurrences,List.filter_map,List.map_map,Function.comp_def]
+
+theorem otherOccurrenceTrace_cost {n : Nat} (f : ExactOneFormula n)
+    (headPort : Fin n → Occurrence f.length) (v : Fin n) :
+    let trace := otherOccurrenceTrace f headPort v
+    trace.length = 3*f.length ∧ 2*(trace.map (fun t => t.2.2)).sum = 3*(f.length*(f.length+1)) := by
+  let slots := fun (i : Fin f.length) => [(i,ClauseSlot.first),(i,.second),(i,.third)]
+  have chunk (is : List (Fin f.length)) :
+      (is.flatMap slots).length = 3*is.length ∧
+      (((is.flatMap slots).map (fun p => positionReadCells f p.1.val)).sum) =
+        3*(is.map (fun i => i.val+1)).sum := by
+    induction is with
+    | nil => simp
+    | cons i is ih =>
+      simp [slots,positionReadCells_hit f i.val i.isLt,Nat.mul_add] at ih ⊢
+      omega
+  obtain ⟨calls,reads⟩ := chunk (List.finRange f.length)
+  have indices : (List.finRange f.length).map (fun i => i.val+1) = (List.range f.length).map (·+1) := by
+    apply List.ext_getElem
+    · simp
+    · intro i hi hj
+      simp
+  dsimp only
+  constructor
+  · simpa only [otherOccurrenceTrace,List.length_map,occurrences,List.length_finRange,slots] using calls
+  · simp only [otherOccurrenceTrace,List.map_map,Function.comp_def]
+    change 2*((((List.finRange f.length).flatMap slots).map _).sum) = _
+    rw [reads,indices,Nat.mul_left_comm,twiceTriangle]
+
+/-- One invocation for each declared variable, as in a single construction
+of the variable blocks of coreVertices. -/
+theorem otherOccurrenceTrace_all_variables {n : Nat} (f : ExactOneFormula n)
+    (headPort : Fin n → Occurrence f.length) :
+    let scans := (List.finRange n).map (otherOccurrenceTrace f headPort)
+    (scans.map List.length).sum = n*(3*f.length) ∧
+      2*(scans.map (fun ts => (ts.map (fun t => t.2.2)).sum)).sum =
+        n*(3*(f.length*(f.length+1))) := by
+  have total (vs : List (Fin n)) :
+      (vs.map (fun v => (otherOccurrenceTrace f headPort v).length)).sum = vs.length*(3*f.length) ∧
+      2*(vs.map (fun v => ((otherOccurrenceTrace f headPort v).map (fun t => t.2.2)).sum)).sum =
+        vs.length*(3*(f.length*(f.length+1))) := by
+    induction vs with
+    | nil => simp
+    | cons v vs ih =>
+      obtain ⟨hc,hr⟩ := otherOccurrenceTrace_cost f headPort v
+      simp only [List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul,Nat.one_mul,Nat.mul_add,hc,hr,ih.1,ih.2]
+      constructor <;> omega
+  simpa only [List.map_map,Function.comp_def,List.length_finRange] using total (List.finRange n)
+
 end OpenNotebook
