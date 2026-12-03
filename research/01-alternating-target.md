@@ -85,7 +85,13 @@ The model encodes the number of variables in unary with a zero delimiter, follow
 
 For a formula with $m$ clauses, a single call to `otherOccurrences` tests three occurrence slots per clause. The executable trace records the original predicate result and the cost of the direct `occurrenceVariable` call at each slot. Filtering the trace reproduces the compiler’s ordered result. A lookup of clause $i$ (zero-based) visits $i+1$ linked-list cells, including the one containing the answer. Thus a scan makes $3m$ direct lookups and visits $3m(m+1)/2$ clause cells, regardless of how many slots survive. Across one scan for each of the $n$ declared variables these totals are $3nm$ lookups and $3nm(m+1)/2$ cell visits. The identities include empty lists and repeated variable names. [Audited trace theorems](../lean/OpenNotebook/PlacementCost.lean)
 
-The charge is one unit per clause-list cell in those direct reads. Each tested slot also calls for a variable-identifier equality decision; the trace does not assign a bit cost to that decision or to port comparisons. First-occurrence searches inside the supplied head-port function, occurrence-list construction, allocation and repeated construction of variable blocks are outside the totals. The next question is how many clause cells a single `firstOccurrence` search visits before it reaches the first matching slot.
+The charge is one unit per clause-list cell in those direct reads. Each tested slot also calls for a variable-identifier equality decision; the trace does not assign a bit cost to that decision or to port comparisons. First-occurrence searches inside the supplied head-port function, occurrence-list construction, allocation and repeated construction of variable blocks are outside the totals.
+
+### First-occurrence search
+
+For one call to `firstOccurrence`, let $i$ be the zero-based clause index and $s$ the one-based slot returned by the executable search. The search tests $3i+s$ candidates. Each of the first $i$ clauses is read at all three slots, and the winning clause is read at its first $s$ slots, including the hit. Lean proves the resulting charge of $3i(i+1)/2+s(i+1)$ clause-list cells. The invariant branches on the same `List.find?` used by the compiler. If the optional search misses, all $m$ clauses are visited at all three slots, costing $3m(m+1)/2$ cells; the compiler requires a witness that the variable occurs. [Search-cost proof](../lean/OpenNotebook/PlacementCost.lean)
+
+One unit is a visited cell of the formula list during a predicate call. Building and traversing the candidate list, bit costs of comparisons, allocation, and the number of times the compiler computes each head port are outside the charge. The next question is how often the executable construction requests each variable’s head port across its callers.
 
 ## Extensions in the research notebook
 

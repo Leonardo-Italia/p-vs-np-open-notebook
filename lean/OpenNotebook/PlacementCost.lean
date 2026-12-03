@@ -168,4 +168,71 @@ theorem otherOccurrenceTrace_all_variables {n : Nat} (f : ExactOneFormula n)
       constructor <;> omega
   simpa only [List.map_map,Function.comp_def,List.length_finRange] using total (List.finRange n)
 
+def ClauseSlot.ordinal : ClauseSlot → Nat
+  | .first => 1
+  | .second => 2
+  | .third => 3
+
+/-- Cost of the predicate calls up to and including the first successful test. -/
+def firstReadCells {n : Nat} (f : ExactOneFormula n) (v : Fin n) : List (Occurrence f.length) → Nat
+  | [] => 0
+  | p :: ps => positionReadCells f p.1.val +
+      (if occurrenceVariable f p = v then 0 else firstReadCells f v ps)
+
+/-- Twice the cost avoids division in the prefix invariant. On a miss the
+underlying optional search exhausts the list. -/
+theorem firstReadCells_find {n : Nat} (f : ExactOneFormula n) (v : Fin n) :
+    2 * firstReadCells f v (occurrences f.length) =
+      match (occurrences f.length).find? (fun p => decide (occurrenceVariable f p = v)) with
+      | some (i,s) => 3*i.val*(i.val+1) + 2*(s.ordinal*(i.val+1))
+      | none => 3*f.length*(f.length+1) := by
+  let slots := fun (i : Fin f.length) => [(i,ClauseSlot.first),(i,.second),(i,.third)]
+  let test := fun p => decide (occurrenceVariable f p = v)
+  let prior := fun i : Nat => 3*i*(i+1)
+  have step (i : Nat) : prior (i+1) = prior i + 6*(i+1) := by
+    simp only [prior,Nat.mul_add,Nat.add_mul,Nat.mul_one]
+    omega
+  have scan (is : List (Fin f.length)) (k : Nat)
+      (ordered : is.map Fin.val = List.range' k is.length) :
+      prior k + 2 * firstReadCells f v (is.flatMap slots) =
+        match (is.flatMap slots).find? test with
+        | some (i,s) => prior i.val + 2*(s.ordinal*(i.val+1))
+        | none => prior (k+is.length) := by
+    induction is generalizing k with
+    | nil => simp [firstReadCells]
+    | cons i is ih =>
+      change i.val :: is.map Fin.val = k :: List.range' (k+1) is.length at ordered
+      obtain ⟨hk,tail⟩ := List.cons.inj ordered
+      subst k
+      have rest := ih (i.val+1) tail
+      have size : i.val + (i :: is).length = i.val+1+is.length := by simp; omega
+      rw [size]
+      by_cases h₁ : occurrenceVariable f (i,.first) = v <;>
+        by_cases h₂ : occurrenceVariable f (i,.second) = v <;>
+        by_cases h₃ : occurrenceVariable f (i,.third) = v <;>
+        simp [slots,test,firstReadCells,h₁,h₂,h₃,ClauseSlot.ordinal,
+          positionReadCells_hit f i.val i.isLt] at ⊢
+      all_goals try omega
+      rw [step] at rest
+      simp [slots,test,ClauseSlot.ordinal] at rest
+      omega
+  have ordered : (List.finRange f.length).map Fin.val = List.range' 0 (List.finRange f.length).length := by
+    rw [List.length_finRange,← List.range_eq_range']
+    apply List.ext_getElem <;> simp
+  simpa only [prior,Nat.mul_zero,Nat.zero_mul,Nat.zero_add,List.length_finRange,slots,test,occurrences] using
+    scan (List.finRange f.length) 0 ordered
+
+theorem firstOccurrence_readCells_exact {n : Nat} (f : ExactOneFormula n)
+    (used : ∀ v, ∃ p, occurrenceVariable f p = v) (v : Fin n) :
+    let p := firstOccurrence f used v
+    firstReadCells f v (occurrences f.length) =
+      3*p.1.val*(p.1.val+1)/2 + p.2.ordinal*(p.1.val+1) := by
+  intro p
+  have found : (occurrences f.length).find? (fun t => decide (occurrenceVariable f t = v)) = some p :=
+    (Option.some_get _).symm
+  have cost := firstReadCells_find f v
+  rw [found] at cost
+  change 2 * firstReadCells f v (occurrences f.length) = 3*p.1.val*(p.1.val+1) + 2*(p.2.ordinal*(p.1.val+1)) at cost
+  omega
+
 end OpenNotebook

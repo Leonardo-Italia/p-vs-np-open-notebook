@@ -210,7 +210,9 @@ run_cmd do
     ``OpenNotebook.compileExactOne_indexCost_input_bound,
     ``OpenNotebook.otherOccurrenceTrace_result,
     ``OpenNotebook.otherOccurrenceTrace_cost,
-    ``OpenNotebook.otherOccurrenceTrace_all_variables
+    ``OpenNotebook.otherOccurrenceTrace_all_variables,
+    ``OpenNotebook.firstReadCells_find,
+    ``OpenNotebook.firstOccurrence_readCells_exact
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -401,3 +403,5 @@ run_cmd do
 #print axioms OpenNotebook.otherOccurrenceTrace_result
 #print axioms OpenNotebook.otherOccurrenceTrace_cost
 #print axioms OpenNotebook.otherOccurrenceTrace_all_variables
+#print axioms OpenNotebook.firstReadCells_find
+#print axioms OpenNotebook.firstOccurrence_readCells_exact
