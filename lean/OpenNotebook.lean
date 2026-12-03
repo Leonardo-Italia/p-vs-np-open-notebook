@@ -7,6 +7,7 @@ import OpenNotebook.CutGraph
 import OpenNotebook.CutFunction
 import OpenNotebook.CycleLayout
 import OpenNotebook.InverseAlignment
+import OpenNotebook.PlacementCost
 import OpenNotebook.DeficitTree
 import OpenNotebook.ExactOneColumns
 import OpenNotebook.ShiftedSquare
@@ -200,7 +201,13 @@ run_cmd do
     ``OpenNotebook.exactOneCycle_materialize,
     ``OpenNotebook.exactOneCycle_decode_valid,
     ``OpenNotebook.exactOneCycle_solution_eq_of_low,
-    ``OpenNotebook.compileExactOne_parsimonious
+    ``OpenNotebook.compileExactOne_parsimonious,
+    ``OpenNotebook.costInputBits_length,
+    ``OpenNotebook.indexComparisons_hit,
+    ``OpenNotebook.placementIndexCost_exact,
+    ``OpenNotebook.positionReadCells_hit,
+    ``OpenNotebook.placementPositionReads_eq,
+    ``OpenNotebook.compileExactOne_indexCost_input_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -382,3 +389,9 @@ run_cmd do
 #print axioms OpenNotebook.exactOneCycle_decode_valid
 #print axioms OpenNotebook.exactOneCycle_solution_eq_of_low
 #print axioms OpenNotebook.compileExactOne_parsimonious
+#print axioms OpenNotebook.costInputBits_length
+#print axioms OpenNotebook.indexComparisons_hit
+#print axioms OpenNotebook.placementIndexCost_exact
+#print axioms OpenNotebook.positionReadCells_hit
+#print axioms OpenNotebook.placementPositionReads_eq
+#print axioms OpenNotebook.compileExactOne_indexCost_input_bound

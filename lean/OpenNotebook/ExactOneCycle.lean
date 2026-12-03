@@ -7,7 +7,7 @@ set_option warningAsError true
 
 namespace OpenNotebook
 
-private theorem index_map_range {α : Type} [BEq α] [LawfulBEq α] (vertices : List α)
+theorem index_map_range {α : Type} [BEq α] [LawfulBEq α] (vertices : List α)
     (distinct : vertices.Nodup) : vertices.map (vertices.idxOf ·) = List.range vertices.length := by
   apply List.ext_getElem
   · simp
