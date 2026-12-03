@@ -166,7 +166,7 @@ theorem coreVertices_nodup {n : Nat} (formula : ExactOneFormula n)
     simp only [clauseVertices, List.mem_cons, List.not_mem_nil, or_false] at memC
     rcases memC with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> contradiction
 
-private theorem coreVertices_mem {n : Nat} (formula : ExactOneFormula n)
+theorem coreVertices_mem {n : Nat} (formula : ExactOneFormula n)
     (headPort : Fin n → Occurrence formula.length) (a : CoreVertex n formula.length) :
     a ∈ coreVertices formula headPort := by
   have fromVariables (v : Fin n) (mem : a ∈ variableVertices formula headPort v) :

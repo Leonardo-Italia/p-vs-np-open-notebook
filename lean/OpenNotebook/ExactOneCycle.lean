@@ -39,12 +39,10 @@ def exactOnePlacement {n : Nat} (formula : ExactOneFormula n)
   let numbered := (corePaths formula headPort).map (List.map (placedCorePosition formula headPort))
   ⟨placed, numbered ++ placed.identities⟩
 
-/-- The placed paths, including the inserted identities, partition all low
-bit positions. The input labels are converted to concrete natural indices. -/
-theorem exactOnePlacement_partition {n : Nat} (formula : ExactOneFormula n)
+theorem exactOnePlacement_original {n : Nat} (formula : ExactOneFormula n)
     (headPort : Fin n → Occurrence formula.length) (sound : ∀ v, occurrenceVariable formula (headPort v) = v) :
-    let p := exactOnePlacement formula headPort
-    p.paths.flatten.Perm (List.range p.low.width) := by
+    (coreVertices formula headPort).map (placedCorePosition formula headPort) =
+      (exactOnePlacement formula headPort).low.original := by
   let vertices := coreVertices formula headPort
   let placed := placeAligned true 0 (vertices.map CoreVertex.target)
   let position := placedCorePosition formula headPort
@@ -55,6 +53,18 @@ theorem exactOnePlacement_partition {n : Nat} (formula : ExactOneFormula n)
       rw [List.map_map]; rfl
     _ = placed.original := by
       rw [index_map_range vertices (coreVertices_nodup formula headPort sound), ← sizes, original_readback]
+  exact indexed
+
+/-- The placed paths, including the inserted identities, partition all low
+bit positions. The input labels are converted to concrete natural indices. -/
+theorem exactOnePlacement_partition {n : Nat} (formula : ExactOneFormula n)
+    (headPort : Fin n → Occurrence formula.length) (sound : ∀ v, occurrenceVariable formula (headPort v) = v) :
+    let p := exactOnePlacement formula headPort
+    p.paths.flatten.Perm (List.range p.low.width) := by
+  let vertices := coreVertices formula headPort
+  let placed := placeAligned true 0 (vertices.map CoreVertex.target)
+  let position := placedCorePosition formula headPort
+  have indexed := exactOnePlacement_original formula headPort sound
   have existing : ((corePaths formula headPort).map (List.map position)).flatten.Perm placed.original := by
     have relabel := (corePaths_partition formula headPort sound).map position
     rwa [List.map_flatten, indexed] at relabel
@@ -68,7 +78,7 @@ private theorem exactOnePlacement_path_count {n : Nat} (formula : ExactOneFormul
     p.paths.length = 4 * formula.length + n + p.low.identities.length := by
   simp [exactOnePlacement, corePaths_count]
 
-private theorem flatten_headD_tail {α : Type} (paths : List (List α)) :
+theorem flatten_headD_tail {α : Type} (paths : List (List α)) :
     paths.headD [] ++ paths.tail.flatten = paths.flatten := by
   cases paths <;> rfl
 
@@ -231,7 +241,7 @@ theorem exactOneCycle_encoding_le {n : Nat} (formula : ExactOneFormula n)
     _ ≤ (308 * formula.length + 8) * (308 * formula.length + 7) :=
       Nat.mul_le_mul (by omega) widthBound
 
-private theorem exactOnePlacement_odd_width {n : Nat} (formula : ExactOneFormula n) (nonempty : formula ≠ [])
+theorem exactOnePlacement_odd_width {n : Nat} (formula : ExactOneFormula n) (nonempty : formula ≠ [])
     (headPort : Fin n → Occurrence formula.length) :
     (exactOnePlacement formula headPort).low.width % 2 = 1 := by
   change (placeAligned true 0 ((coreVertices formula headPort).map CoreVertex.target)).width % 2 = 1
@@ -281,7 +291,7 @@ def compileExactOne {n : Nat} (formula : ExactOneFormula n)
     (used : ∀ v, ∃ port, occurrenceVariable formula port = v) : CarryLayout :=
   exactOneCycle formula (firstOccurrence formula used)
 
-private theorem exactOnePlacement_first_nonempty {n : Nat} (formula : ExactOneFormula n)
+theorem exactOnePlacement_first_nonempty {n : Nat} (formula : ExactOneFormula n)
     (nonempty : formula ≠ []) (headPort : Fin n → Occurrence formula.length) :
     (exactOnePlacement formula headPort).paths.headD [] ≠ [] := by
   cases h : corePaths formula headPort with

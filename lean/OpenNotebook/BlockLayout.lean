@@ -112,7 +112,7 @@ theorem selectedValue_columnsOfPositions (bits : List Bool) (positions : List Na
       (columnsOfPositions rest (positions.filterMap lowerPosition)) = positionWeight positions
     rw [ih _ lowerBounds, ← positionWeight_split]
 
-private theorem columnsOfPositions_bounded_sublist (bits : List Bool) {chosen available : List Nat}
+theorem columnsOfPositions_bounded_sublist (bits : List Bool) {chosen available : List Nat}
     (selection : chosen.Sublist available)
     (bounded : ∀ col ∈ columnsOfPositions bits available, col.selected ≤ 2) :
     ∀ col ∈ columnsOfPositions bits chosen, col.selected ≤ 2 := by
@@ -130,7 +130,7 @@ private theorem columnsOfPositions_bounded_sublist (bits : List Bool) {chosen av
         (fun c h => bounded c (by simpa only [columnsOfPositions] using List.mem_cons_of_mem _ h))
         col atTail
 
-private theorem selectedPositions_sublist {available chosen : List (List Nat)}
+theorem selectedPositions_sublist {available chosen : List (List Nat)}
     (selection : BlockSelection available chosen) : chosen.flatten.Sublist available.flatten := by
   induction selection with
   | nil => exact List.Sublist.slnil

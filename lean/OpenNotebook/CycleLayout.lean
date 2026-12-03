@@ -33,7 +33,7 @@ theorem completedCycleLayout_fits (prefixWidth : Nat) (first : List Nat) (remain
     rw [completedCycle_degree_two prefixWidth first remaining forest p bound]
     exact Nat.le_refl 2
 
-private theorem positionWeight_flatten (edges : List (List Nat)) :
+theorem positionWeight_flatten (edges : List (List Nat)) :
     positionWeight edges.flatten = (edges.map positionWeight).sum := by
   induction edges with
   | nil => rfl

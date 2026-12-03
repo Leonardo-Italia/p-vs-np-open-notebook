@@ -6,7 +6,7 @@ import OpenNotebook.CarryWindow
 import OpenNotebook.CutGraph
 import OpenNotebook.CutFunction
 import OpenNotebook.CycleLayout
-import OpenNotebook.CyclePathEmbedding
+import OpenNotebook.InverseAlignment
 import OpenNotebook.DeficitTree
 import OpenNotebook.ExactOneColumns
 import OpenNotebook.ShiftedSquare
@@ -174,7 +174,33 @@ run_cmd do
     ``OpenNotebook.completedCycle_contains_path,
     ``OpenNotebook.exactOneCycle_contains_path,
     ``OpenNotebook.exactOneCycle_contains_identity_edge,
-    ``OpenNotebook.exactOneCycle_contains_core_wire
+    ``OpenNotebook.exactOneCycle_contains_core_wire,
+    ``OpenNotebook.placed_internal_edges,
+    ``OpenNotebook.placed_selection_iff,
+    ``OpenNotebook.completedCycle_low_edges,
+    ``OpenNotebook.exactOneCycle_low_edges,
+    ``OpenNotebook.exactOneCycle_pair_side,
+    ``OpenNotebook.exactOneCycle_read_low,
+    ``OpenNotebook.exactOneCycle_write_low,
+    ``OpenNotebook.exactOneCycle_wire_readback,
+    ``OpenNotebook.exactOneCycle_read_weights,
+    ``OpenNotebook.placedWireKeys_nodup,
+    ``OpenNotebook.exactOnePlacement_original,
+    ``OpenNotebook.placedCorePosition_inj,
+    ``OpenNotebook.coreSelectedColumns_incidence,
+    ``OpenNotebook.exactOneCycle_complete_low,
+    ``OpenNotebook.exactOneCycle_valid_low,
+    ``OpenNotebook.compileExactOne_reaches_target,
+    ``OpenNotebook.placed_wire_fields_inj,
+    ``OpenNotebook.exactOneCycle_encode_core,
+    ``OpenNotebook.exactOneCycle_low_core_unique,
+    ``OpenNotebook.exactOneCycle_low_carry,
+    ``OpenNotebook.exactOneCycle_low_target,
+    ``OpenNotebook.rebase_selected_rows,
+    ``OpenNotebook.exactOneCycle_materialize,
+    ``OpenNotebook.exactOneCycle_decode_valid,
+    ``OpenNotebook.exactOneCycle_solution_eq_of_low,
+    ``OpenNotebook.compileExactOne_parsimonious
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -330,3 +356,29 @@ run_cmd do
 #print axioms OpenNotebook.exactOneCycle_contains_path
 #print axioms OpenNotebook.exactOneCycle_contains_identity_edge
 #print axioms OpenNotebook.exactOneCycle_contains_core_wire
+#print axioms OpenNotebook.placed_internal_edges
+#print axioms OpenNotebook.placed_selection_iff
+#print axioms OpenNotebook.completedCycle_low_edges
+#print axioms OpenNotebook.exactOneCycle_low_edges
+#print axioms OpenNotebook.exactOneCycle_pair_side
+#print axioms OpenNotebook.exactOneCycle_read_low
+#print axioms OpenNotebook.exactOneCycle_write_low
+#print axioms OpenNotebook.exactOneCycle_wire_readback
+#print axioms OpenNotebook.exactOneCycle_read_weights
+#print axioms OpenNotebook.placedWireKeys_nodup
+#print axioms OpenNotebook.exactOnePlacement_original
+#print axioms OpenNotebook.placedCorePosition_inj
+#print axioms OpenNotebook.coreSelectedColumns_incidence
+#print axioms OpenNotebook.exactOneCycle_complete_low
+#print axioms OpenNotebook.exactOneCycle_valid_low
+#print axioms OpenNotebook.compileExactOne_reaches_target
+#print axioms OpenNotebook.placed_wire_fields_inj
+#print axioms OpenNotebook.exactOneCycle_encode_core
+#print axioms OpenNotebook.exactOneCycle_low_core_unique
+#print axioms OpenNotebook.exactOneCycle_low_carry
+#print axioms OpenNotebook.exactOneCycle_low_target
+#print axioms OpenNotebook.rebase_selected_rows
+#print axioms OpenNotebook.exactOneCycle_materialize
+#print axioms OpenNotebook.exactOneCycle_decode_valid
+#print axioms OpenNotebook.exactOneCycle_solution_eq_of_low
+#print axioms OpenNotebook.compileExactOne_parsimonious

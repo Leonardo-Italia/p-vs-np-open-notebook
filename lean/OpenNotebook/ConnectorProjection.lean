@@ -218,7 +218,7 @@ theorem completedCycle_project_closing (prefixWidth : Nat) (first : List Nat) (r
     (fun p h => List.mem_range.mp (matchPositions.mem_iff.mp h)) outside.1 outside.2
   simpa only [List.append_nil, before, offset, completedCycleOrder, closingPath] using projected
 
-private theorem alternatingBits_split (low high : Nat) (bit : Bool) :
+theorem alternatingBits_split (low high : Nat) (bit : Bool) :
     alternatingBits (low + high) bit = alternatingBits low bit ++
       alternatingBits high (if low % 2 = 0 then bit else !bit) := by
   induction low generalizing bit with
@@ -232,7 +232,7 @@ private theorem alternatingBits_split (low high : Nat) (bit : Bool) :
     · have flipped : (low + 1) % 2 = 0 := by omega
       simp [parity, flipped]
 
-private theorem alternatingBits_odd_window (total offset width : Nat) (fits : offset + width ≤ total)
+theorem alternatingBits_odd_window (total offset width : Nat) (fits : offset + width ≤ total)
     (odd : offset % 2 = 1) :
     ((alternatingBits total false).drop offset).take width = alternatingBits width true := by
   have split : total = offset + (width + (total - (offset + width))) := by omega
