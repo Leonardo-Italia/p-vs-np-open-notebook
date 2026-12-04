@@ -42,6 +42,20 @@ For a family of width three, label the runs $0,\ldots,r-1$. Arrange two nonempty
 
 For $r\ge2$, every proper prefix of the bit order has two selection wires and one carry wire across its cut. The arrangement inside any fragment is arbitrary. For example, with 40 runs of length 32, split each run into its first 16 and last 16 positions in bit order, placing the first halves on the forward pass and the last halves on the reverse pass. The implementation returns 22 solutions on this 1,280-column instance when the first run is zero.
 
+## Two runs after gluing: a degree-balance filter
+
+In bit order let the target be $0^p1^q$, with $p,q>0$ and $N=p+q$. The selection cycle can be in any order. Let $e_0,e_1$ count its edges internal to the respective runs and set $h=e_0+e_1$. Note 06's cut has width $N-h+1$: every cross-run selection edge and the single internal run-boundary carry cross it. The following filter is useful at the opposite extreme from small cutwidth.
+
+**Lemma.** With carry one between the runs, let $j,k$ be their one-based switch positions. Every solution satisfies
+```math
+4-h\le j+k\le 4+h,\qquad j+k\equiv 4+h\pmod 2.
+```
+Indeed, the zero-run degrees are zero before $j$, two at $j$, and one afterwards. The one-run degrees are two before $k$, zero at $k$, and one afterwards. Their sums are $p-j+2$ and $q+k-2$. If $u,v$ count the selected edges internal to the respective runs, their difference equals $2(u-v)$, since selected crossing edges contribute once on each side. Applying the same incidence count to the whole cycle gives $p-q=e_0-e_1$. Thus $j+k=4+(e_0-2u)-(e_1-2v)$, proving the bounds and parity.
+
+An exact counter first tests the zero boundary-carry case, which fixes every degree to its target bit. For boundary carry one it tests only pairs in the displayed band and the slot ranges. For each degree sequence, try both seeds on one cycle edge, propagate the next bit as the required degree minus the previous bit, reject nonbinary values, and require closure. Each accepted seed gives one subset and a subset determines its carries uniquely. Positive slots with $j+k\le h+4$ give $O((h+1)^2)$ candidates; looping over the clipped ranges takes $O(N(1+\min\{pq,(h+1)^2\}))$ time including the cycle scans. For the reverse bit pattern $1^p0^q$, monotonicity and the two zero external carries force the all-zero carry chain.
+
+In the strictly interleaved family of [Note 01](01-alternating-target.md), $h=0$ and $p=q$. Only $(1,3),(2,2),(3,1)$ can survive gluing, omitting out-of-range slots. This yields linear time even for arbitrary orders within the two alternating vertex classes; the supplied-order cut has width $N+1$. The balance condition still needs the cycle check: if the two slot-2 vertices are adjacent, the pair $(2,2)$ would require their shared edge both selected and unselected. For unrestricted two-run orders $h$ can be linear, so the filter alone gives no uniform subquadratic pair bound.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
