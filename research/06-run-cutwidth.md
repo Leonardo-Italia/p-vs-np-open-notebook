@@ -83,6 +83,20 @@ These are the signed degree sums of the two runs. Thus closure is exactly $A_j=-
 
 As a finite check, the sliding frequencies agreed row by row with direct integer propagation and the band/parity tests for all 17,949 cycle and split pairs at $N=4,6,8$, identifying rotations and reversals.
 
+### Consecutive anchors and a quadratic family of solutions
+
+Call each vertex of required degree zero or two an anchor. Its two incident bits must equal its pin, half its degree. Between consecutive anchors with pins $b,c$, let $t$ count the intervening vertices strictly along the traversal. Compatibility is exactly $c=b$ for even $t$ and $c=1-b$ for odd $t$, since each intervening degree-one vertex flips the bit. Apply this also from the last anchor back to the first across the closing edge. With at least one anchor these tests are necessary and sufficient and give exactly one selection: start from a pin and propagate through each gap. Adjacent anchors must agree; for a single anchor its only gap has $t=N-1$. Without anchors, all vertices flip, giving two selections for even $N$ and none for odd $N$.
+
+**Quadratically many feasible switch pairs at linear width.** For $m\ge1$, take two runs of length $3m$ with one-based slots $A_i$ (zero) and $B_i$ (one). Concatenate these three lists in cyclic order, increasing the index within each list:
+
+1. The pairs $(A_{2i},A_{2i-1})$ for $1\le i\le m$.
+2. The pairs $(A_i,B_i)$ for $2m<i\le3m$.
+3. The pairs $(B_{2i},B_{2i-1})$ for $1\le i\le m$.
+
+There are $2m-1$ crossing edges inside the middle list and one on closing the cycle. Hence $N=6m$, $h=4m$ and $w=2m+1$. Choose switches $j=2u-1$, $k=2v-1$ independently for $1\le u,v\le m$. Start with zero on the closing edge. In the first list the degree pairs before, at and after pair $u$ are respectively $(0,0),(1,2),(1,1)$. They preserve zero, change zero to one, and preserve one. The middle list flips the bit $2m$ times. In the last list the corresponding pairs around $v$ are $(2,2),(1,0),(1,1)$, preserving one, changing one to zero, and preserving zero through closure.
+
+Thus at least $m^2=N^2/36$ switch pairs pass the band, signature and every consecutive-anchor test. Each yields a unique subset, and the unique carries distinguish the pairs. Explicit listing therefore takes quadratic time on this family; whether the solutions can be counted in bulk for arbitrary orders remains open. As a finite check, enumeration of all edge subsets at $m=1,2,3$ gave multiplicity one for each of the predicted $1,4,9$ degree sequences, respectively.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
