@@ -68,6 +68,21 @@ Count the zero boundary-carry case once with degrees equal to target bits. For t
 
 As a finite check, the incremental tree count agreed with direct subset enumeration for all 20,159 labelled cycle and split pairs with $3\le N\le8$, identifying rotations and reversals and testing every $1\le p<N$.
 
+### Counting closure candidates by signature
+
+Assume even $N=p+q$ and carry one between the two runs. Colour the cycle alternately with signs starting at $+1$. Write $a_i$ and $b_i$ for the signs at slot $i$ of the zero and one runs respectively, in bit order. Define
+```math
+A_j=2a_j+\sum_{i>j}a_i,\qquad
+B_k=2\sum_{i<k}b_i+\sum_{i>k}b_i.
+```
+These are the signed degree sums of the two runs. Thus closure is exactly $A_j=-B_k$ by the prefix identity (reversing all signs preserves its zero test). Closure already implies the band lemma's parity condition: modulo two the signed sum equals the total degree $N-j+k$, so $j+k$ is even. Also $h$ is even, since a closed cycle crosses between the two classes an even number of times and $N$ is even.
+
+**Linear-time filter count.** Compute the signatures by prefix and suffix sums. For a fixed $j$, count the indices of signature $-A_j$ in the integer interval $[4-h-j,4+h-j]\cap[1,q]$. Sweep $j$ downwards and maintain frequencies for the current interval. Both endpoints move right; each $k$ enters and leaves at most once. An array indexed by signed sums in $[-2N,2N]$ gives constant-time insertions, removals and queries. This counts all switch pairs passing both closure and the band in $O(N)$ word operations and $O(N)$ words, even if there are quadratically many pairs. Each pair is counted once, independently of the seed. Binary prefix constraints and the separate zero boundary-carry case are outside this count.
+
+**Quadratic collisions after the band.** Take $p=q=L$ for any even $L\ge2$ and traverse the cycle in increasing bit order. Then $h=2L-2$, and each run has signs $+,-,+,-,\ldots$. The formulas give $A_j=1,-2$ for odd, even $j$ respectively, and $B_k=-1,2$ for odd, even $k$. The band contains every possible sum, so precisely the $L^2/2$ same-parity pairs survive. Exactly one switch pair is binary-feasible. If $j>1$, the preceding zero-run vertex requires degree zero and its adjacent switch requires degree two; their shared edge cannot satisfy both. If $k>1$, the analogous adjacent degrees are two and zero. At $(1,1)$ the two switches pin opposite edge bits and each intervening chain of $L-1$ degree-one vertices flips an odd number of times, giving a unique closed selection. Thus this family defeats explicit listing after signature filtering, although its run cutwidth is only three. It provides no lower bound against other counting methods.
+
+As a finite check, the sliding frequencies agreed row by row with direct integer propagation and the band/parity tests for all 17,949 cycle and split pairs at $N=4,6,8$, identifying rotations and reversals.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
