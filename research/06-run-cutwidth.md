@@ -121,6 +121,24 @@ For the full switch rectangle one may sweep either coordinate backwards: on the 
 
 As a finite check, the reverse list sweep agreed cell by cell with multiplicities from direct edge-subset enumeration in all 22,534 switch cells over splits and cycles of sizes three through seven, up to cycle rotation and reversal.
 
+### Threshold rectangles for directed anchor gaps
+
+Fix a traversal and distinct endpoints $u,v$. Take the open cyclic arc from $u$ to $v$, wrapping at the closing edge when necessary. For each run $R$ of length $L_R$, let $a_R$ be the largest slot of its endpoints (default zero) and $b_R$ the smallest slot of its interior vertices (default $L_R+1$). With switches $(s_A,s_B)=(j,k)$, this directed gap exists exactly on the integer rectangle
+```math
+\max(1,a_R)\le s_R<b_R\qquad(R=A,B).
+```
+Indeed, the anchors of each run are precisely its prefix through the switch. Within this rectangle only the endpoint at the largest endpoint slot of a represented run can be its switch. For each such run split its interval at equality $s_R=a_R$, separating that singleton from the strict upper part. The resulting at most four rectangles have constant endpoint pins: a switch pins one in $A$ and zero in $B$, and earlier anchors pin the opposite bit. Keep a piece exactly when the XOR of its endpoint pins differs from the parity of the number of interior vertices. The union over ordered endpoints is exactly the set of infeasible switch cells by the cyclic anchor lemma. Two switch anchors always exist; the zero boundary-carry case is separate.
+
+**Quadratic size even after closure filtering.** For even $L\ge4$, start with the traversal
+```math
+ A_1,\ldots,A_L, B_L,B_{L-1},\ldots,B_1,B_{L+1},B_{L+2}
+```
+and exchange the positions of $B_2$ and $B_{L+2}$. For each odd $3\le i,k<L$, the directed arc from $A_i$ to $B_k$ has precisely the higher $A$ slots through $L$ and the higher $B$ slots through $L$ in its interior. Its rectangle is the singleton $(i,k)$ because both successor slots occur inside. Its $2L-i-k$ interior vertices flip an even number of times between opposite switch pins. Thus these endpoints alone contribute $(L/2-1)^2$ distinct nonempty incompatible rectangles.
+
+All those cells also pass the earlier filters. There are only two cross-run edges, so $h=2L$ and the band and parity hold. For closure, colour traversal positions alternately starting positive. Before the exchange, the signed degree sum on $A$ is $2-1=1$ for odd $i$. On the descending $B$ list the slots before $k$ in bit order contribute zero in cancelling pairs, the switch contributes zero, and the slots above $k$ through $L$ contribute one. The two appended flips cancel. Exchanging degree two at the positive position of $B_2$ with degree one at the negative position of $B_{L+2}$ subtracts two, giving closure sum zero. Direct checks at $L=4,6,8,10$ verified closure and the incompatible singleton gaps for all $1,4,9,16$ designated cells, respectively.
+
+The worst-case number of pieces in this endpoint-by-endpoint representation is therefore $\Theta(N^2)$, with the upper bound from four pieces per ordered pair. This counts explicit pieces; the union may have a shorter description, and its cardinality may be computed by other means.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
