@@ -97,6 +97,18 @@ There are $2m-1$ crossing edges inside the middle list and one on closing the cy
 
 Thus at least $m^2=N^2/36$ switch pairs pass the band, signature and every consecutive-anchor test. Each yields a unique subset, and the unique carries distinguish the pairs. Explicit listing therefore takes quadratic time on this family; whether the solutions can be counted in bulk for arbitrary orders remains open. As a finite check, enumeration of all edge subsets at $m=1,2,3$ gave multiplicity one for each of the predicted $1,4,9$ degree sequences, respectively.
 
+### A fixed switch row with independently placed holes
+
+Fix $j=3$ in a zero run of length six, followed in bit order by a one run of length $2+4m$, $m\ge1$. Start the cycle with
+$(A_1,A_4,B_1,B_2,A_5,A_2,A_6,A_3)$.
+Append $m$ blocks in increasing bit order of their first slots. Within each block label its four consecutive $B$ slots locally by $1,2,3,4$. Independently choose traversal $(4,1,2,3)$ or $(2,1,4,3)$.
+
+For $k\ge3$, local slot 1 in every block is feasible; local slot 3 is feasible exactly in blocks of the second type. Even slots are excluded by the band parity. To see this, the prefix degrees are $(0,1,2,2,1,0,1,2)$, forcing zero on the closing edge and leaving one at entry to the blocks. Thus anchors from the two runs already interleave. Blocks before the active one have four degrees two and preserve one. Later blocks have four flips and preserve zero. The active block must take one to zero. At local slot 1 its traversal degrees are $(1,0,1,1)$ in either order, which works. At local slot 3 they are $(1,2,2,0)$ in the first order, impossible because the last two pins conflict, and $(2,2,1,0)$ in the second, which works.
+
+Even the rejected odd slots pass closure: the two slot-3 degree vectors have the same alternating sum, as do the constant blocks in both orders. They also pass the band: the four cross-run edges give $h=N-4=4m+4$, and every odd $k$ in the blocks satisfies the band at $j=3$. Taking only the first block type therefore requires at least $m$ intervals even within the odd, closure-compatible slots. More generally the $m$ optional slots realize any prescribed subset independently. On this family the exact count for $k\ge3$ is simply $m$ plus the number of second-type blocks. The interval obstruction thus coexists with a count from local data; extending such a count to arbitrary cyclic orders remains open.
+
+As a finite check, direct edge-subset enumeration for every choice of block types at $m=1,2$ gave the predicted multiplicity (zero or one) at every $k\ge3$.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
