@@ -204,6 +204,21 @@ With no variable slot, compose once. With one variable slot, sweep it backwards 
 
 As a finite check, direct edge subsets were grouped by their recovered carry profiles. Recursive restriction with leaf sizes one and two matched each profile on all 440 cycles and targets at sizes three through five up to rotation and reversal, and on the twelve-column traversal $(0,4,8,1,5,9,2,6,10,3,7,11)$ with bit-order target $000111000111$, which permits four variable runs.
 
+### Counting local candidates before choosing a cycle algorithm
+
+For a run of bit $t$ and length $\ell$, use the carry transfer $I+a_\ell E_{t,1-t}$, where $E_{uv}$ has a single one in row $u$, column $v$ (incoming carry indexes the row). Multiply in increasing bit order and take entry $(0,0)$. With $a_\ell=\ell z^{[\ell>1]}$ call the resulting polynomial $C(z)$; with $a_\ell=z^{[\ell>1]}$ call it $P(z)$. Then $[z^d]C$ counts local candidates (boundary profile together with all switch slots) with exactly $d$ freely positioned switches, and $[z^d]P$ counts their profiles. In the product expansion a diagonal step fixes every degree of that run, while an off-diagonal step chooses one of exactly $\ell$ slots. The exponent records only changes with more than one slot. The two external zeros select the desired entry. Cycle edges have not yet been tested.
+
+The same product gives an instance-specific work bound for fixed $r$. To group by the maximum free length $m$, suppress off-diagonal terms for $\ell>m$, starting at threshold $m=1$, and difference consecutive products over the distinct thresholds (use zero as the baseline polynomial). This assigns the no-free-switch class to $m=1$. Write $P_{d,m},C_{d,m}$ for the two coefficient differences. All histograms cost $O(r^3)$ arithmetic operations: at each of at most $r+1$ thresholds a two-entry polynomial row is updated by scaled shifts of degree at most $r$. Coefficients fit in $O(r\log(N+1))$ bits.
+
+Charge $O_r(NP_{d,m})$ for any nonempty class with $d\le1$ by the linear algorithms above. For $d\ge2$ a valid class budget in word operations is
+```math
+ O_r\!\left(NP_{d,m}+
+ \min\left\{C_{d,m}\log(N+1),\;P_{d,m}\,m^d/B_d^{d-1}\right\}\right),
+```
+where $B_d$ is the leaf side from the fixed-profile bound. For the first term inside the minimum, traverse each profile's slot grid in reflected order (reverse the lower-dimensional sweep on alternate slices). Each move changes one slot by one, hence exactly two leaves of a balanced cycle-product tree. Setup costs $O(N)$ per profile and counting both fixed seeds costs constant time at the root. The other term uses tabulation. Enumerate only completable profiles by precomputing suffix reachability for the two carries and pruning dead branches; this costs $O(r)$ per emitted profile including traversal overhead. Compare the sum of the class budgets with the earlier $N\log(N+1)+N(w+1)2^w$ bound for an available order, using the smaller bound. For fixed $r$ the partial counts of the width algorithm also fit in $O_r(1)$ words: for a fixed cut assignment and run options each processed path fragment has at most one internal selection, and a whole cycle has at most two. This comparison chooses between worst-case bounds; it does not predict wall-clock time.
+
+For four runs starting with zero, lengths $(2,1,2,1)$ give $P=1+3z+z^2$ and $C=1+6z+4z^2$. Lengths $(2,2,2,2)$ give $P=1+3z^2+z^4$ and $C=1+12z^2+16z^4$. Both have five profiles, but their candidate totals are 11 and 29. Direct enumeration of internal carry bits, retaining degrees in $\{0,1,2\}$ and grouping by boundary profile, confirmed the coefficients in both cases.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
