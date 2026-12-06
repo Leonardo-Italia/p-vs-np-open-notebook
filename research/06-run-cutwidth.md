@@ -109,6 +109,18 @@ Even the rejected odd slots pass closure: the two slot-3 degree vectors have the
 
 As a finite check, direct edge-subset enumeration for every choice of block types at $m=1,2$ gave the predicted multiplicity (zero or one) at every $k\ge3$.
 
+### Linear time for a fixed switch row
+
+Fix the zero-run switch $j$ and assume boundary carry one. The product tree above already counts the row in $O(N+q\log N)$ word operations after linear tree construction. A reverse sweep counts it in $O(N+q)$, using $O(N)$ words, even when the two runs' anchors interleave.
+
+Start at $k=q$. Store all anchors in a cyclic doubly linked list in traversal order, with their pins and a pointer from each bit slot to its node. Between consecutive anchors the composition of the degree-one maps is the identity or the flip according to gap parity. With zero-based cycle positions $s,t$, the gap length is $(t-s-1)\bmod N$ in $[0,N-1]$, including the wraparound. In one cycle scan and a pass over the list, initialize a counter of directed gaps for which this composition fails to take the first pin to the second. By the consecutive-anchor lemma, the cell contributes one exactly when the counter is zero. The switch anchors fix the seed, so a passing cell has multiplicity one.
+
+For $k>1$, moving to $k-1$ changes exactly two partial maps. Slot $B_k$ changes from pin zero to flip, and $B_{k-1}$ from pin one to pin zero. First unlink $B_k$, subtracting its two incident gap indicators and adding the indicator for the joined gap. Then relabel $B_{k-1}$, subtracting and recomputing its two incident indicators in the updated list. Both edits cost constant time from the stored pointers. Even if only two anchors remain, their two directed gaps are distinct. At every tested cell both switch anchors are present. Summing the counter-zero tests counts the row exactly because a subset determines its carries and hence its switches uniquely.
+
+For the full switch rectangle one may sweep either coordinate backwards: on the zero run the deletion and relabelling are the same with pins complemented. Fixing the shorter coordinate gives $O(N\min(p,q))=O(pq)$ word operations for positive $p,q$, plus one $O(N)$ test for boundary carry zero. Space is $O(N)$ and counts fit in $O(\log N)$ bits. This bound visits every switch pair. Reusing a gap counter across whole rows faces a specific dependency: removing an anchor of the fixed run joins two gaps whose other endpoints depend on which moving-run anchors are still present at that cell. A constant-time edit at one cell therefore gives no row-wide correction by itself.
+
+As a finite check, the reverse list sweep agreed cell by cell with multiplicities from direct edge-subset enumeration in all 22,534 switch cells over splits and cycles of sizes three through seven, up to cycle rotation and reversal.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
