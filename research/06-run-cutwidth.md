@@ -153,6 +153,27 @@ In particular this is ordinary offline dominance counting: for boxes $[l,r]$ and
 
 As a finite check, direct edge-subset multiplicities agreed with the box-intersection predicate for all 45,068 switch-pair and seed choices on cycles of sizes three through seven, over every split and up to rotation and reversal.
 
+### The scalar prefix cost fails the Monge test inside a closure class
+
+Fix a seed $b$ and put $y_t=U_t(j)+V_t(k)+(t\bmod 2)$. Write $C_b(j,k)=\sum_{t=1}^N y_t(y_t-1)$. Every summand is a nonnegative integer and vanishes precisely at zero and one. Thus zero cost tests binary validity; closure still requires $U_N+V_N=(-1)^N b$. For any two rows and columns in increasing switch order, the diagonal sum minus the off-diagonal sum is
+```math
+ C_b(j,k)+C_b(j',k')-C_b(j,k')-C_b(j',k)
+ =2\sum_t (U_t(j')-U_t(j))(V_t(k')-V_t(k)).
+```
+Expansion cancels the linear and single-run terms. For consecutive switches each factor is a sum of two signed suffix updates, but their inner product can have either sign even within one parity and closure class.
+
+Take $p=q=5$, label columns $0,\ldots,9$ in bit order, and traverse $(9,0,8,4,1,5,3,2,6,7)$ with seed zero on the edge from 7 to 9. The following are the scalar costs, with one-based switch slots.
+
+| $j$ | $k=1$ | $k=3$ |
+|---:|---:|---:|
+| 1 | 0 | 6 |
+| 3 | 10 | 8 |
+| 5 | 4 | 14 |
+
+All six cells close and pass the balance band ($h=4$). Since closure separates additively, the three rows have the same final zero-run signature and the two columns have the same final one-run signature. The consecutive two-row minors have mixed differences $-8$ and $12$. Moreover the unique row minima occur at columns $1,3,1$. Thus even on this submatrix neither orientation of the bit order gives monotone row minima, a weaker condition than Monge. Splitting by seed, switch parities and final signatures does not justify a monotone-minima search for zero cost. Other partitions or methods for counting zeros remain possible.
+
+As a finite check, evaluating the signed prefixes reproduced the table, and the zero-cost test with closure agreed with direct edge-subset enumeration for all 45,068 switch-pair and seed choices over splits and cycles of sizes three through seven, up to rotation and reversal.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
