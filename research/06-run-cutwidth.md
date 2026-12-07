@@ -372,6 +372,24 @@ There is no edge between the two prefixes. No length-three conflict on the recta
 
 For a finite check at $t=2$, direct edge-subset enumeration compared both run signatures and cell multiplicities on 548 cell/seed choices, using all cycle orders of sizes three through five up to rotation and reversal and all positive splits (including singleton runs for the embedding identity).
 
+### A mixed segment that persists under every rectangular subdivision
+
+Consider strategies that partition the integer switch grid into disjoint axis-aligned rectangles, by any adaptive cuts. Allow a leaf to certify constant feasibility throughout its rectangle at unit cost, or to select any subset of the permanent pins and visit the local interval-grid cells of each resulting segment as in the permanent-anchor algorithm (one whole-cycle grid if there are no pins). Charge one visit per local cell, even granting free partitioning, anchor discovery and map extraction. On a family of linear-size inputs, every such partition has total charge $\Omega(N^2)$. If one also allows a unit-cost table lookup for any rectangle of side lengths at most $B$, the charge is $\Omega(N^2/B^2)$ for $B\ge1$.
+
+**Construction.** Take $p=3m+2$, $q=3m$, and read the following lists in order around the cycle.
+
+1. $(A_{2i},A_{2i-1})$ for $i=1,\ldots,m$;
+2. $(A_i,B_i)$ for $2m<i\le3m$ in increasing order, then $A_{3m+1}$;
+3. $(B_{2i-1},B_{2i})$ for $i=m,\ldots,1$, then $A_{3m+2}$ and the closing edge.
+
+Write $S=\{1,3,\ldots,2m-1\}$. Every cell in $S\times S$ is feasible with closing bit zero. In the first list the pairs before the active pair pin zero, its degrees $(1,2)$ take zero to one, and subsequent pairs flip twice. The middle list flips $2m+1$ times. In the third list the higher-slot pairs flip twice, the active degrees $(0,1)$ take zero to one, and the lower-slot pairs pin one. The last vertex flips back to zero. The switch pins give uniqueness. This is one complementary signature product on the designated subgrid, by additive separation of closure. The alternating middle also retains $2m-1$ consecutive cross-run edges.
+
+**Rectangle-wise charge.** Suppose $R$ contains $r>0$ designated rows and $s>0$ designated columns. At the cell formed by the *least* such row $j_0$ and column $k_0$, every vertex strictly between $A_{j_0}$ and $B_{k_0}$ in forward traversal has degree one. This is why the two lists of pairs use opposite block orders. That open arc contains the vertices of every larger designated row and every larger designated column in $R$. No vertex on it can be a permanent pin on $R$, since it already flips at $(j_0,k_0)$. Thus all these later vertices belong to one segment for any choice of permanent pins, including a segment crossing the cut. If both lists of later vertices are empty, the leaf costs at least one.
+
+On that segment every later designated slot contributes a distinct interior interval boundary at its own slot, strictly above the least designated slot. Consequently its local grid has at least $r$ row intervals and $s$ column intervals, also when one of $r,s$ is one. A constant-feasibility leaf containing a designated cell can contain at most one: between two designated slots on either axis lies an even slot, and pairing that slot with the other axis's odd slot violates total-degree parity ($N-j+k$ must be even). Therefore the charge of either kind of leaf is at least $rs$. Summing over leaves charges all $m^2$ designated cells once. A packet leaf covers at most $B^2$ of them per lookup, giving the second bound. Since $N=6m+2$, no repeated padding or extra input copies are needed.
+
+This establishes a limit for explicit local-grid visits and bounded-size lookups under rectangular cuts. In particular it matches the order of the packed upper bound at its chosen $B$. Methods that recognize a nonconstant transfer pattern and sum it symbolically, regroup noncontiguous slots, or share whole leaf counts need a different analysis. As a targeted check, direct propagation verified every designated cell and the common-arc assertion was checked on all 15, 280 and 1,419 rectangles meeting the designated subgrid at $m=1,2,3$, respectively.
+
 ### Expected widths for one prescribed profile
 
 Fix a locally admissible carry profile **before** drawing the uniform cyclic order. Let its $d$ freely switching runs have lengths $l_i\ge2$, with $d$ fixed. Using triples entirely within individual runs, an exact deterministic counter takes expected word time
