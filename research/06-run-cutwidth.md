@@ -579,3 +579,19 @@ The table gives the complete verification. Bits of a witness are on the outgoing
 To reproduce each entry, assign degrees before, at and after the switch as $(0,2,1)$ in a zero run and $(2,0,1)$ in a one run. For seeds 0 and 1 iterate $x_i=d_i-x_{i-1}$ around the listed cycle and require binary outputs and return to the seed. Direct enumeration of all $2^{13}$ edge subsets gives the same table. The rejected $(2,3,1)$ even passes integer closure with seed 1: the first three outputs are $0,1,-1$, and the final output is 1. All switches in each displayed pair have identical parity.
 
 Every pair of entries of $(2,3,1)$ occurs in a feasible triple, as witnessed by changing just the remaining coordinate. Consequently a conjunction of unary and binary constraints on the original switch positions cannot describe feasibility, even augmented with integer closure and slot parities. Restricting larger slot domains to the displayed pairs preserves any such description, so the obstruction applies to the unrestricted instance with the fourth coordinate fixed as well. This concerns direct constraints after eliminating the edges; auxiliary states or a sum of pair costs tested by a global equation have different expressive power.
+
+### Two copies splice exactly, but their switch cannot be shared by a stable shuffle
+
+Concatenate the two 13-column bit orders with the displayed carry profile in each copy (in particular carry zero at the join). In each selection cycle cut the edge from column 10 to column 8 and reconnect each 10 to the other copy's 8. This makes one simple 26-column cycle. Column 10 is the fourth run's first slot, with required degree zero. Both new edges must therefore be absent; restoring the two absent old edges is a bijection to independent selections on the original cycles. On the displayed cube there are nine solutions. Externally equating the first logical bits would leave five, four with that bit zero and one with it one. The splice itself imposes no such equality.
+
+**Sharing test.** Keep this splice, the fourth switches, and the indicated slot pairs of the other coordinates. Replace the two copies of one logical run by any stable shuffle of their columns into one changing run of the same target bit. Even allowing the single switch *anywhere* in that shuffle, no selection exists. This obstruction concerns the degree constraints alone, so no assumption about how the other run boundaries could be laid out is needed.
+
+Indeed at least one copy misses the unique switch. In that copy the degrees on the shared coordinate, in its original slot order, are $p^a1^{L-a}$, where $p=0$ for a zero run and $p=2$ for a one run, and $0\le a\le L$. These are the degrees before and after the other copy's switch. The splice still forces both cut edges absent. The following finite certificate tests the missed copy on its original cycle, allowing either logical value on each remaining free coordinate:
+
+| Shared coordinate | $L$ | Feasible combinations of the other two bits, by $a=0,\ldots,L$ (counts) |
+|---|---:|---|
+| first | 4 | 0, 0, 0, 0, 0 |
+| second | 3 | 0, 0, 0, 0 |
+| third | 3 | 0, 0, 0, 0 |
+
+To reproduce the certificate, form the four degree words exactly as in the preceding table, replacing only the tested word by $p^a1^{L-a}$. For each combination try both cyclic seeds in the displayed traversal, discarding a nonbinary output or a failed return. Equivalently enumerate the 8192 edge subsets once and look up the resulting degree vectors. Thus even a change of local edge witnesses cannot rescue this particular interleaving. The two-position domains and fixed profile are external restrictions throughout. A different port could read a column strictly between two candidate switches: on a zero run its degree is one for the earlier switch and zero for the later one, without ever being the switch itself. The splice test leaves open how to use that signal in a composable clause gadget.
