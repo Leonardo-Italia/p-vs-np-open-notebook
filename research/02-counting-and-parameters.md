@@ -22,6 +22,22 @@ M_2=\begin{pmatrix}0&0\\0&1\end{pmatrix}.
 
 A carry change updates only the two adjacent columns. The trace of the product counts precisely the cyclic selection vectors. This gives $O(N+Q\log N)$ arithmetic operations for $Q$ arithmetically admissible carry vectors.
 
+### Witness capacity of a few-run replacement
+
+Suppose a transformation replaces the single-cycle output of [Note 01](01-alternating-target.md) by another single cycle, preserving the number of subsets. Allow arbitrary relabelling, auxiliary columns and cycle order. There is an unconditional tradeoff between its column count $N$ and its number of target runs $r$. The obstruction also applies to a direct count-preserving compiler from positive Exact-One.
+
+Take any nonempty source formula $F$ on its occurring variables and choose one occurring $v$. Attach $m$ pairs of clauses $(v,a_i,b_i),(a_i,c_i,d_i)$, using four fresh variables per pair. With $v=1$, the first clause forces $a_i=b_i=0$ and there are two completions. With $v=0$, the two possible values of $a_i$ give respectively two and one completions. Conditional on $v$ the pairs use disjoint fresh variables. Thus if $F$ has $S_0,S_1$ assignments at the two values of $v$, the padded formula has exactly $3^m S_0+2^m S_1$ assignments. Padding preserves satisfiability and preserves connectedness of the variable–clause incidence graph whenever it was connected. In particular the high count on yes instances is compatible with retaining an arbitrary source decision instance.
+
+For a satisfiable core, Note 01's bijection and the carry bound above give
+[
+  2^m le 3^m S_0+2^m S_1
+       le 2prod_{i=1}^r(1+ell_i)
+       le 2(1+N/r)^r .
+]
+The middle inequality uses the fixed zero incoming carry and at most two cyclic selection seeds. The last is arithmetic–geometric mean. Equivalently $Nge r(2^{(m-1)/r}-1)$. Take a fixed satisfiable core or choose $m$ at least the number of literal occurrences of the core. Polynomially many output columns in $m$ then require $r=Omega(m/log(m+1))$. A linear column budget requires $r=Omega(m)$, since $xlog(1+C/x)$ tends to zero with $x=r/m$ for fixed $C$. The alternating-target construction itself uses linearly many columns and runs in the occurrence count.
+
+This obstructs carrying Note 01's bijection into the few-run regime. A transformation preserving only the yes/no answer may merge witnesses. The argument gives no lower bound on shuffle width, which can be small even with many runs.
+
 ## Contracting intervals in both orders
 
 For a single cycle, an interval consecutive both in bit order and in cyclic order exposes at most two carry bits and two choice bits. Tabulate its counts for each assignment to those at most four bits. If an interval is partitioned into $b$ such child intervals, the child tables share at most $b-1$ internal carries and at most $b$ internal choice edges. Contracting the child tables therefore takes $`4^b\mathop{\mathrm{poly}}\nolimits(N)`$ time over the full decomposition when $b$ bounds every node's arity.
