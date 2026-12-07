@@ -478,6 +478,25 @@ Either whole-run order exposes all $4m-2$ cross-run selection edges at its middl
 
 For $m=1,2$, the hybrid recurrence and direct enumeration of all edge subsets agreed separately for the two profiles: counts were $(1,1)$ and $(1,2)$ in order of increasing boundary carry. A four-run check with run lengths two also agreed for all eight internal boundary assignments, including the two profiles contributing one solution each.
 
+### Finding an order by balancing cross-run incidences
+
+For two runs, consider all shuffles preserving bit-slot order within each run. Each such shuffle keeps at most one internal carry link open per run. Let $S_*$ be the minimum possible **peak number of open selection edges** in this class. A deterministic $O(N)$ construction gives peak $W\le 2S_*+2$. There is also an exact peak optimizer whose search space can be measured in linear time before allocating it. The optimization is over monotone shuffles, not over all vertex orders or the sum of table sizes.
+
+Let $X_i$ be the set of cross-run edges whose $A$ endpoint lies in the first $i$ slots, and $Y_j$ the analogous set for $B$. Store just their prefix cardinalities $x_i,y_j$ to construct the shuffle. At $(i,j)$ advance the unfinished side with smaller cumulative cardinality, breaking ties arbitrarily and taking the remaining side when forced. Each increment is at most two, and both final totals are equal, so $|x_i-y_j|\le2$ throughout, including flat stretches. The two arrays and the actual peak of the returned order are obtained by scanning incident edges.
+
+**Peak guarantee.** Write $a_i,b_j$ for the open internal selection edges in each run and $d(i,j)=|X_i\mathbin{\triangle}Y_j|$. The total cut is $a_i+b_j+d(i,j)$. At a greedy cell $(i,j)$, an optimal path visits a cell $(i,j')$. Since the $Y$ sets are nested,
+```math
+ d(i,j)\le d(i,j')+|y_j-y_{j'}|
+ \le 2d(i,j')+2\le 2(S_*-a_i)+2 .
+```
+The middle inequality uses the greedy imbalance bound and $|x_i-y_{j'}|\le d(i,j')$. Comparing instead to an optimal cell $(i',j)$ gives $2(S_*-b_j)+2$. Adding $a_i+b_j$ to the smaller bound proves the claim. Thus order construction and exact counting together cost $O(N2^W)$, linear for bounded $S_*$; for example $W\le(1-\epsilon)\log_2 N$ yields a polynomial saving over the packed bound for fixed $\epsilon>0$. This uses the carry ranks separately from the binary selection mask.
+
+**Exact refinement.** Every optimal path lies in the corridor $|x_i-y_j|\le W$, since the imbalance alone lower-bounds its selection cut. For each $i$ the permitted columns form an interval; their endpoints move only right. Two pointers price the corridor by its cell count $K$ in $O(N)$ time. If desired, compute the minimax path there in $O(N+K)$ time and space: at each cell take the maximum of its cut and the smaller reachable predecessor budget, starting at zero and storing a predecessor. For any reachable predecessor its cut gives the new cut by toggling the at most two edges incident to the new vertex; whether a neighbour was processed follows from its slot and the two prefix lengths. Unreachable cells require no cut calculation. Rectangular rows need only their corridor slices. The optimal path is present, so backtracking recovers peak $S_*$. The resulting construction-plus-count bound is $O(N+K+N2^{S_*})$. If every value of $y_j$ occurs at most $g$ times then $K\le(p+1)(2W+1)g$; one may exchange the axes. Bounded stretches without cross-run incidences and bounded $S_*$ suffice for linear time even for the exact optimizer. When the measured corridor is large, the greedy order is already available.
+
+**Why progress by slots can mislead.** With $p=q=2m$, traverse $A_1,\ldots,A_m$, then the pairs $(A_{m+i},B_i)$ for increasing $1\le i\le m$, then $B_{m+1},\ldots,B_{2m}$ and close. The traversal itself is a monotone shuffle of peak two, which is optimal on a simple cycle. Alternating one slot from each run leaves at least $2m-1$ cross edges open at $(m,m)$. Balancing incidences gives a constant peak without knowledge of the construction. On the preceding two-strand family the known bounded-peak monotone shuffle likewise certifies $S_*=O(1)$, so the greedy algorithm automatically finds a linear-time order there as well.
+
+As a finite check, the greedy inequality and equality of corridor and unrestricted minimax budgets held for all 2,519 cycle and split cases of sizes three through seven up to rotation and reversal. On the unequal-progress example at $m=3,8$ the unrestricted optimum was two and the greedy peak was four, with ties taken on $A$.
+
 ### Expected widths for one prescribed profile
 
 Fix a locally admissible carry profile **before** drawing the uniform cyclic order. Let its $d$ freely switching runs have lengths $l_i\ge2$, with $d$ fixed. Using triples entirely within individual runs, an exact deterministic counter takes expected word time
