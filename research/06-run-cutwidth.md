@@ -271,6 +271,31 @@ The mixed term counts only opposite-run choices in the same segment.
 
 As a finite check, the union of the local failure rectangles agreed cell by cell with direct edge-subset multiplicities for all 741 nonempty slot rectangles on cycle and split instances of sizes three through five up to rotation and reversal. There were 51 rectangles with no mark, 188 with one and 502 with at least two.
 
+### Planning an adaptive partition before extracting cycle maps
+
+Fix $t$ witness vertices in traversal order. A witness is used on a rectangle $R=J\times K$ only when its degree is identically zero or two there. These marked witnesses suffice for the segment test even if other permanent anchors go unused. Let $H(R)=\sum_s a_sb_s$ over their open cyclic segments, using one whole-cycle segment if none is marked. Here $a_s,b_s$ count slots in $J,K$ in that segment. This certificate can be priced without constructing a single transfer for $R$.
+
+Preprocess the open arcs between successive witnesses and the singleton witnesses as separate pieces (one piece if $t=0$). For each piece store prefix *counts in bit-slot order* for each run. This costs $O((t+1)N)$ time and words. Two differences per piece give its two counts for any rectangle. Test the witnesses from the slot interval endpoints, omit the marked singleton pieces, and add the remaining counts between successive marks, joining across the traversal cut. Taking a product only after summing both counts of a whole segment gives $H(R)$ in $O(t+1)$ operations, including the zero- and one-mark cases.
+
+**Partition rule.** Supply a tree of trial rectangles rooted at the full grid. Each split has two to four nonempty disjoint children covering its parent. For example, one can try cuts just after witness slots and then bounded-depth midpoint subdivision. Let $T$ count all trial nodes, $s=\max(|J|,|K|)$ and $L=1+t+|J|+|K|$. Use the packet side $B$ from the packed restriction theorem. Compute the following score bottom-up, omitting the last option at trial leaves:
+```math
+ F(R)=\min\left\{(L+H(R))\lceil\log_2(N+1)\rceil,\quad
+ L+\lceil s^2/B^2\rceil,\quad L+\sum_{Q\text{ child of }R}F(Q)\right\}.
+```
+The three choices solve by marked segments, solve by packets, or split. Induction shows that this minimizes the stated budget over all prunings of the trial tree. With constant work to generate each trial split, total time is $O((t+1)(N+T)+F(\mathrm{root}))$ word operations. The planning term is paid even for discarded trials. This is an oracle bound for the specified cuts and witnesses; searching arbitrary partitions has no such guarantee here.
+
+To justify the execution charges, keep all witnesses as delimiters even when their maps become constant. Apart from those delimiters a record contains only in-range vertices and composed fixed stretches, hence has size $O(L)$. Each chosen child is obtained by one ordered parent scan, retaining its slots and composing newly fixed maps. Bounded fan-out charges $O(L)$ to the split, regardless of its balance. At a segment leaf the delimiters expose the chosen pins; the other fixed maps remain part of the segment products. The local grid bound gives $O(L+H(R))$ cells in total, and compressed event coordinates suffice for the rectangle-union sweep. At a packet leaf absorb fixed delimiters in $O(L)$ time and use the packed proof with initial side $s$ and the common tables for $N$. Its scalar levels down to side $B^2$ cost $O(L+s^2/B^2)$; its packed levels cost the same, including leaf encoding when $s\le B$. Build the tables at most once in $O(N)$. Thus only selected splits and leaves materialize maps. Add one linear zero boundary-carry test outside the partition.
+
+**Four rectangles suffice on a family of growing width.** Take $m\ge1$. In bit order each run has a prefix (two slots on $A$, four on $B$), then $m^2$ consecutive pairs, then a tail of $m$ slots. Traverse the following lists in order.
+
+1. The $A$ prefix, then all $A$ pairs in pair order, reversing each pair.
+2. $B_1,B_2$, then the two tails interleaved $A,B$ in increasing tail-slot order, then $B_3,B_4$.
+3. All $B$ pairs in pair order, reversing each pair; close to $A_1$.
+
+The full grid has no permanent pin: each slot can be the switch and can receive a different degree elsewhere. Yet choosing the first bit slot of any reversed pair on each side gives $m^4=\Theta(N^2)$ feasible cells in one complementary signature product. Indeed, starting at zero, the $A$ prefix pins zero, the active pair takes zero to one, the two $B$ prefix pairs pin one around an even number of tail flips, and the active $B$ pair returns one to zero. Earlier pairs pin the entering bit and later pairs flip twice. Every such pair therefore closes; additive separation of closure on this Cartesian product forces one signature per side. The alternating tails alone give $2m-1$ crossing edges, so width grows at least as $\sqrt N$.
+
+Use just $A_1,B_1,B_3$ as witnesses and split each slot range after its prefix. In three of the four rectangles one side has at most four slots, giving $H(R)=O(N)$ even without marks. On the remaining rectangle all three witnesses pin: the segment between $B_1$ and $B_3$ contains precisely $m$ in-range slots per run, and each other segment has in-range slots from only one run. Thus $H(R)=m^2=O(N)$. A five-node trial tree certifies $O(N\log N)$ for the *whole grid*, including extraction and the prefix strips. Direct propagation checked all 2,298 cells for $m=1,2,3,4$; in the large rectangle the measured mixed terms were $1,4,9,16$, respectively.
+
 ### Tiles for a prescribed carry profile
 
 For $r$ runs in bit order prescribe boundary carries $c_0,\ldots,c_r$ with $c_0=c_r=0$. On a run of target bit $t$, equal boundary carries $c$ force constant degree $t+c$. Unequal carries are locally possible only in direction $t\to1-t$: the opposite step would require degree $-1$ or $3$. Thus a changing run switches exactly once. Its degrees before, at and after the switch are $2t,2-2t,1$, respectively. These conditions classify local profiles completely; a locally possible profile can still have count zero after gluing the cycle. Equivalently the changing runs alternate zero-run rises and one-run falls, starting with a rise and ending with a fall (or there are none).
