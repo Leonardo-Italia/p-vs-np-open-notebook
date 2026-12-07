@@ -230,6 +230,31 @@ The difference also persists for the *whole* complementary class. On tail slot $
 
 A targeted check at $m=1,2,3$ compared the full signature arrays across all $4,16,64$ block-type assignments, respectively. Propagation from both seeds gave the stated unique or empty selection at every designated odd-slot pair.
 
+### A neutral threshold-conflict gadget inside one closure class
+
+A four-vertex block can reject precisely the simultaneous activation of two threshold bits. It uses two fresh consecutive bit slots from each run, traversed in the order $A,B,B,A$. Consider switch candidates outside both pairs. Write $u=1$ if the $A$ switch is later than its pair, and $v=1$ analogously on $B$. The two $A$ degrees are then both $1-u$, and the two $B$ degrees both $1+v$. Propagating the entering edge bit by $x'=d-x$ gives the complete binary transfer:
+
+| $(u,v)$ | traversal degrees | partial map |
+|---|---|---|
+| $(0,0)$ | $(1,1,1,1)$ | identity |
+| $(1,0)$ | $(0,1,1,0)$ | $0\mapsto0$ only |
+| $(0,1)$ | $(1,2,2,1)$ | $0\mapsto0$ only |
+| $(1,1)$ | $(0,2,2,0)$ | empty |
+
+Thus zero is a common boundary state for all three allowed cases, with one internal selection each. Even the rejected case has zero alternating degree sum: the two occurrences of each run have opposite traversal signs.
+
+**Realizing the thresholds with one switch per run.** In bit order give each run a list of disjoint consecutive pairs. Some are selector pairs (at least one per run); the other pairs are assigned one per gadget in that run. The designated switches are the first slots of the selector pairs. Each gadget pair can be inserted after any prescribed number of selectors, including zero or all; several at the same threshold still use distinct slots. In cycle order put all four-vertex gadgets first, then all $A$ selector pairs in their bit-order sequence, then all $B$ selector pairs likewise. Reverse the two vertices within every selector pair. This uses every physical slot exactly once.
+
+For a designated $A$ switch the selector pairs before it have degrees $(0,0)$, its own pair has $(1,2)$ and later pairs have $(1,1)$. The whole selector segment has the single transfer $0\mapsto1$. The complementary $B$ segment has the single transfer $1\mapsto0$. They fix the closing seed at zero, even when every gadget acts as the identity. Hence a designated pair has exactly one selection if it passes every gadget and none otherwise. All designated switches lie in one complementary class product: using signs $-,+,-,+,\ldots$, each gadget contributes zero separately on each run, each constant selector pair cancels, and the two active selector pairs contribute $+1$ and $-1$. A linear number of selectors on each side thus gives a quadratic closure class product. This claim counts the designated subgrid; switches in other slots need their own tests.
+
+**Exact expressive power on that subgrid.** Number the selectors $1,\ldots,P$ and $1,\ldots,Q$. If gadget $g$ follows $a_g,b_g$ selectors in the respective bit orders, it forbids exactly $j>a_g$ and $k>b_g$. The forbidden cells are therefore a union of upper-right quadrants. Conversely any prescribed list of such quadrants is realized by fresh pairs at those cuts. In particular the accepted rows are prefixes of lengths
+```math
+ L_j=\min\bigl(\{Q\}\cup\{b_g:a_g<j\}\bigr).
+```
+Bucket the minimum $b_g$ at each $a_g$ and sweep $j$ with a running minimum. This counts all designated selections by $\sum_j L_j$ in $O(P+Q+G)$ operations for $G$ gadgets, even when the cuts on the two sides have unrelated orders. The local test is the one-coordinate orthogonality test, but each candidate's active coordinates form a nested chain as its single switch moves. This explains both the linear count and why concatenating these gadgets alone cannot encode arbitrary Boolean vector lists.
+
+As a targeted check, exhaustive edge-subset enumeration verified multiplicities on every designated cell for all nine placements of one gadget relative to two selectors per run, and for a sixteen-vertex example with two gadgets in opposite bit orders on the two sides. The signed closure test passed on all forty designated cells.
+
 ### Tiles for a prescribed carry profile
 
 For $r$ runs in bit order prescribe boundary carries $c_0,\ldots,c_r$ with $c_0=c_r=0$. On a run of target bit $t$, equal boundary carries $c$ force constant degree $t+c$. Unequal carries are locally possible only in direction $t\to1-t$: the opposite step would require degree $-1$ or $3$. Thus a changing run switches exactly once. Its degrees before, at and after the switch are $2t,2-2t,1$, respectively. These conditions classify local profiles completely; a locally possible profile can still have count zero after gluing the cycle. Equivalently the changing runs alternate zero-run rises and one-run falls, starting with a rise and ending with a fall (or there are none).
