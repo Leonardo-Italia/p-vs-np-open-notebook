@@ -358,6 +358,20 @@ With no variable slot, compose once. With one variable slot, sweep it backwards 
 
 As a finite check, direct edge subsets were grouped by their recovered carry profiles. Recursive restriction with leaf sizes one and two matched each profile on all 440 cycles and targets at sizes three through five up to rotation and reversal, and on the twelve-column traversal $(0,4,8,1,5,9,2,6,10,3,7,11)$ with bit-order target $000111000111$, which permits four variable runs.
 
+### Missing prefix conflicts can leave an arbitrary residual order
+
+**Embedding at a fixed cut bit.** Take any two-run instance with lengths $p,q\ge2$, a cyclic traversal cut into a word $W$ of length $n=p+q$, and a prescribed seed $b$. For any even $t\ge2$, prepend $t$ new bit slots to each run and append two more slots $F_1,F_2$ to the zero run. Consider the rectangle of translated old switches $(t+j,t+k)$, $1\le j\le p$, $1\le k\le q$. On this rectangle the zero-run prefix pins zero, the one-run prefix pins one, and both appended vertices flip. Write $P_i$ for the entire new prefix pinning $i$. Use the cyclic traversal
+```math
+ P_b,\ F_1,\ P_{1-b},\ F_2,\ W .
+```
+The padding has partial transfer $b\mapsto b$ only: the first prefix forces its input, each flip changes the bit once, and the second prefix accepts the intervening value. Thus each translated cell has exactly the old multiplicity for seed $b$, including at odd cycle length. Restriction to $W$ recovers the old selection by identifying its two boundary edge bits; conversely all padding bits are forced. The separate signed degree sums of the two runs are unchanged: each constant prefix has even length, the two flips belong to the same run and have opposite traversal signs, and the even padding preserves all signs on $W$. Applying the construction once per seed recovers the unrestricted switch-case count by summing the two rectangle counts.
+
+There is no edge between the two prefixes. No length-three conflict on the rectangle has two equal permanent pins around a permanent flip: the only permanent pins are the two contiguous prefixes, and their two separating gaps have lengths one and $n+1$, with opposite pins at either end. Every old vertex takes more than one degree on its slot range. Consequently even cutting at *all* permanent pins leaves every old slot in one segment, with mixed term $pq$. The segment transfer that remains to be tested is precisely the original traversal with its prescribed boundary bit, up to the known flip at its entrance. There is no restriction on the order within that segment.
+
+**Dense balanced witness.** Use the return-excursion family above for $W$, with $p=q=5m$, all quadruples of type I, seed zero, and $t=2m$. Among the $4m^2$ old odd-slot pairs in one complementary signature product, precisely $m^2$ are feasible and $3m^2$ are infeasible. The embedding preserves these counts and signatures on their translated subgrid. The enlarged instance has $N=14m+2$ vertices; its long gap has length $10m+1$, its mixed term is $25m^2$, and the alternating middle inside that very gap retains $2m-1$ consecutive cross-run edges. Thus failure of the permanent opposite-edge and pin–flip–pin tests need not give either a subquadratic mixed term or sublinear interleaving in the surviving rectangle. This obstruction is specific to what can be inferred before subdividing the rectangle; it gives no lower bound for counting the residual instance.
+
+For a finite check at $t=2$, direct edge-subset enumeration compared both run signatures and cell multiplicities on 548 cell/seed choices, using all cycle orders of sizes three through five up to rotation and reversal and all positive splits (including singleton runs for the embedding identity).
+
 ### Expected widths for one prescribed profile
 
 Fix a locally admissible carry profile **before** drawing the uniform cyclic order. Let its $d$ freely switching runs have lengths $l_i\ge2$, with $d$ fixed. Using triples entirely within individual runs, an exact deterministic counter takes expected word time
