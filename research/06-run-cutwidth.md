@@ -408,6 +408,16 @@ To verify the defect, write $z=2m-1$. Immediately before the first exchanged pos
 
 For $m=2$, direct enumeration of all $2^{14}$ edge subsets in each traversal gave seed-zero multiplicities $(1,1,1,1)$ before the exchange and $(1,1,1,0)$ afterwards in row-major order. All seed-one multiplicities vanished and all four signed degree sums passed closure in both traversals.
 
+**Sharing the sweeps across class products.** With the same two cuts, let $I_1,\ldots,I_u$ be the nonempty pieces of $J$ cut by the misplaced $A$ slots on the second arc, and $H_1,\ldots,H_v$ the analogous pieces of $K$ for the first arc. Then $u\le 2e_A+1$, $v\le2e_B+1$. All class products together can be counted in
+```math
+ O\bigl(N+(pv+qu)\log(N+1)+uv\bigr)
+```
+word operations using $O(N+uv)$ words. Here $p,q$ are the two run lengths. Only the table of class sums has a product-size cost.
+
+Choose one representative $j_i,k_h$ per piece. For each $h$, hold $k_h$ fixed on the first arc and sweep all $A$ slots once. At each designated $j\in I_i$ add the product-tree root to the matrix $X_{ih}$. One sweep thus fills a whole column. On the second arc hold $j_i$ fixed and sweep the $B$ slots to accumulate $Y_{ih}$ for the whole row. The answer is $\sum_{i,h}\operatorname{tr}(X_{ih}Y_{ih})$: misplaced degrees are constant on their respective pieces, so distributivity applies inside each summand. Summing both tables before pairing them would also multiply terms from unmatched pieces.
+
+Build each ordered product tree once. Between successive representatives, keep the swept coordinate at its current endpoint and reverse the next sweep. On the held axis, use the sorted events at slots $s,s+1$ for its misplaced vertices: over the entire monotone sequence of representatives each misplaced vertex changes at most twice. Apply only the crossed events to their leaves; constant vertices can retain their designated-domain values even at unqueried slots. Within a sweep an adjacent move changes at most two leaves. Mark designated slots and their class indices in arrays, building cuts and event lists in bit order in $O(N)$ time. This accounts for sparse slot sets, tree setup and sweep boundaries without rebuilding either arc per class. On the $m=2$ swapped traversal, with the cut after its first four vertices, the class-sum formula gave 3 on $J=K=\{1,3\}$ and 4 on $J=\{1,2,3,4,7\}$, $K=\{1,2,3,5\}$, matching direct fixed-point counts in both cases.
+
 ### Expected widths for one prescribed profile
 
 Fix a locally admissible carry profile **before** drawing the uniform cyclic order. Let its $d$ freely switching runs have lengths $l_i\ge2$, with $d$ fixed. Using triples entirely within individual runs, an exact deterministic counter takes expected word time
