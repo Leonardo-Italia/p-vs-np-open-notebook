@@ -611,3 +611,34 @@ The last is zero exactly for Exact-One. In all three one-hot cases each intermed
 **Single-cycle layout under the profile.** For $m$ occurring variables and $h>0$ clauses, follow each rising zero run in bit order by a singleton falling one run (degree zero). Append a flat zero run of length $h$ and a flat one run of length $2m+2h$, both with boundary carries zero. These supply exactly $m+h$ zero anchors and $2m+2h$ degree-one fillers in total. In traversal order concatenate the $m$ guards and $h$ clause segments, inserting one anchor before each segment, and close to the first anchor. All columns occur once on this simple cycle, including distinct ports for repeated occurrences. Every anchor forces both incident bits zero. Consequently each source solution gives exactly one selection with this profile, and each such selection decodes to a source solution. There are $6(m+h)$ columns and $2m+2$ target runs, independent of how the $3h$ occurrences are distributed among the variables.
 
 The remaining external restriction is the run-boundary carry profile. The proof forces the two allowed switch slots *within* that profile; it does not exclude solutions using another profile of the numerical instance.
+
+### A spurious tail carry and a transparent six-column carry pin
+
+The four cyclic triples $(x_i,x_{i+1},x_{i+2})$ modulo four are unsatisfiable, since summing gives $3\sum_i x_i=4$. Nevertheless the preceding unpinned layout can hit its target. Take the 48 target bits $(0^6 1)^4 0^4 1^{16}$ in increasing bit order. Use the following traversal (one anchored segment per line), with outgoing selection bits alongside:
+```
+ 6  1  0 32  5 33     011100
+13  8  7 34 12 35     011010
+20 15 14 36 19 37     011010
+27 22 21 38 26 39     011010
+28  2 40  9 41 16     010101
+29 10 42 17 43 23     101010
+30 18 44 24 45  3     101010
+31 25 46  4 47 11     101010
+```
+The degree string and carry string (including both ends) in bit order are respectively
+```
+211111021111102111110211111002112011111111111111
+0111111011111101111110111111001111000000000000000
+```
+Each column satisfies the carry equation and summing the selected weights gives the target $281470817017920$. Of the prescribed run-boundary carries, only $c_{32}$ differs: the tail zero run rises and the final one run falls. Pinning this boundary excludes this witness.
+
+**Carry pin that transmits either selection bit.** At any chosen bit boundary insert six consecutive columns, numbered locally from zero. Independently choose any selection edge and replace it by a path through those six columns in traversal order $(1,2,5,4,0,3)$. Use local target $U=42$ to pin zero or $U=21$ to pin one. Write the seven path-edge bits from entrance to exit, including the two terminal edges. The complete list of solutions to the local weighted equation is
+
+| $U$ | incoming and outgoing carries | path words |
+|---|---|---|
+| 42 | $(0,0)$ | 0110000, 1100111 |
+| 21 | $(1,1)$ | 0011000, 1001111 |
+
+To verify completeness, enumerate $e\in\{0,1\}^7$ and retain $\sum_{j=0}^5(e_j+e_{j+1})2^{p_j}=U+64c_{\rm out}-c_{\rm in}$ for each binary carry pair and the stated permutation $p$. Local weighted equality gives the unique binary carry chain by the column equation. In each row the terminals agree and each terminal value has exactly one extension. Collapsing the path thus recovers exactly the old selections having the specified boundary carry, with degrees at both old endpoints preserved. Subdividing an edge retains a simple single cycle.
+
+Consequently all $2m+1$ internal run boundaries of the passive layout can be pinned successively, using either row as required. This makes its prescribed-profile bijection unconditional on the augmented instance. Each insertion increases the run count by at most seven (six inserted bits and two new interfaces replacing one old interface). The total is at most $2m+2+7(2m+1)$ runs and exactly $6(m+h)+6(2m+1)$ columns. The pins cost a constant per original run boundary regardless of occurrence counts.
