@@ -296,6 +296,32 @@ The full grid has no permanent pin: each slot can be the switch and can receive 
 
 Use just $A_1,B_1,B_3$ as witnesses and split each slot range after its prefix. In three of the four rectangles one side has at most four slots, giving $H(R)=O(N)$ even without marks. On the remaining rectangle all three witnesses pin: the segment between $B_1$ and $B_3$ contains precisely $m$ in-range slots per run, and each other segment has in-range slots from only one run. Thus $H(R)=m^2=O(N)$. A five-node trial tree certifies $O(N\log N)$ for the *whole grid*, including extraction and the prefix strips. Direct propagation checked all 2,298 cells for $m=1,2,3,4$; in the large rectangle the measured mixed terms were $1,4,9,16$, respectively.
 
+### Random cyclic order: a prefix cut and an opposite-pin certificate
+
+Fix the bit order, the positive lengths $p,q$ with $p+q=N$, and the target $0^p1^q$. Draw a uniform cyclic permutation of the $N$ distinct column labels (equivalently shuffle then close the cycle). Orient it for the analysis. The algorithm is deterministic and exact on every order. Its expected running time in this model is $O(N\log(N+1))$ word operations. For every fixed $c>0$ it takes $O_c(N\log^2(N+1))$ with probability at least $1-N^{-c}$, with the cutoff constant chosen below. Both bounds are uniform in the run lengths.
+
+**Deterministic certificate.** Cut both switch ranges after slot $t$, clipping to each length and omitting empty rectangles. Contract fixed stretches in the low-low rectangle in $O(N)$ and solve its at most $t$ by $t$ grid in $O(N+t^2)$ time, for instance by the packed-leaf bound above with the tables built once. In a high coordinate the first $t$ slots are permanent pins, zero on $A$ and one on $B$. Scan for an edge between the two prefixes when both high ranges exist. Such an edge rejects the entire high-high rectangle. Write $I=1$ if that rectangle exists and survives the test, otherwise $I=0$.
+
+Let $G$ be the maximum number of unmarked vertices in a cyclic gap of either prefix used as anchors, taking zero if neither is used. In each high-low or low-high strip use just the high coordinate's prefix. Its mixed term $H=\sum_s a_sb_s$ is at most $tG$: at most $t$ slots of the low coordinate are distributed among gaps, each containing at most $G$ slots of the other side. If the high-high rectangle survives, using either prefix gives $H\le NG$. Scanning the cycle separately for at most three rectangles costs $O(N)$, without a many-witness planning table. The segment union algorithm gives the full deterministic time bound
+```math
+ O\bigl(t^2+(N+2tG+I N G)\log(N+1)\bigr).
+```
+This includes the zero boundary-carry scan. In a switch cell the switch pins give at most one closed selection; the segment test enforces wraparound and the disjoint rectangles count each admissible pair once. Short runs have only a low range, so no argument ever samples a prefix larger than its run.
+
+**Largest gap.** The marginal positions of each used prefix are a uniform $t$-subset. The probability a specified cyclic interval of $g\le N$ positions misses it is at most $(1-g/N)^t$. A union bound over starts and the at most two prefixes gives $\Pr(G\ge g)\le 2N e^{-tg/N}$. This proves the proposed maximum-gap estimate without independence. For example $t=\lceil N^{2/3}\rceil$ gives $O_c(N^{4/3}\log^2(N+1))$ with high probability even without the opposite-pin test.
+
+**Why a smaller cut suffices.** When both high ranges exist, the probability of *no directed edge* from the $A$ prefix to the $B$ prefix is exactly
+```math
+ \binom{N-1-t}{t}/\binom{N-1}{t}\ \le\ \exp(-t^2/(N-1)).
+```
+Delete the $t$ marked $B$ labels and root the remaining cyclic order at a fixed remaining label. Conditional on that order, their insertion counts in the $N-t$ gaps following remaining vertices form a uniform weak composition of $t$: every composition has the same $t!$ assignments of the deleted labels. The $t$ gaps following marked $A$ vertices must all be empty, which gives the ratio by stars and bars. Survival of the actual undirected test implies this directed event.
+
+For the mean strip cost there is also an exact pair calculation. Two specified in-range slots of opposite runs are distinct from the strip's $t$ anchors. They lie in the same gap precisely when they are neighbours in the cyclic order induced by them and the anchors, an event of probability $2/(t+1)$, including $t=1$. Linearity gives $\mathbb E H=2|J||K|/(t+1)\le2N$ on each strip. No conditioning on the high-high test is needed.
+
+Choose $t=\min(N,\lceil\sqrt{K N\log(N+1)}\rceil)$ for a sufficiently large constant $K$ (depending on $c$ for the stated tail). The initial square costs $O_K(N\log(N+1))$. Each strip has that same expected bound. The surviving high-high cost is always $O(N^2\log(N+1))$ and is paid with probability at most $\exp(-t^2/(N-1))$ when it exists. This proves the mean bound. With probability at least $1-N^{-c}$ the high-high rectangle is absent or rejected and $G=O_c((N/t)\log(N+1))$, giving the claimed tail bound. These are input-distribution guarantees; clustered prefixes can defeat both certificates on an individual cycle.
+
+As a finite check, enumeration of all oriented cyclic orders at $(N,t)=(6,1),(7,2),(8,3)$ gave directed-edge absence frequencies $4/5,2/5,4/35$ and same-gap frequencies $1,2/3,1/2$, respectively.
+
 ### Tiles for a prescribed carry profile
 
 For $r$ runs in bit order prescribe boundary carries $c_0,\ldots,c_r$ with $c_0=c_r=0$. On a run of target bit $t$, equal boundary carries $c$ force constant degree $t+c$. Unequal carries are locally possible only in direction $t\to1-t$: the opposite step would require degree $-1$ or $3$. Thus a changing run switches exactly once. Its degrees before, at and after the switch are $2t,2-2t,1$, respectively. These conditions classify local profiles completely; a locally possible profile can still have count zero after gluing the cycle. Equivalently the changing runs alternate zero-run rises and one-run falls, starting with a rise and ending with a fall (or there are none).
