@@ -595,3 +595,19 @@ Indeed at least one copy misses the unique switch. In that copy the degrees on t
 | third | 3 | 0, 0, 0, 0 |
 
 To reproduce the certificate, form the four degree words exactly as in the preceding table, replacing only the tested word by $p^a1^{L-a}$. For each combination try both cyclic seeds in the displayed traversal, discarding a nonbinary output or a failed return. Equivalently enumerate the 8192 edge subsets once and look up the resulting degree vectors. Thus even a change of local edge witnesses cannot rescue this particular interleaving. The two-position domains and fixed profile are external restrictions throughout. A different port could read a column strictly between two candidate switches: on a zero run its degree is one for the earlier switch and zero for the later one, without ever being the switch itself. The splice test leaves open how to use that signal in a composable clause gadget.
+
+### A five-column passive Exact-One segment and a two-position guard
+
+Prescribe a rising zero run for each variable. In bit order use a first slot $F$, a private slot $P$, one port per occurrence, and a last slot $L$. Encode false by a switch at $F$ and true by a switch at $L$. Every occurrence port then has degree $1-x$ for logical bit $x$. The cycle order can send different ports of the same run to different clauses.
+
+For a clause on $x,y,z$ put five columns of degrees $(1-x,1,1-y,1,1-z)$ in traversal order between zero edge bits. Starting from zero, the successive outgoing values are
+[
+  1-x,\quad x,\quad 1-x-y,\quad x+y,\quad 1-x-y-z .
+]
+The last is zero exactly for Exact-One. In all three one-hot cases each intermediate value is binary, so the witness is unique. For the eight inputs in lexicographic order the acceptance bits are $0,1,1,0,1,0,0,0$.
+
+**Guard.** In a separate zero-ended segment use the traversal $(P,F,1,L,1)$, where the two numerical entries denote constant-degree-one columns. For an early switch the degrees are $(1,2,1,1,1)$ and the outgoing bits are $(1,1,0,1,0)$. For a late switch the degrees are $(0,0,1,2,1)$ and the bits are $(0,0,1,1,0)$. At any strictly interior switch $F$ has degree zero and $L$ degree one. The edge leaving $F$ must then be zero, and the last three columns are three flips, contradicting the zero exit. Thus under the prescribed profile the gadget itself enforces the two positions, independently of the occurrence count.
+
+**Single-cycle layout under the profile.** For $m$ occurring variables and $h>0$ clauses, follow each rising zero run in bit order by a singleton falling one run (degree zero). Append a flat zero run of length $h$ and a flat one run of length $2m+2h$, both with boundary carries zero. These supply exactly $m+h$ zero anchors and $2m+2h$ degree-one fillers in total. In traversal order concatenate the $m$ guards and $h$ clause segments, inserting one anchor before each segment, and close to the first anchor. All columns occur once on this simple cycle, including distinct ports for repeated occurrences. Every anchor forces both incident bits zero. Consequently each source solution gives exactly one selection with this profile, and each such selection decodes to a source solution. There are $6(m+h)$ columns and $2m+2$ target runs, independent of how the $3h$ occurrences are distributed among the variables.
+
+The remaining external restriction is the run-boundary carry profile. The proof forces the two allowed switch slots *within* that profile; it does not exclude solutions using another profile of the numerical instance.
