@@ -558,3 +558,24 @@ For four runs starting with zero, lengths $(2,1,2,1)$ give $P=1+3z+z^2$ and $C=1
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.
+
+### Eliminating cycle bits can leave an exact-one constraint on three switches
+
+Even one fixed carry profile on four runs can induce a genuinely ternary relation on the switch coordinates. Take run lengths $(4,3,3,3)$, target bits $0000\,111\,000\,111$ in increasing bit order and boundary carries $(0,1,0,1,0)$. Number columns from zero and traverse the simple selection cycle in order
+[
+ (3,12,6,2,1,9,4,5,11,0,10,8,7).
+]
+Fix the fourth switch at slot 1. In the first three coordinates restrict to the one-based pairs $(2,4),(3,1),(1,3)$ respectively. Encode each pair's first entry by zero and its second by one. After eliminating all selection bits the relation on this cube is exactly $u+v+w=1$.
+
+The table gives the complete verification. Bits of a witness are on the outgoing edges in traversal order. A dash means neither cyclic seed works.
+
+| First three switches | Outgoing edge bits | First three switches | Outgoing edge bits |
+|---|---|---|---|
+| $(2,3,1)$ | — | $(4,3,1)$ | 1000011100011 |
+| $(2,3,3)$ | 1001111100000 | $(4,3,3)$ | — |
+| $(2,1,1)$ | 0101100100011 | $(4,1,1)$ | — |
+| $(2,1,3)$ | — | $(4,1,3)$ | — |
+
+To reproduce each entry, assign degrees before, at and after the switch as $(0,2,1)$ in a zero run and $(2,0,1)$ in a one run. For seeds 0 and 1 iterate $x_i=d_i-x_{i-1}$ around the listed cycle and require binary outputs and return to the seed. Direct enumeration of all $2^{13}$ edge subsets gives the same table. The rejected $(2,3,1)$ even passes integer closure with seed 1: the first three outputs are $0,1,-1$, and the final output is 1. All switches in each displayed pair have identical parity.
+
+Every pair of entries of $(2,3,1)$ occurs in a feasible triple, as witnessed by changing just the remaining coordinate. Consequently a conjunction of unary and binary constraints on the original switch positions cannot describe feasibility, even augmented with integer closure and slot parities. Restricting larger slot domains to the displayed pairs preserves any such description, so the obstruction applies to the unrestricted instance with the fourth coordinate fixed as well. This concerns direct constraints after eliminating the edges; auxiliary states or a sum of pair costs tested by a global equation have different expressive power.
