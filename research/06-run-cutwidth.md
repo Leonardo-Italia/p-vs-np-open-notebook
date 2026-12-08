@@ -1067,3 +1067,80 @@ Fix the internal and exterior visit orders. On a closed stretch of internal pref
 Indeed, take a feasible full shuffle and isolate the subpath from its first arrival at $p$ to its first arrival at $q$. If $a_p\le a_q$, replay all exterior moves of this subpath at $p$, then take the shortened internal step at the final exterior index. Every replayed state costs at most its original cost there, and the arrival state at $q$ is unchanged. If $a_p>a_q$, take the step at the initial exterior index, then replay the exterior moves at $q$; the departure from $p$ was feasible and $a_q$ is the minimum. The rest of the shuffle is unchanged. Conversely, expand any shortened step at its fixed exterior index $j$ by replaying the original internal moves there: every intermediate cost is at most $\max(a_p,a_q)+b_j$, already allowed by the two endpoint states.
 
 In particular the minimum peak is preserved. Keep the internal moves changing the port signature and both sides of each such move intact. Only the representation of a single fixed scan is shortened: expansion restores its own intermediate subsets. The conclusion concerns existence of a shuffle; several full shuffles can compress to the same one.
+
+### Counting through four-port tables and planar quotients
+
+The shuffle discussion optimizes a *linear visit order*. Exact solution counting does not require that order. A common interval can instead be eliminated as a four-port table, which gives a bound in the maximum simple arity $p$ rather than the best frontier of a linear scan.
+
+**Proposition.** Suppose the multigraph on the $N$ columns formed by the selection cycle and numerical carry path is planar after identifying parallel copies for the planarity test; keep the two kinds of wires distinct for counting. Fix a seam of the selection traversal and construct the strong common-interval tree of the resulting permutation. Let $p$ be the maximum arity of a simple (nonmonotone) quotient node, or zero if none. The number of subsets reaching the specified target is computable with $O(N\,2^{O(\sqrt p)})$ arithmetic work after a polynomial structural preprocessing step (e.g. $O(N^4)$ by the interval construction above, plus separator construction). Table entries need $O(N)$ bits. No width-minimizing scan is needed.
+
+At a column use the indicator of $x+y+c_{\rm in}=b+2c_{\rm out}$, with end carries fixed to zero as usual. For an interval $I$ that is consecutive in both linear orders, define $F_I$ on the at most four crossing wires (two of each kind). A value counts all assignments to the internal wires satisfying the column equations, conditioned on the specified port values. In particular the closing selection edge contributes to the boundary of a proper interval containing only one end, or to an internal wire at their lowest common ancestor. It is never deleted. The root has no ports. A selection assignment determines the carries uniquely from the least significant column to the most significant, so the scalar at the root counts subsets, not projected tables with spurious multiplicity.
+
+For a node with $k$ children, contract the numerical path inside each child to a vertex, remove loops, and retain all wires between children with their identities. This is a planar multigraph minor of the induced graph on $I$, since each child is connected along its carry path. Fix the at most four inherited port bits. The tensor at a quotient vertex is its child's table with those inherited bits fixed where applicable; the degree counting incident wires and ports is at most four. The parent table entry is the sum over internal quotient wires of the product of child entries. Every internal wire is summed exactly at the node where its ends lie in different children. The parent-to-child identity therefore follows by conditioning and independent multiplication, irrespective of how a visit order could interleave the children.
+
+**Monotone quotients.** In child numerical order both quotient paths connect consecutive children, the selection path possibly in reverse. The root can also have the closing edge from last to first. A left-to-right contraction keeps at most two wires at the next child boundary, plus the closing edge when present; inherited ports have already been fixed. This costs $O(k)$ arithmetic operations per inherited port assignment, even when $k$ is large.
+
+**Simple quotients.** For a planar quotient with $k$ vertices use the [Lipton–Tarjan separator theorem](https://doi.org/10.1137/0136016) on its underlying simple graph; at most $c\sqrt{k}$ vertices form a separator whose removal leaves parts of size at most $2k/3$, with no edges between them. Enumerate the values of the still-unfixed wires incident to the separator (at most $4c\sqrt{k}$, including distinct parallel wires), evaluate separator factors, and recursively evaluate the two parts conditioned on their newly fixed boundary bits. Multiply the three factors and sum. There is no conditioning on unknown edges to earlier separators: those values are already fixed. On any root-to-leaf branch the exponents add at most $4c\sqrt{k}\sum_{j\ge0}(\sqrt{2/3})^j=O(\sqrt{k})$. The separator decomposition has $O(k)$ vertices in total and evaluating factors and combining products yields $O(k\,2^{O(\sqrt{k})})$ arithmetic work. Each quotient can use the same decomposition for all (at most sixteen) inherited port assignments. The bound does not accumulate exponentially across levels of the common-interval tree: the complete child table is computed once, not recursively recomputed for each parent assignment. Summing child arities over the tree gives $O(N)$. Partial counts are bounded by the number of assignments to $O(N)$ wires, giving the bit-size claim.
+
+**Finite check.** Independently compared the quotient sum to numerical subset enumeration on all 152 directed cycles modulo rotation on three through six labelled columns, for every $N$-bit target (8,560 comparisons). The checker finds small balanced separators by exhaustive vertex-subset search and keeps parallel wires distinct. It also recovers counts 2 for target 202 on $(0,3,1,2,4,6,7,5)$ and 4 for target 2113 on $(0,5,3,4,1,2,11,6,8,7,10,9)$. These checks concern the counting recurrence; the separator theorem, not exhaustive separator search, gives the asymptotic guarantee.
+
+This uses standard separator-based tensor contraction (compare [Markov–Shi](https://doi.org/10.1137/050644756) and [Note 07](07-run-trees.md)). The particular bound is obtained by spending separator work only on the simple quotients, not on all $N$ columns. When the root itself is simple, $p=N$ and this does not improve the generic planar square-root exponent. The argument does not apply to a nonplanar quotient by the same bound, assert an optimal exponent, or resolve the general counting problem.
+
+<details>
+<summary>Small exhaustive checker (JavaScript)</summary>
+
+```js
+console.log((() => {
+function calc(c,target){
+ const n=c.length, bit=(x,j)=>(x>>j)&1, e=c.map((u,j)=>[u,c[(j+1)%n]]).concat(Array.from({length:n-1},(_,i)=>[i,i+1]));
+ const inc=Array.from({length:n},(_,i)=>e.flatMap(([u,v],j)=>u===i||v===i?[j]:[]));
+ const pos=Array(n);c.forEach((v,i)=>pos[v]=i);
+ const ints=[];for(let a=0;a<n;a++)for(let b=a+1;b<=n;b++){let p=pos.slice(a,b);if(Math.max(...p)-Math.min(...p)===b-a-1)ints.push([a,b]);}
+ let overlap=([a,b],[u,v])=>a<v&&u<b&&!(a<=u&&v<=b)&&!(u<=a&&b<=v);
+ const strong=ints.filter(i=>!ints.some(j=>overlap(i,j)));
+ let data=strong.sort((i,j)=>(i[1]-i[0])-(j[1]-j[0])).map(([a,b])=>({a,b}));
+ const contain=(x,y)=>x.a<=y.a&&y.b<=x.b;
+ for(let j=0;j<data.length;j++){let I=data[j],{a,b}=I;
+  let inI=u=>a<=u&&u<b;
+  I.ports=e.flatMap(([u,v],i)=>inI(u)!==inI(v)?[i]:[]);
+  if(I.ports.length>4)throw Error('ports'); I.t=[];
+  let kds=data.slice(0,j).filter(J=>contain(I,J)).filter((J,_,a)=>!a.some(K=>K!==J&&contain(K,J)));
+  let edges=e.flatMap(([u,v],i)=>{if(!inI(u)||!inI(v))return [];let U=kds.findIndex(J=>J.a<=u&&u<J.b),V=kds.findIndex(J=>J.a<=v&&v<J.b);return U!==V?[[U,V,i]]:[];});
+  let x=Array(e.length);
+  const rec=vs=>{
+   if(vs.length===0)return 1;
+   if(vs.length===1){const J=kds[vs[0]];let z=0;J.ports.forEach((w,h)=>{if(x[w]===undefined)throw Error('edge not set'); z|=x[w]<<h;});return J.t[z];}
+   let chosen, comps;
+   for(let size=1;size<=vs.length&&!chosen;size++)for(let m=1;m<(1<<vs.length);m++){let S=vs.filter((_,k)=>bit(m,k));if(S.length!==size)continue;let rem=new Set(vs.filter(v=>!S.includes(v))),C=[];
+    while(rem.size){let y=rem.values().next().value, part=[y]; rem.delete(y); for(let v of part)for(let [u,w] of edges){let z=u===v?w:w===v?u:-1;if(rem.delete(z))part.push(z);}C.push(part);}
+    if(C.every(p=>3*p.length<=2*vs.length)){chosen=S;comps=C;break;}
+   }
+   const free=edges.filter(([u,v,h])=>x[h]===undefined&&vs.includes(u)&&vs.includes(v)&&(chosen.includes(u)||chosen.includes(v))).map(z=>z[2]);
+   let total=0;for(let m=0;m<(1<<free.length);m++){free.forEach((w,k)=>x[w]=bit(m,k));let product=1;for(let v of chosen)product*=rec([v]);for(let C of comps)product*=rec(C);total+=product;}
+   free.forEach(w=>x[w]=undefined);return total;
+  };
+  for(let m=0;m<(1<<I.ports.length);m++){
+   I.ports.forEach((w,k)=>x[w]=bit(m,k));
+   if(b-a===1){
+    const from=a===0?0:x[n+a-1],to=a===n-1?0:x[n+a];
+    let local=inc[a].filter(w=>w<n).reduce((s,w)=>s+x[w],0);
+    I.t[m]=+(from+local===bit(target,a)+2*to);
+   }else I.t[m]=rec(kds.map((_,k)=>k));
+   I.ports.forEach(w=>x[w]=undefined);
+  }
+ }
+ return data.at(-1).t[0];
+}
+function *perm(a){if(!a.length){yield [];return;}for(let i=0;i<a.length;i++)for(let t of perm(a.filter((_,j)=>i!==j)))yield [a[i],...t];}
+let cases=0,cycles=0;
+for(let n=3;n<=6;n++)for(let tail of perm(Array.from({length:n-1},(_,i)=>i+1))){
+ let c=[0,...tail],w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])),b=Array(1<<n).fill(0);
+ for(let m=0;m<(1<<n);m++){let s=w.reduce((x,k,i)=>x+((m>>i)&1)*k,0);if(s<b.length)b[s]++;}
+ for(let t=0;t<b.length;t++){let v=calc(c,t);if(v!==b[t])throw Error(JSON.stringify({c,t,v,expected:b[t]}));cases++;}
+ cycles++;
+}
+return {cases,cycles,target202:calc([0,3,1,2,4,6,7,5],202),target2113:calc([0,5,3,4,1,2,11,6,8,7,10,9],2113)};
+})());
+```
+
+</details>
