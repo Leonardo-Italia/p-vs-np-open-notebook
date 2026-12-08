@@ -1454,3 +1454,136 @@ b,c=passive_cycle(F)
 assert len(b)==307 and recognize_pinned(b,c)[0]==F and count_formula(F)==3
 print(seams,samples,len(small),len(b))
 ~~~
+
+
+## Overlapping windows certify forced wires without a compiler template
+
+A different simplification uses only the target bits and cycle, with no recognition of the source formula. For a length cap $L$, take every nonempty numerical interval of length at most $L$ whose vertices also form one path in the selection cycle (include the full cycle if within the cap). For a proper interval this can be tested by counting induced selection edges: it is a path exactly when the count is one less than the number of vertices. The tests take $O(NL)$ time by extending each left endpoint while tracking the two selection neighbours of each inserted vertex.
+
+**Window relation.** Store all locally legal assignments to incident selection and carry wires, including internal wires. For an interval of size $\ell$ there are at most $\ell+1$ incident selection wires. Enumerate these bits and the entering carry, fixing it to zero if at the low end. The column equations give each outgoing carry uniquely or reject and enforce zero at the high end. Thus there are at most $2^{\ell+2}$ rows and each takes $O(\ell)$ work to generate. The conjunction of all these relations is equivalent to the original column equations because it includes the singleton intervals. On each wire maintain a domain initially $\{0,1\}$; delete any value unsupported by some window containing that wire, given the current domains. Revisit affected windows to a fixed point. This is ordinary generalized arc consistency (see [Mackworth's foundational paper](https://www.cs.ubc.ca/~mack/Publications/b2hd-AI77.html)) on additional exact relations particular to this cycle model.
+
+Any full numerical solution survives every deletion: its restriction gives a support row. An empty relation therefore certifies zero solutions; surviving domains need not be globally realizable. For any forced wire, substitute its unique value into the **original** column equations, then count separately in each connected component of the graph of still-unfixed wires and multiply. This preserves the count, since the wire sets of the components are disjoint, and the carries are uniquely determined by the selection. Do not multiply overlapping window relations as if their assignments were independent. A direct queue implementation costs $O(NL^3 2^L)$ time: there are $O(NL)$ initial visits, each wire is in $O(L^2)$ windows, there are $O(N)$ successful bit deletions, and each visit scans $O(L2^L)$ entries. The fixed point is independent of queue order because every update is monotone and deletes only unsupported values.
+
+**Strict overlap example.** Use cycle $(0,1,3,2,4,5)$ and target 49. The non-singleton eligible intervals for $L=3$, written with inclusive endpoints, are $[0,1],[1,3],[2,3],[2,4],[4,5]$. Every pairwise disjoint choice of these intervals, even when supplemented by *all* singleton constraints and iterated to a fixed point, fails to refute. To check this it suffices to test the three maximal disjoint choices: $\{[0,1],[2,4]\}$, $\{[1,3],[4,5]\}$ and $\{[0,1],[2,3],[4,5]\}$. But taking just the overlapping pair $\{[2,4],[4,5]\}$ with the singleton constraints refutes. The displayed weights are $3,10,12,20,48,33$. Choosing 48 would leave 1 unattainable; choosing 33 but not 48 would leave 16 unattainable; choosing neither gives at most 45. Thus 49 indeed has no solution. Maximizing a one-shot disjoint packing cannot replace propagation through overlapping windows in general.
+
+**Checks.** In 8,560 exact integer-enumeration comparisons on three to six labelled columns, the length-three rule never lost a solution. Compared with singleton propagation it refuted 1,254 further instances and narrowed domains in 2,186 further non-refuted instances. For four overlapping-clause chains compiled by the seven-column pinned layout, no wire was fixed by singletons. Without being told where pins were, length-seven propagation fixed both carries of every pin and reduced the largest residual component as follows. These are size measurements, not inferred planarity or a bounded residual width.
+
+| Clauses | Columns | Pins, all certified | Fixed wires | Largest residual component |
+|---:|---:|---:|---:|---:|
+| 1 | 73 | 7 | 123 | 17 |
+| 2 | 99 | 9 | 163 | 26 |
+| 10 | 307 | 25 | 483 | 98 |
+| 30 | 827 | 65 | 1283 | 278 |
+
+<details>
+<summary>Executable JavaScript check</summary>
+
+~~~js
+function propagate(c,b,L,allow=()=>true){
+ const n=c.length,inc=Array.from({length:n},()=>[]),adj=Array.from({length:n},()=>[]);
+ for(let i=0;i<n;i++){let u=c[i],v=c[(i+1)%n];inc[u].push(i);inc[v].push(i);adj[u].push(v);adj[v].push(u);}
+ const R=[],by=Array.from({length:2*n-1},()=>[]),D=Array(2*n-1).fill(3);
+ for(let a=0;a<n;a++){
+  let edges=0;
+  for(let z=a;z<n&&z-a<L;z++){
+   edges+=adj[z].filter(u=>a<=u&&u<z).length;
+   if(edges!==z-a&&!(a===0&&z===n-1))continue;
+   if(z>a&&!allow(a,z))continue;
+   const S=[...new Set(inc.slice(a,z+1).flat())], W=S.concat(Array.from({length:Math.min(z,n-2)-Math.max(0,a-1)+1},(_,j)=>n+Math.max(0,a-1)+j)), rows=[];
+   const I=inc.slice(a,z+1).map(pair=>pair.map(w=>S.indexOf(w)));
+   for(let m=0;m<2**S.length;m++)for(let d=0;d<1+(a>0);d++){
+    const vals=S.map((_,j)=>(m>>j)&1);if(a>0)vals.push(d);
+    let r=d, ok=true;
+    for(let i=a;i<=z;i++){
+     let [x,y]=I[i-a],v=vals[x]+vals[y]+r-b[i];
+     if(v!==0&&v!==2||i===n-1&&v!==0){ok=false;break;}
+     r=v>>1;if(i<n-1)vals.push(r);
+    }
+    if(ok){if(vals.length!==W.length)throw Error("arity"); rows.push(vals);}
+   }
+   W.forEach(w=>by[w].push(R.length));R.push({a,z,W,rows});
+  }
+ }
+ const Q=R.map((_,i)=>i), queued=new Set(Q),trace=[];
+ for(let q=0;q<Q.length;q++){
+  const i=Q[q];queued.delete(i);const {a,z,W,rows}=R[i];
+  const support=Array(W.length).fill(0);let num=0;
+  for(const row of rows)if(row.every((x,j)=>D[W[j]]&(1<<x))){
+   num++;row.forEach((x,j)=>support[j]|=1<<x);
+  }
+  if(!num)return {D,R,fail:true,trace,at:[a,z]};
+  W.forEach((w,k)=>{if(D[w]!==support[k]){
+   D[w]=support[k];trace.push([w,D[w]===1?0:1,a,z]);
+   for(const j of by[w])if(!queued.has(j)){queued.add(j);Q.push(j);}
+  }});
+ }
+ return {D,R,fail:false,trace};
+}
+function *perm(a){if(!a.length){yield [];return;}for(let i=0;i<a.length;i++)for(let p of perm(a.filter((_,k)=>k!==i)))yield[a[i],...p];}
+const bits=(x,n)=>Array.from({length:n},(_,i)=>(x>>i)&1);
+
+function passive(F){
+ const O=new Map();F.forEach((f,j)=>f.forEach((x,k)=>{if(!O.has(x))O.set(x,[]);O.get(x).push([j,k]);}));
+ const b=[],pin=[],cert=[],g=[],a=[],ports=F.map(()=>[]);
+ function add(w){let i=b.length;b.push(...w);return w.map((_,j)=>i+j);}
+ function pinAt(d){const w=add(bits(d?44:83,7));pin.push(...[1,2,0,4,5,3,6].map(j=>w[j]));cert.push([w[0],w[0]+7,d]);}
+ for(let xs of O.values()){
+  let w=add(Array(xs.length+3).fill(0));
+  g.push([w[1],w[0],w.at(-1)]);xs.forEach(([j,k],i)=>ports[j][k]=w[i+2]);
+  pinAt(1);a.push(...add([1]));pinAt(0);
+ }
+ a.push(...add(Array(F.length).fill(0)));pinAt(0);
+ const c=[], S=g.concat(ports),fill=add(Array(2*S.length).fill(1));
+ S.forEach(([x,y,z],i)=>{let [u,v]=fill.slice(2*i,2*i+2);c.push(...(i<g.length?[a[i],x,y,u,z,v]:[a[i],x,u,y,v,z]));});
+ return {b,c:c.concat(pin),cert};
+}
+function comp(c,D){
+ let n=c.length,inc=Array.from({length:n},()=>[]);for(let i=0;i<n;i++)if(D[i]===3){let u=c[i],v=c[(i+1)%n];inc[u].push(v);inc[v].push(u);}
+ for(let i=0;i<n-1;i++)if(D[n+i]===3){inc[i].push(i+1);inc[i+1].push(i);}
+ const gone=new Set();let sizes=[];
+ for(let i=0;i<n;i++)if(!gone.has(i)){let q=[i];gone.add(i);for(let u of q)for(let v of inc[u])if(!gone.has(v)){gone.add(v);q.push(v);}sizes.push(q.length);}
+ return [sizes.length,Math.max(...sizes)];
+}
+
+function* pack(a,i=0,end=-1,p=[]){
+ if(i===a.length){yield p; return;}
+ yield* pack(a,i+1,end,p);
+ if(a[i].a>end)yield* pack(a,i+1,a[i].z,p.concat(a[i]));
+}
+{
+ const c=[0,1,3,2,4,5],b=bits(49,6),g=propagate(c,b,3);
+ if(!g.fail)throw Error("overlap separation");
+ const w=g.R.filter(x=>x.z>x.a);
+ for(const f of pack(w))if(propagate(c,b,3,(a,z)=>f.some(x=>x.a===a&&x.z===z)).fail)
+  throw Error("disjoint window refuted");
+ if(!propagate(c,b,3,(a,z)=>a===2&&z===4||a===4&&z===5).fail)
+  throw Error("overlapping pair did not refute");
+}
+let cases=0,plus=0,refute=0;
+for(let n=3;n<=6;n++)for(const p of perm(Array.from({length:n-1},(_,i)=>i+1))){
+ const c=[0,...p],N=1<<n,w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])),s=Array.from({length:N},()=>[]);
+ for(let m=0;m<N;m++){let t=w.reduce((j,v,i)=>j+v*((m>>i)&1),0);if(t<N)s[t].push(m);}
+ for(let t=0;t<N;t++){
+  let b=bits(t,n),p1=propagate(c,b,1),p3=propagate(c,b,3); cases++;
+  if(p3.fail&&s[t].length)throw Error("unsound rejection");
+  if(!p3.fail)for(let m of s[t]){
+   let val=bits(m,n),a=Array(n).fill(0),d=0;
+   c.forEach((u,i)=>{a[u]+=val[i];a[c[(i+1)%n]]+=val[i];});
+   for(let i=0;i<n-1;i++){d=(a[i]+d-b[i])>>1;val.push(d);}
+   if(val.some((v,i)=>!(p3.D[i]&(1<<v))))throw Error("unsound pruning");
+  }
+  if(!p1.fail&&p3.fail)refute++;
+  if(!p1.fail&&!p3.fail&&p3.D.some((x,i)=>x!==p1.D[i]))plus++;
+ }
+}
+if([cases,plus,refute].join()!=="8560,2186,1254")throw Error("unexpected data");
+for(const [h,N,pins,fixed,k] of [[1,73,7,123,17],[2,99,9,163,26],[10,307,25,483,98],[30,827,65,1283,278]]){
+ const {b,c,cert}=passive(Array.from({length:h},(_,i)=>[i,i+1,i+2]));
+ const one=propagate(c,b,1),seven=propagate(c,b,7);
+ if(c.length!==N||one.fail||seven.fail||one.D.some(x=>x!==3)||cert.length!==pins||
+  !cert.every(([a,z,d])=>seven.D[N+a-1]===(1<<d)&&seven.D[N+z-1]===(1<<d))||
+  seven.D.filter(x=>x!==3).length!==fixed||comp(c,seven.D)[1]!==k)throw Error("compiler replay");
+}
+~~~
+
+</details>
