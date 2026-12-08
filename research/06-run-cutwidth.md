@@ -1199,3 +1199,121 @@ for(let g=1;g<=2;g++){
 }
 if(localChecks!==132) throw Error("incomplete test");
 ~~~
+
+
+## Nonplanar simple quotients in the compiled cycles
+
+The local-planarity guarantee is not automatic on the current reductions. The following finite checks use the released compiler implementations, not hand-picked cycle orders: the [alternating path-forest compiler](../verify.py) in its displayed component order, and the [pinned passive layout](../passive_cycle.py) in its default guard order. The selected formulas range from one clause (all three equality patterns represented) to an overlapping ten-clause chain.
+
+**Certificate.** At a simple quotient, keep exactly the carry path, the selection path, and the closing selection edge at the root if it crosses children. Look for three carry edges whose endpoints alternate along a segment of the selection path. To certify nonplanarity of a *proper* quotient as well, require an actual path in the quotient joining the extreme endpoints without touching the interior of that segment. The two paths give a simple cycle, and the three chords connect opposite vertices among its six marked vertices. Suppressing other vertices on the cycle exhibits a subdivision of $K_{3,3}$. Absence of such a certificate does not imply planarity; in particular a crossing triangle drawn relative to an open order, without the closing path, is not a certificate.
+
+| Input clauses | Path-forest width and certified arity at seam before column zero | Pinned passive width | Passive seams with a certificate | Range of largest certified arity |
+|---|---:|---:|---:|---:|
+| $(0,0,0)$ | 118; 29 | 33 | 30/33 | 13–18 |
+| $(0,1,1)$ | 138; 35 | 53 | 53/53 | 20–25 |
+| $(0,1,2)$ | 158; 41 | 73 | 73/73 | 27–32 |
+| $(0,1,2),(0,1,3)$ | 288; 73 | 99 | 99/99 | 40–45 |
+| $(0,1,2),(1,3,4)$ | 308; 79 | 119 | 119/119 | 47–52 |
+| $(i,i+1,i+2)$ for $0\le i<10$ | 1328; 329 | 307 | 307/307 | 144–149 |
+
+In the path-forest column only the reference seam was inspected; in the passive column all rotations were inspected without changing guard order. On the ten-clause passive example every seam leaves a nonplanar simple quotient of arity at least 144. The result rules out applying the preceding all-planar quotient theorem directly to these concrete layouts; it neither proves asymptotic growth of this measure nor rules out small vertex deletion sets or a different compiler layout.
+
+<details>
+<summary>Reproduce from the repository root with Python</summary>
+
+~~~python
+from collections import Counter
+from mixed_scan import _simple_nodes
+from passive_cycle import passive_cycle
+from verify import core, alternating_cycle, assert_cycle
+
+def order_of(e,n):
+    adj=[[] for _ in range(n)]
+    for a,b in e: adj[a].append(b); adj[b].append(a)
+    c=[0]
+    while len(c)<n:
+        p=c[-2] if len(c)>1 else None
+        c.append(next(v for v in adj[c[-1]] if v!=p))
+    assert len(set(c))==n and c[0] in adj[c[-1]]
+    return c
+
+
+def quotients(c):
+    p={v:i for i,v in enumerate(c)}
+    n=len(c)
+    for (a,b), parts in _simple_nodes(c).items():
+        k=len(parts)
+        o=sorted(range(k),key=lambda j:min(p[v] for v in range(*parts[j])))
+        G=set(zip(range(k-1),range(1,k)))|set(zip(o,o[1:]))
+        if (a,b)==(0,n):
+            G.add((o[0],o[-1]))
+        yield o,G
+
+def witness(o,G):
+  adj={i:[] for i in o}
+  for a,b in G: adj[a].append(b);adj[b].append(a)
+  p={v:i for i,v in enumerate(o)}
+  pairs=[tuple(sorted((p[v],p[v+1]))) for v in range(len(o)-1)]
+  def cross(a,b):
+    x,y=a; u,v=b
+    return x<u<y<v or u<x<v<y
+  from collections import deque
+  for i in range(len(pairs)):
+    for j in range(i):
+      if not cross(pairs[i],pairs[j]): continue
+      for z in range(j):
+        if not (cross(pairs[i],pairs[z]) and cross(pairs[j],pairs[z])):continue
+        lo=min(pairs[i][0],pairs[j][0],pairs[z][0])
+        hi=max(pairs[i][1],pairs[j][1],pairs[z][1])
+        q=deque([o[lo]]); prev={o[lo]:None}
+        while q and o[hi] not in prev:
+          u=q.popleft()
+          for v in adj[u]:
+            if lo<p[v]<hi or v in prev:continue
+            prev[v]=u;q.append(v)
+        if o[hi] in prev:
+          v=o[hi]; path=[]
+          while v is not None:
+            path.append(v);v=prev[v]
+          return (z,j,i),o[lo:hi+1],list(reversed(path))
+def verify_cert(o,G,cert):
+  keys,S,Q=cert
+  assert S[0]==Q[0] and S[-1]==Q[-1] and len(S)==len(set(S)) and len(Q)==len(set(Q))
+  assert len(set(S)&set(Q))==2
+  ex={frozenset(e) for e in G}
+  assert all(frozenset(e) in ex for seq in (S,Q) for e in zip(seq,seq[1:]))
+  t={v:i for i,v in enumerate(S)}
+  chords=sorted(tuple(sorted((t[j],t[j+1]))) for j in keys)
+  assert all(frozenset((j,j+1)) in ex for j in keys)
+  assert chords[0][0]<chords[1][0]<chords[2][0]<chords[0][1]<chords[1][1]<chords[2][1]
+
+formulas=[
+    [(0,0,0)],[(0,1,1)],[(0,1,2)],[(0,1,2),(0,1,3)],
+    [(0,1,2),(1,3,4)],[(i,i+1,i+2) for i in range(10)]
+]
+for mode in ("forest","passive"):
+    for F in formulas:
+        if mode=="forest":
+            b,e=alternating_cycle(*core(F))
+            c=order_of(e,len(b))
+        else:
+            b,c=passive_cycle(F)
+            e=list(zip(c,c[1:]+c[:1]))
+        if mode=="forest":
+            assert_cycle(b,e)
+        assert sorted(c)==list(range(len(b)))
+        n=len(c)
+        certified=[]
+        for seam in range(n if mode=="passive" else 1):
+            sizes=[]
+            for o,G in quotients(c[seam:]+c[:seam]):
+                cert=witness(o,G)
+                if cert:
+                    verify_cert(o,G,cert)
+                    sizes.append(len(o))
+            if sizes:
+                certified.append(max(sizes))
+        print(mode,len(F),n,len(certified),min(certified),max(certified))
+~~~
+
+</details>
