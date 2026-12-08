@@ -3,8 +3,8 @@
 from collections import defaultdict
 
 
-def passive_cycle(clauses):
-    """Return (target bits low first, cyclic column order) for positive triples."""
+def passive_cycle(clauses, *, guard_order=None):
+    """Return bits and cycle; guard_order permutes whole guard segments by variable name."""
     clauses = list(clauses)
     if not clauses or any(len(row) != 3 for row in clauses):
         raise ValueError("a nonempty sequence of triples is required")
@@ -38,12 +38,18 @@ def passive_cycle(clauses):
     segments = guards + [tuple(ports[j, k] for k in range(3))
                          for j in range(len(clauses))]
     fillers = iter(columns([1] * (2 * len(segments))))
-    order = []
+    blocks = []
     for j, (anchor, (a, b, c)) in enumerate(zip(anchors, segments)):
         u, v = next(fillers), next(fillers)
-        order.extend((anchor, a, b, u, c, v) if j < len(guards)
+        blocks.append((anchor, a, b, u, c, v) if j < len(guards)
                      else (anchor, a, u, b, v, c))
-    return bits, order + pins
+    if guard_order is not None:
+        guard_order = list(guard_order)
+        if len(guard_order) != len(guards) or set(guard_order) != set(occurrences):
+            raise ValueError("guard_order must list each occurring variable once")
+        by_name = dict(zip(occurrences, blocks))
+        blocks = [by_name[name] for name in guard_order] + blocks[len(guards):]
+    return bits, [v for block in blocks for v in block] + pins
 
 
 def conflict_quotient(order, gadget):

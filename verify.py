@@ -1,6 +1,6 @@
 """Exact finite checks for the research notebook. Run with Python 3.10+."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import combinations, combinations_with_replacement, permutations, product
 from random import Random
 
@@ -843,7 +843,59 @@ def check_passive_layout():
             assert count_subsets(weights(edges), target(bits)) == count_formula(clauses)
 
 
+def check_guard_orders():
+    def consistent(equations):
+        neighbors = defaultdict(list)
+        for a, b, rhs in equations:
+            neighbors[a].append((b, rhs))
+            neighbors[b].append((a, rhs))
+        colors = {}
+        for root in neighbors:
+            if root in colors:
+                continue
+            colors[root] = 0
+            pending = [root]
+            while pending:
+                a = pending.pop()
+                for b, rhs in neighbors[a]:
+                    value = colors[a] ^ rhs
+                    if b in colors:
+                        if colors[b] != value:
+                            return False
+                    else:
+                        colors[b] = value
+                        pending.append(b)
+        return True
+
+    checked = 0
+    for h in (1, 2, 3):
+        clauses = [(2*i, 2*i+1, 2*i+2) for i in range(h)]
+        m = 2*h + 1
+        reverse = tuple(reversed(range(m)))
+        bits, original = passive_cycle(clauses)
+        end = 6*(m+h)
+        owners = {v: i//6 if i < end else m+h+(i-end)//7
+                  for i, v in enumerate(original)}
+        orders = permutations(range(m)) if h <= 2 else [reverse]
+        for names in orders:
+            target_bits, cycle = passive_cycle(clauses, guard_order=names)
+            assert target_bits == bits and cycle[6*m:] == original[6*m:]
+            labels, equations = conflict_quotient(cycle, owners)
+            assert not consistent(equations)
+            for j in range(1, m):
+                _, private, first, _, last, _ = original[6*j:6*j+6]
+                wires = sorted((private, first-1, last))
+                assert all(labels[v] == (v, 0) for v in wires)
+                assert all((a, b, 1) in equations for a, b in combinations(wires, 2))
+            if names == reverse and h <= 2:
+                edges = list(zip(cycle, cycle[1:]+cycle[:1]))
+                assert count_subsets(weights(edges), target(bits)) == count_formula(clauses)
+            checked += 1
+    return checked
+
+
 def main():
+    print(f"Whole-guard permutations: {check_guard_orders()} signed quotients checked")
     check_passive_layout()
     print("Seven-column passive compiler: numerical counts and signed conflict certificates checked")
     formula_count, positive, largest = check_alternating_reduction()
