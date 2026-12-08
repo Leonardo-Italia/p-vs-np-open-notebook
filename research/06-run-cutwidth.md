@@ -1317,3 +1317,140 @@ for mode in ("forest","passive"):
 ~~~
 
 </details>
+
+
+## Recovering the clause graph from a pinned numerical instance
+
+The certified nonplanarity of a physical quotient need not reflect the complexity of the dependencies that remain after forced carries and auxiliary choices are removed. For the seven-column pinned compiler in [passive_cycle.py](../passive_cycle.py), one can recognize its image and recover the exact source clauses from the numerical instance itself, **without** being given the formula, a gadget colouring, a selection seam, or the guard order. The claim covers the implemented layouts, including permutation of whole guards through the supplied option, not arbitrary redesigns of the pin routing or guard interiors.
+
+Decode each two-bit weight into its two column labels and verify that the weights are the distinct edges of one simple cycle on the occupied columns, numbered consecutively from zero. Read the target bits in numerical order, including all columns. Recovering a cycle order then needs only adjacency lists, and may give either orientation. The recognition step below takes linear time in the column representation (for the explicit list of binary integers also charge the cost of reading it).
+
+**Find the numerical blocks.** The carry-one pin has little-endian word $(0,0,1,1,0,1,0)$ and the carry-zero pin has $(1,1,0,0,1,0,1)$. At the start of a variable block, its $k+3$ zero bits followed by the first two bits of the carry-one pin give exactly $k+5$ consecutive zeros. From the first one, the four-bit prefix is $(1,1,0,1)$. At the start of the final flat-zero run, the first one instead belongs to the carry-zero pin, and its prefix is $(1,1,0,0)$. Thus the first one determines which case applies. Check both pin words and the singleton one for each variable, label the $k$ ports after its first two zero columns, and advance to the next block. In the last case the zero run length gives the clause count $h$, followed by the last zero pin and exactly $2(m+h)$ filler ones.
+
+**Recover the graph.** The numerical labels of the pins give the exact traversal order of the contiguous pin chain. Its first two vertices locate and orient the cycle; check the rest of the chain explicitly before cutting it away. The non-pin arc consists of six-column blocks: the $m$ guards, whose anchor labels recover their permutation, and the $h$ clauses, whose three port labels appear in slots 1, 3 and 5 (zero-based). Reading the variable label of each such port recovers each occurrence, including repetitions. This makes a *candidate* formula. Recompile it, with the recovered guard order, and require equality of the entire target and normalized cycle. This exact replay proves soundness even on near-miss inputs. For completeness every compiler output has the checked prefixes and pin arc; variable numbering by first occurrence and the default order of clause segments ensure exact replay. The scans and replay use linear work with direct indexing given dense labels; the Python code uses integer dictionaries for the compiler's ordinary indexing.
+
+**Use after recognition.** The earlier carry-pin and guard argument already gives a bijection: each accepted physical solution projects to exactly one satisfying source assignment, and each satisfying assignment has exactly one physical extension. Therefore the recognized instance can be counted on the reduced dependencies of its recovered clauses. For example, take any clause order having at most $w$ variables occurring on both sides of any cut. Maintain counts by the values of those live variables, choose values for any variables first used by the next clause (at most three), reject rows not satisfying it, then drop variables with no further occurrences and sum identical states. This takes $O(N\,2^{w+3})$ arithmetic operations, with bits for exact counts charged separately. This does not claim that a low-width order exists for all compiled inputs or that the compiler can be inverted on arbitrary single-cycle instances.
+
+The ten-clause example above makes the distinction explicit. Its 307 physical columns have a certified nonplanar simple quotient of arity at least 144 at **every** seam, yet the recovered clauses are $(x_i,x_{i+1},x_{i+2})$ for $0\le i<10$. Consecutive clauses imply $x_{i+3}=x_i$ by subtraction, and any one-hot initial triple extends uniquely. The numerical instance therefore has exactly three solutions. For a chain of any length the live width in that clause order is at most two, and the recognized count is linear in the column representation. No assumption about asymptotic growth of the *physical* quotient is needed for the contrast.
+
+The following reference and check can be pasted together into a script at the repository root. Tests cover 6,330 seam/orientation/guard combinations of six formula cases, compare six physical subset counts with formula enumeration, and validate 250 seeded layouts and three rejected corruptions per layout.
+
+~~~python
+from passive_cycle import passive_cycle
+
+def recognize_pinned(bits, cycle):
+    """Return canonical clauses and guard order, or None, from columns alone."""
+    bits, cycle = list(bits), list(cycle)
+    n = len(bits)
+    if len(cycle) != n or not n or any(v not in (0, 1) for v in bits):
+        return None
+    pos = [-1] * n
+    for i, v in enumerate(cycle):
+        if not isinstance(v, int) or not 0 <= v < n or pos[v] >= 0:
+            return None
+        pos[v] = i
+    p0 = [1, 1, 0, 0, 1, 0, 1]
+    p1 = [0, 0, 1, 1, 0, 1, 0]
+    visit = (1, 2, 0, 4, 5, 3, 6)
+    pin_order, anchor_to_guard = [], {}
+    owner = [-1] * n
+    i = 0
+    while i < n:
+        q = i
+        while q < n and bits[q] == 0:
+            q += 1
+        if bits[q:q+7] == p0:
+            h = q - i
+            pin_order.extend(q + d for d in visit)
+            first_filler = q + 7
+            break
+        k = q - i - 5
+        a = q - 2
+        if (k < 1 or bits[a:a+7] != p1 or
+                bits[a+7:a+15] != [1] + p0):
+            return None
+        m = len(anchor_to_guard)
+        anchor_to_guard[a+7] = m
+        owner[i+2:i+2+k] = [m] * k
+        pin_order.extend(a + d for d in visit)
+        pin_order.extend(a + 8 + d for d in visit)
+        i = a + 15
+    else:
+        return None
+    m = len(anchor_to_guard)
+    if not m or h < 1 or n-first_filler != 2*(m+h) or not all(bits[first_filler:]):
+        return None
+
+    # The contiguous pin chain identifies the traversal seam and orientation.
+    s = pos[pin_order[0]]
+    start = pos[pin_order[1]]
+    step = 1 if start == (s+1) % n else -1
+    norm = [cycle[(s+step*j) % n] for j in range(n)]
+    if norm[:len(pin_order)] != pin_order:
+        return None
+    low = norm[len(pin_order):]
+    if len(low) != 6*(m+h):
+        return None
+    order, clauses = [], []
+    for j in range(m+h):
+        B = low[6*j:6*j+6]
+        if j < m:
+            if B[0] not in anchor_to_guard:
+                return None
+            order.append(anchor_to_guard[B[0]])
+        else:
+            row = tuple(owner[B[t]] for t in (1, 3, 5))
+            if min(row) < 0:
+                return None
+            clauses.append(row)
+    if set(order) != set(range(m)) or set(v for row in clauses for v in row) != set(range(m)):
+        return None
+
+    # Candidate labels are not a certificate until the actual compiler is replayed.
+    expected_bits, expected_cycle = passive_cycle(clauses, guard_order=order)
+    return (clauses, order) if expected_bits == bits and expected_cycle == low+pin_order else None
+
+from itertools import permutations
+from random import Random
+from passive_cycle import passive_cycle
+from verify import count_subsets, count_formula, weights, target
+
+def canon(F):
+    labels={}
+    return [tuple(labels.setdefault(v,len(labels)) for v in row) for row in F]
+seams=0
+rng=Random(62073)
+small=[[(0,0,0)],[(0,1,1)],[(0,0,1)],[(0,1,0)],[(0,1,2)],[(0,1,2),(0,1,3)]]
+for F in small:
+    F=canon(F)
+    names=list(dict.fromkeys(v for row in F for v in row))
+    for order in permutations(names):
+        b,c=passive_cycle(F,guard_order=order)
+        for k in range(len(c)):
+            d=c[k:]+c[:k]
+            assert recognize_pinned(b,d)==(F,list(order))
+            assert recognize_pinned(b,d[::-1])==(F,list(order))
+            seams+=2
+    assert count_subsets(weights(zip(c,c[1:]+c[:1])),target(b))==count_formula(F)
+samples=0
+for _ in range(250):
+    F=canon([tuple(rng.randrange(16) for _ in range(3)) for _ in range(rng.randint(1,30))])
+    order=list(dict.fromkeys(v for row in F for v in row))
+    rng.shuffle(order)
+    b,c=passive_cycle(F,guard_order=order)
+    s=rng.randrange(len(c)); d=c[s:]+c[:s]
+    if rng.randrange(2): d.reverse()
+    assert recognize_pinned(b,d)==(F,order)
+    damaged=b.copy(); damaged[-1]=0
+    assert recognize_pinned(damaged,d) is None
+    d[0]=d[1]
+    assert recognize_pinned(b,d) is None
+    d=c.copy()
+    d[-1],d[-2]=d[-2],d[-1]
+    assert recognize_pinned(b,d) is None
+    samples+=1
+F=[(i,i+1,i+2) for i in range(10)]
+b,c=passive_cycle(F)
+assert len(b)==307 and recognize_pinned(b,c)[0]==F and count_formula(F)==3
+print(seams,samples,len(small),len(b))
+~~~
