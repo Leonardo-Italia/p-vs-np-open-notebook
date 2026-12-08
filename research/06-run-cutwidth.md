@@ -1144,3 +1144,58 @@ return {cases,cycles,target202:calc([0,3,1,2,4,6,7,5],202),target2113:calc([0,5,
 ```
 
 </details>
+
+
+## Local planarity suffices
+
+The preceding bound $O(N\,2^{O(\sqrt p)})$ in arithmetic operations after structural preprocessing holds if **each simple quotient** is planar, even when the full column graph is not. The four-port table identity does not use a planar embedding. The embedding is needed only for separators of simple quotients, while monotone quotients already have the rolling contraction. No artificial closing edge is added to a proper quotient. More generally, if a set of at most $s$ vertices per simple quotient is supplied whose deletion makes it planar, enumerate the still-unfixed wires incident to that set first, at most $4s$, and apply the planar recursion on the remainder with these bits fixed. This gives $O(N\,2^{4s+O(\sqrt p)})$ arithmetic operations, without counting the cost of finding the deletion sets.
+
+**Strict inclusion.** For any $g\ge1$, concatenate $g$ shifted copies of $(0,2,4,1,3,5)$ as the selection order on $N=6g$ columns, closing the selection cycle only at the end. In each block the four inner columns are a common interval, with relative selection order $(1,3,0,2)$. It is strong. Indeed a partially overlapping common interval would have to contain a proper numerical prefix or suffix of the inner interval and extend outside the block interior on that side. The outside columns are on the same side of the interior in both orders, so this proper prefix or suffix would also have to be a selection prefix or suffix on that side. No such prefix or suffix exists in $(1,3,0,2)$. The four-term permutation is simple: none of the adjacent pairs or numerical triples is a proper common interval of size at least two. Contracting each inner interval to a single child leaves an increasing order. In that order every proper union of two or more consecutive children overlaps another common interval of children, so the root is monotone and the only simple quotients are these inner nodes.
+
+Each inner quotient is $K_4$: the carry path $(0,1,2,3)$ and selection path $(1,3,0,2)$ supply all six distinct edges. Thus $p=4$, and counting uses $O(N)$ arithmetic operations. For this specified family one can read the decomposition directly from the block pattern. But the full graph is nonplanar. For each block, its three carry edges with relative endpoints $(0,1),(2,3),(4,5)$ have pairwise alternating endpoints around the selection cycle: their pairs of relative cycle positions are $(0,3),(1,4),(2,5)$. In any plane embedding the actual simple Hamiltonian cycle is a Jordan curve. The interior of each chord lies on one side, and two chords with alternating endpoints cannot both lie on the same side. Two sides cannot accommodate three mutually alternating chords. This relies on the given order being an actual spanning cycle, not an arbitrary ordering of labels; compare [Bernhart and Kainen](https://doi.org/10.1016/0095-8956(79)90021-2). The family shows a strict extension beyond global planarity, not a result about outputs of the Exact-One compiler or unrestricted P versus NP.
+
+**Finite check.** Paste the following immediately before the final return of the preceding checker, where it shares the function calc. It checks up to ten blocks structurally and compares the six- and twelve-column counts to integer subset enumeration on 132 targets.
+
+~~~js
+const localFamily=g=>Array.from({length:g},(_,j)=>
+  [0,2,4,1,3,5].map(x=>x+6*j)).flat();
+const localAlt=([a,b],[x,y])=>a<x&&x<b&&b<y || x<a&&a<y&&y<b;
+for(let g=1;g<=10;g++){
+  const c=localFamily(g), n=c.length, pos=[];
+  c.forEach((v,i)=>pos[v]=i);
+  const I=[];
+  for(let a=0;a<n;a++) for(let b=a+1;b<=n;b++){
+    const f=pos.slice(a,b);
+    if(Math.max(...f)-Math.min(...f)===b-a-1) I.push([a,b]);
+  }
+  const internal=I.filter(([a,b])=>1<b-a && b-a<n &&
+    !I.some(uv=>localAlt([a,b],uv)));
+  if(internal.length!==g) throw Error("strong intervals");
+  for(let j=0;j<g;j++){
+    const a=6*j;
+    if(!internal.some(([x,y])=>x===a+1&&y===a+5) ||
+       c.slice(a+1,a+5).map(x=>x-a-1).join()!=="1,3,0,2")
+      throw Error("unexpected block quotient");
+    const chords=[0,2,4].map(x=>[pos[a+x],pos[a+x+1]].sort((u,v)=>u-v));
+    if(!chords.every((e,k)=>chords.slice(k+1).every(f=>localAlt(e,f))))
+      throw Error("missing obstruction");
+  }
+}
+let localChecks=0;
+for(let g=1;g<=2;g++){
+  const c=localFamily(g), n=c.length, K=1<<n;
+  const w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])), brute=new Int32Array(K);
+  for(let m=0;m<K;m++){
+    const s=w.reduce((acc,x,i)=>acc+((m>>i)&1)*x,0);
+    if(s<K) brute[s]++;
+  }
+  const targets=g===1 ? Array.from(brute.keys()) : Array.from(new Set([
+    0,K-1,1365,2730,...Array.from({length:64},(_,i)=>(i*139+27)%K)
+  ]));
+  for(const t of targets){
+    if(calc(c,t)!==brute[t]) throw Error("count mismatch "+[g,t]);
+    localChecks++;
+  }
+}
+if(localChecks!==132) throw Error("incomplete test");
+~~~
