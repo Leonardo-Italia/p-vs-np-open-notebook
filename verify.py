@@ -945,6 +945,39 @@ def check_traversal_fillers():
         assert count_subsets(weights(edges), target(bits)) == 3
 
 
+def check_monotone_normalization():
+    # A proper node with four children, including a simple middle child.
+    parts = ((0,), (1, 2, 3, 4), (5,), (6,))
+    def groupable(word):
+        if len(word) == 1:
+            return True
+        for i in range(1, len(word)):
+            a, b = word[:i], word[i:]
+            if (max(a) < min(b) or max(b) < min(a)) and groupable(a) and groupable(b):
+                return True
+        return False
+
+    words = list(permutations(range(4)))
+    binary = [word for word in words if groupable(word)]
+    assert len(binary) == 22
+    for path in ((0, 2, 4, 1, 3, 5, 6), (6, 5, 2, 4, 1, 3, 0)):
+        edges = list(zip(path, path[1:])) + [(i, i+1) for i in range(6)]
+        for context in product(range(2), repeat=4):
+            terminals = tuple(zip((0, 6, path[0], path[-1]), context))
+            cut = [sum(((m >> u) ^ (m >> v)) & 1 for u, v in edges)
+                   + sum(((m >> u) & 1) != x for u, x in terminals) for m in range(128)]
+            for middle in permutations(parts[1]):
+                scans = (parts[0], middle, parts[2], parts[3])
+                def peak(word):
+                    m, cost = 0, cut[0]
+                    for child in word:
+                        for v in scans[child]:
+                            m |= 1 << v
+                            cost = max(cost, cut[m])
+                    return cost
+                assert min(map(peak, words)) == min(map(peak, binary))
+
+
 def check_nested_scans():
     prime = (1, 3, 0, 5, 2, 6, 4)
     wires = list(zip(prime, prime[1:] + prime[:1])) + [(i, i+1) for i in range(6)]
@@ -976,6 +1009,7 @@ def check_nested_scans():
 
 
 def main():
+    check_monotone_normalization()
     check_nested_scans()
     check_traversal_fillers()
     check_reordered_closing_pins()
