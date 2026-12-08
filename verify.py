@@ -919,7 +919,33 @@ def check_reordered_closing_pins():
         assert count_subsets(weights(edges), target(bits)) == 3
 
 
+def check_traversal_fillers():
+    bits, original = passive_cycle([(0, 1, 2)], guard_order=(2, 1, 0))
+    core = original[:24]
+    pins = [original[i:i+7] for i in range(24, len(original), 7)]
+    fillers = iter(range(65, 73))
+    core = [next(fillers) if v >= 65 else v for v in core]
+    positions = {v: i for i, v in enumerate(core)}
+    core_wires = [v for v in core if v+1 in positions]
+    for a, b in combinations(core_wires, 2):
+        if (a >= 65) == (b >= 65):
+            x, y = sorted((positions[a], positions[a+1]))
+            u, v = sorted((positions[b], positions[b+1]))
+            assert not (x < u < y < v or u < x < v < y)
+    tail = [v for pin in reversed(pins) for v in pin]
+    owners = {v: i//6 for i, v in enumerate(core)}
+    owners.update({v: 4+i for i, pin in enumerate(pins) for v in pin})
+    for cycle in (core + tail, core[:12] + pins[6] + core[12:] + tail[7:]):
+        labels, equations = conflict_quotient(cycle, owners)
+        triangle = (11, 20, 22)
+        assert all(labels[v] == (v, 0) for v in triangle)
+        assert all((a, b, 1) in equations for a, b in combinations(triangle, 2))
+        edges = list(zip(cycle, cycle[1:]+cycle[:1]))
+        assert count_subsets(weights(edges), target(bits)) == 3
+
+
 def main():
+    check_traversal_fillers()
     check_reordered_closing_pins()
     print(f"Whole-guard permutations: {check_guard_orders()} signed quotients checked")
     check_passive_layout()
