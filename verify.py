@@ -946,6 +946,18 @@ def check_traversal_fillers():
 
 
 def check_nested_scans():
+    prime = (1, 3, 0, 5, 2, 6, 4)
+    wires = list(zip(prime, prime[1:] + prime[:1])) + [(i, i+1) for i in range(6)]
+    def peak(order):
+        prefix = set()
+        width = 0
+        for v in order:
+            prefix.add(v)
+            width = max(width, sum((a in prefix) != (b in prefix) for a, b in wires))
+        return width
+    assert mixed_scan(prime)[0] == 6
+    width, order = mixed_scan(prime, simple_nodes=True)
+    assert peak(order) == width == min(map(peak, permutations(prime))) == 5
     cycle = (7, 6, 2, 4, 3, 1, 5, 0, 8)
     edges = list(zip(cycle, cycle[1:] + cycle[:1]))
     assert count_subsets(weights(edges), 493) == 2
