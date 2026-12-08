@@ -5,6 +5,7 @@ from itertools import combinations, combinations_with_replacement, permutations,
 from random import Random
 
 from passive_cycle import passive_cycle, conflict_quotient
+from mixed_scan import mixed_scan
 from run_counting import count_by_runs
 
 
@@ -944,7 +945,26 @@ def check_traversal_fillers():
         assert count_subsets(weights(edges), target(bits)) == 3
 
 
+def check_nested_scans():
+    cycle = (7, 6, 2, 4, 3, 1, 5, 0, 8)
+    edges = list(zip(cycle, cycle[1:] + cycle[:1]))
+    assert count_subsets(weights(edges), 493) == 2
+    assert mixed_scan(cycle, one_split=True)[0] == 6
+    width, order = mixed_scan(cycle)
+    assert sorted(order) == list(range(9))
+    wires = edges + [(i, i+1) for i in range(8)]
+    cuts = [set(order[:i]) for i in range(10)]
+    assert width == max(sum((u in cut) != (v in cut) for u, v in wires)
+                        for cut in cuts) == 4
+    for m in (2, 3):
+        length = 2*m
+        a = [v for i in range(m) for v in (i, length-1-i)]
+        b = list(range(0, length, 2)) + list(range(length-1, 0, -2))
+        assert mixed_scan(a + [length+v for v in b])[0] == 4
+
+
 def main():
+    check_nested_scans()
     check_traversal_fillers()
     check_reordered_closing_pins()
     print(f"Whole-guard permutations: {check_guard_orders()} signed quotients checked")
