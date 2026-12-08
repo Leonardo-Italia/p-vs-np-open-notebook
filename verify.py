@@ -978,6 +978,60 @@ def check_monotone_normalization():
                 assert min(map(peak, words)) == min(map(peak, binary))
 
 
+def check_interrupted_children():
+    cycle = (0, 5, 3, 4, 1, 2, 11, 6, 8, 7, 10, 9)
+    n = len(cycle)
+    full = (1 << n)-1
+    selections = list(zip(cycle, cycle[1:] + cycle[:1]))
+    wires = selections + [(i, i+1) for i in range(n-1)]
+    cut = [sum(((m >> u) ^ (m >> v)) & 1 for u, v in wires) for m in range(full+1)]
+
+    def optimum(blocks):
+        best = [len(wires)+1]*(full+1)
+        best[0] = 0
+        for m in range(full):
+            allowed = full ^ m
+            for block in blocks:
+                if block & m and block & ~m:
+                    allowed &= block
+            while allowed:
+                bit = allowed & -allowed
+                allowed -= bit
+                nxt = m | bit
+                best[nxt] = min(best[nxt], max(best[m], cut[nxt]))
+        return best[full]
+
+    left, right = 62, 1984
+    assert [optimum(b) for b in ((), (left,), (right,))] == [5, 6, 6]
+    for i in range(n):
+        order = cycle[i:] + cycle[:i]
+        for traversal in (order, order[::-1]):
+            common = []
+            for start in range(n):
+                for end in range(start+1, n+1):
+                    part = traversal[start:end]
+                    if max(part)-min(part)+1 == len(part):
+                        common.append(sum(1 << v for v in part))
+            strong = [a for a in common if a != full and a & (a-1) and
+                      not any(a & b and a & ~b and b & ~a for b in common)]
+            assert left in strong or right in strong
+            assert optimum(strong) == (7 if i in (1, 7) else 6)
+            assert mixed_scan(traversal, simple_nodes=True)[0] == 6
+
+    pos = {v: i for i, v in enumerate(cycle)}
+    conflicts = set()
+    for i, j in combinations(range(n-1), 2):
+        a, b = sorted((pos[i], pos[i+1]))
+        c, d = sorted((pos[j], pos[j+1]))
+        if a < c < b < d or c < a < d < b:
+            conflicts.add((i, j))
+    assert conflicts == {(0, 2), (0, 5), (2, 4), (5, 10), (6, 8), (8, 10)}
+    w = weights(selections)
+    assert max(w) < 2113
+    assert [m for m in range(full+1) if sum(v for j, v in enumerate(w) if m >> j & 1)
+            == 2113] == [2822, 2842, 3078, 3098]
+
+
 def check_nested_scans():
     prime = (1, 3, 0, 5, 2, 6, 4)
     wires = list(zip(prime, prime[1:] + prime[:1])) + [(i, i+1) for i in range(6)]
@@ -1009,6 +1063,7 @@ def check_nested_scans():
 
 
 def main():
+    check_interrupted_children()
     check_monotone_normalization()
     check_nested_scans()
     check_traversal_fillers()
