@@ -4,6 +4,7 @@ from collections import Counter
 from itertools import combinations, combinations_with_replacement, permutations, product
 from random import Random
 
+from passive_cycle import passive_cycle, conflict_quotient
 from run_counting import count_by_runs
 
 
@@ -808,7 +809,43 @@ def check_run_frontiers():
     return exhaustive, sampled
 
 
+def check_passive_layout():
+    pin_order = (1, 2, 0, 4, 5, 3, 6)
+    for carry, wanted in enumerate((83, 44)):
+        table = Counter()
+        for x in product(range(2), repeat=8):
+            value = sum((x[i] + x[i+1]) << v for i, v in enumerate(pin_order))
+            for cin in (0, 1):
+                cout, low = divmod(value + cin, 128)
+                if low == wanted:
+                    table[cin, cout, x[0], x[-1]] += 1
+        assert table == {(carry, carry, b, b): 1 for b in (0, 1)}
+    for h in (1, 2, 3):
+        clauses = [(2*i, 2*i+1, 2*i+2) for i in range(h)]
+        bits, order = passive_cycle(clauses)
+        m = 2*h + 1
+        assert sorted(order) == list(range(20*m + 6*h + 7))
+        gadget = {}
+        for i, v in enumerate(order):
+            end = 6*(m+h)
+            gadget[v] = i//6 if i < end else m+h+(i-end)//7
+        labels, equations = conflict_quotient(order, gadget)
+        first_ports = [order[6*i+1] for i in range(m)]  # P -> first port
+        assert all(labels[v] == (v, 0) for v in first_ports)
+        assert all((a, b, 1) in equations for a, b in combinations(first_ports, 2))
+        for i in range(2*m+1):
+            start = min(order[end+7*i:end+7*(i+1)])
+            local = [labels[start+j] for j in range(6)]
+            assert [local[j][1] for j in (0, 2, 3, 5)] == [0, 1, 1, 0]
+            assert len({local[j][0] for j in (0, 2, 3, 5)}) == 1
+        if h <= 2:
+            edges = list(zip(order, order[1:]+order[:1]))
+            assert count_subsets(weights(edges), target(bits)) == count_formula(clauses)
+
+
 def main():
+    check_passive_layout()
+    print("Seven-column passive compiler: numerical counts and signed conflict certificates checked")
     formula_count, positive, largest = check_alternating_reduction()
     print(f"Alternating target: {formula_count} formulas; {positive} positive; up to {largest} columns")
     evaluations, local_cases = check_affine_tseitin()
