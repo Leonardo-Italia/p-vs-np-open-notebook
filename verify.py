@@ -894,7 +894,33 @@ def check_guard_orders():
     return checked
 
 
+def check_reordered_closing_pins():
+    clauses = [(0, 1, 2)]
+    bits, order = passive_cycle(clauses, guard_order=(2, 1, 0))
+    core = order[:24]
+    pins = [order[i:i+7] for i in range(24, len(order), 7)]
+    owners = {v: i//6 for i, v in enumerate(core)}
+    owners.update({v: 4+j for j, pin in enumerate(pins) for v in pin})
+    reversed_tail = [v for pin in reversed(pins) for v in pin]
+    layouts = [core + reversed_tail,
+               core[:12] + pins[6] + core[12:] + reversed_tail[7:]]
+    for i, cycle in enumerate(layouts):
+        labels, equations = conflict_quotient(cycle, owners)
+        triangle = (20, 68, 70)
+        assert all(labels[v] == (v, 0) for v in triangle)
+        assert all((a, b, 1) in equations for a, b in combinations(triangle, 2))
+        def conflicts(a, b):
+            x, y = sorted((cycle.index(a), cycle.index(a+1)))
+            u, v = sorted((cycle.index(b), cycle.index(b+1)))
+            return x < u < y < v or u < x < v < y
+        assert conflicts(70, 64) == (i == 0)
+        assert conflicts(70, 57) == (i == 0)
+        edges = list(zip(cycle, cycle[1:]+cycle[:1]))
+        assert count_subsets(weights(edges), target(bits)) == 3
+
+
 def main():
+    check_reordered_closing_pins()
     print(f"Whole-guard permutations: {check_guard_orders()} signed quotients checked")
     check_passive_layout()
     print("Seven-column passive compiler: numerical counts and signed conflict certificates checked")
