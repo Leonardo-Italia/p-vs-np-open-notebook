@@ -1001,6 +1001,31 @@ def check_interrupted_children():
                 best[nxt] = min(best[nxt], max(best[m], cut[nxt]))
         return best[full]
 
+    # Enumerate the five-column visits on each side of one exterior step.
+    for child, step, prior, unique, signature, pareto in (
+        (range(1, 6), 0, 0, {3, 4, 5}, {1, 2}, {(4, 7), (6, 5)}),
+        (range(6, 11), 11, 63, {9, 10}, {6}, {(5, 6), (7, 4)}),
+    ):
+        ports = {v for edge in wires if len(set(edge).intersection(child)) == 1
+                 for v in edge if v in child}
+        pairs = set()
+        feasible = set()
+        for order in permutations(child):
+            masks = [prior]
+            for v in order:
+                masks.append(masks[-1] | (1 << v))
+            for j, mask in enumerate(masks):
+                start = max(cut[m] for m in masks[:j+1])
+                finish = max(cut[m | (1 << step)] for m in masks[j:])
+                paused = frozenset(order[:j])
+                if max(start, finish) <= 5:
+                    feasible.add(paused)
+                if paused & ports == signature:
+                    pairs.add((start, finish))
+        assert feasible == {frozenset(unique)}
+        assert {p for p in pairs if not any(q != p and q[0] <= p[0] and q[1] <= p[1]
+                                            for q in pairs)} == pareto
+
     left, right = 62, 1984
     assert [optimum(b) for b in ((), (left,), (right,))] == [5, 6, 6]
     for i in range(n):
