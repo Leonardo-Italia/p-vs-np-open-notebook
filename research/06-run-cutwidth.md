@@ -881,3 +881,22 @@ Project each table to a Boolean relation on $c,d$ by existentially forgetting $e
  c+8x_0+9x_1+3x_2+6x_3+4x_4=9+16d .
 \]
 Checking the 32 strings gives exactly $(c,d;x)=(0,0;00110),(0,0;01000),(1,0;10000),(1,1;11101)$. Thus incoming zero forces outgoing zero *before* imposing the selection seam conditions. Induction in bit order gives $p=0$; both surviving strings have zero at each terminal edge. Their outgoing carries on the four individual columns are respectively 0110 and 0000 in increasing bit order, differing at the internal run boundary after column 2. Both choices therefore glue independently in any traversal permutation. With $b$ blocks the target has $2b+1$ runs and exactly $2^b$ solutions in $2^b$ distinct boundary profiles. The partition is read directly in groups of four and the count takes $O(N)$ arithmetic operations from the constant table. Direct cycle enumeration for one, two and three blocks in reverse block order gives 2, 4 and 8. This certificate uses the local target and the visit order and applies to the full numerical instance.
+
+### Contracting uncertain seams, with a family having no fixed seam bits
+
+After constructing the block tables, substitute certified bit values. Form a multigraph on blocks with one wire for each remaining numerical seam and each remaining cyclic selection seam, including the closing seam. Given a block visit order, let $w$ be the maximum number of these wires crossing a prefix. The seam contraction costs $O(b(w+1)2^{w+4})$ arithmetic operations and $O(2^w+b)$ working words/count registers with precomputed tables (frontier permutations can also be precomputed or generated as needed). To find the width for the supplied order, add each wire to the cut counts from its earlier endpoint up to but excluding its later endpoint, using prefix differences. Parallel wires have separate bits. Sum a self-loop locally over its two equal terminal indices.
+
+The dynamic table on a cut counts partial selections conditional on its crossing bits. At the next block read already assigned incident bits, try the at most four new incident bits, multiply by the local table entry and accumulate on the new cut. The empty final entry is the full count. Each product glues the prescribed terminal bits exactly once, and the original zero external carries are constants. All column equations, including their parities, are already enforced in each entry. Partial counts use $O(N)$ bits since a partial labelling and its local witnesses use only $O(N)$ binary degrees of freedom. This is the usual frontier contraction; the point here is that its small width can coexist with linearly many *genuinely free* seams of both kinds.
+
+**An eight-column witness.** Use target $228$ per bit block and local traversal $(3,6,7,5,2,1,4,0)$, with positions numbered from zero. The following gives the complete nonzero selection endpoint pairs $ef$ at carries $cd$, each of multiplicity one:
+
+| $cd$ | allowed $ef$ |
+|---|---|
+| 00 | 00, 01, 10, 11 |
+| 01 | 00, 01 |
+| 10 | 00, 10 |
+| 11 | 00 |
+
+To verify the finite certificate enumerate $x_0,\ldots,x_8\in\{0,1\}$ and test $c+\sum_{j=0}^7 2^{\pi_j}(x_j+x_{j+1})=228+256d$, with $e=x_0,f=x_8$. In particular all four carry pairs admit $ef=00$, while $cd=00$ admits every selection pair. These choices do interact: for instance $cd=11$ excludes $ef=11$.
+
+Repeat for $b$ blocks. With all selection seams zero, **every** assignment to the $b-1$ internal carries extends, giving $p=b-1$ and at least $2^{b-1}$ distinct actual run-boundary profiles (the low and high bits of 228 differ). Conversely with carries zero every assignment to the $b$ selection seams extends. Thus even exact tests of individual seam bits cannot fix any of them. Arrange the selection cycle by visiting one subsequence of block labels in increasing order and the complementary subsequence in decreasing order; for instance use odd labels ascending then even labels descending. In the numerical block order any proper prefix occupies a single cyclic interval: its visited labels are a prefix of the increasing chain and a suffix of the decreasing chain meeting at the closing seam. At most two selection and one carry wire cross, so $w\le3$ without conditioning any uncertain seam. The order is constructed in linear time and the full count takes $O(N)$ arithmetic operations, including the constant-size local table computations. With odd labels ascending and even labels descending, independent subset-sum enumeration and table contraction both gave 2, 6, 18 and 39 for one through four blocks.
