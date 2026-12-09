@@ -3272,3 +3272,59 @@ console.log('800 exact weighted checks');
 ~~~
 
 </details>
+
+## A nonuniform single-veto factor recovered from physical columns
+
+The weighted-veto condition above is attained with unit-weight physical selections. Take K2,3 with terminal side a0,a1,a2 and opposite side b0,b1. Delete edge a0–b1. At each terminal leave one deletion port, fixing any unused singleton slots to their inactive values. There is also an unused singleton at b1, fixed inactive. Part sizes force exactly one terminal deletion. Deleting a0 leaves K2,2 and gives two matchings. After deleting a1 or a2, the sole remaining neighbor of a0 forces its edge, and the other edge is unique. The signature on single deletions is therefore (2,1,1).
+
+Taking the port at a0 private and projecting it gives the binary table (2,1,1,0) on a1,a2: one veto and genuinely unequal weights. The support is indistinguishable from that of the corresponding K2,3 factor. In particular with two external bits all gates prefer (0,0), but counting them by assigning every allowed row the same multiplicity will be wrong. The preceding unary rescaling applies directly.
+
+For the physical test use one positive ternary Exact-One row per degree-at-most-three vertex, padded with singleton slots, and run the pinned passive compiler. Recover positive edges and slots with length-seven closure from the cycle and target bits only. In each five-vertex component the only degree-one vertex identifies a0, its bipartition identifies the other two terminals, and the two boundary slots at a0 are symmetric when one is fixed inactive. The checker conditions the recovered factors and enumerates each component's internal bits independently, not using inferred matching counts. On 1, 2, 4, 8, 16, and 32 blocks it verifies all eight boundary patterns per block, 504 comparisons total, up to 7,367 physical columns. The benchmark concerns this family with independent blocks and permitted boundary pins, not arbitrary graph recognition or an end-to-end speed comparison.
+
+<details>
+<summary>Reproducible physical check</summary>
+
+Use the earlier definitions of bits, passive, propagate, affine (with its optional seeds), scc, binary, factors, and factorGraph. Outputs are blocks, columns, and tested boundary patterns.
+
+~~~js
+function trial(r) {
+ const N=5*r, F=Array.from({length:N},()=>[]);let next=0;
+ for(let t=0;t<r;t++)for(let i=0;i<3;i++)for(let j=3;j<5;j++)if(i!==0||j!==4){F[5*t+i].push(next);F[5*t+j].push(next++);}
+ for(const a of F)while(a.length<3)a.push(next++);
+ const used=new Map(),mid=[];
+ function take(i,S){for(const v of F[i])if(!S.has(v)){S.add(v);const k=used.get(v);
+  if(k===undefined||take(k,S)){used.set(v,i);mid[i]=v;return true;}
+ }return false;}
+ F.forEach((a,i)=>{if(!take(i,new Set()))throw Error('centres');});
+ const {b,c}=passive(F.map((a,i)=>{const [x,y]=a.filter(v=>v!==mid[i]);return [x,mid[i],y]}));
+ const q=binary(c,b,7);if(q.fail)throw Error('unexpected contradiction');
+ const {F:R,E,slots}=factorGraph(q);
+ if(R.length!==N||E.length!==5*r)throw Error('recovery');
+ const adj=R.map(()=>[]);for(const [a,b] of E){adj[a].push(b);adj[b].push(a);}
+ const rem=new Set(R.map((_,i)=>i));let blocks=0;
+ while(rem.size){
+   const u=rem.values().next().value,C=[u],color=new Map([[u,0]]);rem.delete(u);
+   for(const a of C)for(const d of adj[a])if(rem.delete(d)){C.push(d);color.set(d,1^color.get(a));}
+   if(C.length!==5 || C.filter(a=>adj[a].length===1).length!==1)throw Error('block shape');
+   const u0=C.find(a=>adj[a].length===1), marks=[u0,...C.filter(a=>a!==u0&&color.get(a)===color.get(u0))];
+   if(marks.length!==3||marks.some(a=>!slots[a].length))throw Error('ports');
+   const P=new Map(C.flatMap(a=>slots[a])), free=[...new Set(C.flatMap(a=>R[a].V).filter(v=>!P.has(v)))];
+   for(let p=0;p<8;p++) {
+    const W=new Map(P);
+    marks.forEach((a,k)=>{if((p>>k)&1){const [v,d]=slots[a][0];W.set(v,1^d);}});
+    let cnt=0;
+    for(let s=0;s<2**free.length;s++){
+     free.forEach((v,j)=>W.set(v,(s>>j)&1));
+     if(C.every(a=>R[a].A.has(R[a].V.reduce((m,v,j)=>m|(W.get(v)<<j),0))))cnt++;
+    }
+    if(cnt!==[0,2,1,0,1,0,0,0][p])throw Error('physical conditional count '+p+' '+cnt);
+   }
+   blocks++;
+ }
+ if(blocks!==r)throw Error('components');
+ return [r,c.length,8*blocks];
+}
+for(const r of [1,2,4,8,16,32])console.log(trial(r));
+~~~
+
+</details>
