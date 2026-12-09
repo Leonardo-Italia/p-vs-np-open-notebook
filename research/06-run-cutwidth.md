@@ -1838,3 +1838,121 @@ for(const [h,N,a0,k,want] of [[2,119,6,5,5],[3,165,9,7,9],[10,487,30,21,1025],[2
 ~~~
 
 </details>
+
+
+## Four-column windows reverse the alternating-target compiler's auxiliary wiring
+
+**Theorem.** For the alternating path-forest construction from [Note 01](01-alternating-target.md), using the displayed two identity paths, bridge and closure, the *parity* window procedure alone with $L=4$ either refutes the input or eliminates its auxiliary classes. After substitution the surviving factors are at most the source Exact-One clauses on at most the original number of variable classes, possibly simplified by extra sound identifications. It uses only the target and the actual cycle. It does not need the compiler's metadata, a chosen traversal seam, or the binary implication pass. The statement concerns the construction, not arbitrary instances with alternating target bits.
+
+**Local certificates.** Exposing both selection terminals and both boundary carries, apply the exact window rules only to eligible subintervals inside each path. The following finite tests can be replayed independently of the rest of the cycle. Fixed terminals below have value zero.
+
+| Path and local target | Extra bits initially supplied | Cap | Certified result |
+|---|---|---:|---|
+| Bridge $(0,3,2,5,1,4)$, 21 | Outgoing carry zero | 4 | All bits fixed, both selection terminals and both carries zero |
+| Closing path $(0,2,3,1,5,4,6)$, 85 | None | 4 | All bits fixed, both selection terminals and both carries zero |
+| Identity $(0,4,3,1,2)$, 10 | Both selection terminals zero | 3 | One free class, both boundary carries equal to that class up to the same offset |
+| Identity $(0,1,3,4,5,6,2)$, 85 | Both selection terminals zero | 3 | One free class, both boundary carries equal to that class up to the same offset |
+
+The actual closing path is highest numerically. Its entering carry supplies the next bridge's outgoing zero, so a backward induction fixes all the high paths; nothing requires the bridge to certify itself with *both* boundary carries unknown at length four. All numerical connectors contribute their fixed terminal selection bits to the low components. In particular each identity path has the two required zero terminals, so its physical bits are now constants or literals of one logical carry; contracting it leaves an ordinary shared carry between its neighbours. Each original separator has two zero selection bits from connectors and target zero, hence both its carries are zero. Eligibility of the local test windows is independent of the order or orientations of the low path components: a subinterval inducing one path inside a consecutive gadget still induces that path in the full selection cycle. The true top carry is fixed to zero, which can only strengthen the closing certificate.
+
+**Remaining factors.** In a variable block, its first zero receives carry zero. The two selection bits and its outgoing carry must all agree. Each other zero has one occurrence bit and a known-zero attachment, so $x+c=2d$ again identifies the occurrence and both carries. At the first one, the one available selection bit must be the complement, with outgoing carry zero; the second one is then tautological. In each clause the first zero receives zero and equates the first occurrence, auxiliary edge and outgoing carry. The next column has target one and zero outgoing carry from its separator, so it leaves exactly the single Exact-One factor. The three-column cap of that auxiliary edge works the same way: its leading zero equates the auxiliary edge, one cap edge and the carry, its next column has only one available selection edge and target one and so forces that edge to the complement and the carry out to zero, and its last one is then tautological. Thus every physical wire has one value given the retained variable classes (or an offset literal of one such class). No auxiliary multiplicities remain. These assertions are unchanged by repeated source occurrences. If two classes are merged by additional sound deductions, retain the resulting substituted clause factors, rather than assuming an unchanged source incidence graph.
+
+**Actual compiler replay.** For the 165 formulas from the [Python checker's](../verify.py) corpus, four-column parity preprocessing and factor counting agree with source enumeration, up to 658 columns. The preprocessor alone refutes 90 inputs. On every survivor the number of free classes is at most the number of source variables and every remaining class is represented by an actual occurrence wire. There are at most as many nontrivial factors as clauses, all of arity at most three. On the satisfiable single clause $(0,1,2)$, caps 1, 2, 3 and 4 leave respectively 313, 265, 250 and 3 free classes. This gives strict separation in window size for this preprocessor on the compiled family, not a lower bound against all algorithms using local windows.
+
+<details>
+<summary>Reproduce the local certificates and actual compiler replay</summary>
+
+Use the earlier JS helper definitions (before their test loops). In the parity helper change the signature to affine(c,b,L,allow=()=>true,seed=[]), then set its first line to
+
+~~~js
+const n=c.length, {R:all}=propagate(c,b,L,allow), K=2*n-1;
+const R=all.filter(({a,z})=>allow(a,z));
+~~~
+
+Immediately before its queue loop insert the seed line from the preceding section. The local checker pads each end with a dummy outside column; its relations are filtered to the actual block and no dummy domains are used. Append the following to the helper definitions, write them to check.cjs, then use python fixtures.py | node check.cjs from the repository root.
+
+~~~js
+function block(order,target,L,kind){
+ let k=order.length,c=[0,...order.map(v=>v+1),k+1],b=[0,...bits(target,k),0],N=c.length,K=2*N-1;
+ let seeds=kind==="identity"?[[0,K,0],[k,K,0]]:kind==="out"?[[N+k,K,0]]:kind==="in"?[[N,K,0]]:[];
+ let q=affine(c,b,L,(a,z)=>1<=a&&z<=k,seeds);
+ if(q.fail)throw Error("bad local block");
+ let ws=[...Array(k+1).keys(),...Array.from({length:k+1},(_,i)=>N+i)],rep=ws.map(w=>q.rep[w]);
+ return {classes:[...new Set(rep.map(p=>p[0]))].filter(v=>v>=0).length,rep};
+}
+
+for(const [kind,o,t,L,classes] of [
+ ["out",[0,3,2,5,1,4],21,4,0],["close",[0,2,3,1,5,4,6],85,4,0],
+ ["identity",[0,4,3,1,2],10,3,1],["identity",[0,1,3,4,5,6,2],85,3,1]
+]){
+ const r=block(o,t,L,kind);if(r.classes!==classes)throw Error("local gadget");
+ const k=o.length, start=r.rep[k+1],end=r.rep.at(-1);
+ if(start.join()!==end.join()||classes===0&&start.join()!=="-1,0")
+   throw Error("local carry");
+ if(classes===0&&(r.rep[0].join()!=="-1,0"||r.rep[k].join()!=="-1,0"))
+   throw Error("terminal edge");
+ console.log(kind,t,L,r.classes,r.rep.filter(x=>x[0]===-1).length);
+}
+
+const [cases,probes]=JSON.parse(require("fs").readFileSync(0,"utf8"));
+let refutations=0, maxN=0, maxLeft=0;
+for(const [b,c,F,m,want,clauses] of cases){
+ const q=affine(c,b,4),z=countAffine(q);
+ if(z.value!==BigInt(want))throw Error("wrong compiler count "+JSON.stringify(F));
+ if(q.fail)refutations++;
+ else{
+  const P=factors(q);
+  if(q.variables.length>m||P.length>F.length||P.some(f=>f.V.length>3))
+   throw Error("retained auxiliary class/factor "+JSON.stringify(F));
+  const representatives=new Set(clauses.flat().map(i=>q.rep[i][0]));
+  if(q.variables.some(x=>!representatives.has(x)))throw Error("invisible class");
+  maxLeft=Math.max(maxLeft,q.variables.length);
+ }
+ maxN=Math.max(maxN,b.length);
+}
+console.log({cases:cases.length,refutations,maxN,maxLeft});
+for(const [b,c,F,m,want] of probes){
+ let a=[];
+ for(let L=1;L<=7;L++){
+  const q=affine(c,b,L);if(q.fail)throw Error("unexpected fail");
+  a.push(q.variables.length);
+ }
+ console.log(F.length,b.length,m,a);
+}
+~~~
+
+Save the following generator as fixtures.py for the second half of the check.
+
+~~~python
+import json
+from itertools import combinations_with_replacement
+from random import Random
+from verify import core,cycle_layout,count_formula,assert_cycle
+def natural_cycle(e,n):
+    adj=[[] for _ in range(n)]
+    for a,b in e: adj[a].append(b); adj[b].append(a)
+    c=[0]
+    while len(c)<n:
+        p=c[-2] if len(c)>1 else None
+        c.append(next(v for v in adj[c[-1]] if v!=p))
+    assert len(set(c))==n and c[0] in adj[c[-1]]
+    return c
+def example(F):
+    names=sorted({v for row in F for v in row})
+    m=len(names)
+    b,e,trans,_=cycle_layout(*core(F))
+    assert_cycle(b,e)
+    c=natural_cycle(e,len(b))
+    src=core(F)[1]
+    wi={tuple(sorted((v,c[(i+1)%len(c)]))):i for i,v in enumerate(c)}
+    clauses=[[wi[tuple(sorted((trans[u],trans[v])))] for (u,v) in src[2*m+6*i:2*m+6*i+3]] for i in range(len(F))]
+    return [b,c,F,m,count_formula(F),clauses]
+atoms=list(combinations_with_replacement(range(3),3))
+F=[(a,) for a in atoms]+list(combinations_with_replacement(atoms,2))
+r=Random(73501)
+F.extend(tuple(tuple(r.randrange(6) for _ in range(3)) for _ in range(r.randint(3,5))) for _ in range(100))
+U=[[(0,1,2)],[(0,1,2),(0,1,3)],[(i,i+1,i+2) for i in range(6)]]
+print(json.dumps([[example(f) for f in F],[example(f) for f in U]],separators=(',',':')))
+~~~
+
+</details>
