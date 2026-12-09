@@ -2213,3 +2213,82 @@ for(const k of [0,1,3,6]){
 ~~~
 
 </details>
+
+## Reusing an odd-component certificate after changing boundary literals
+
+The reduced matching block in [note 01](01-alternating-target.md#compressing-the-two-occurrence-part-of-the-decision-core) is a fixed graph \(G\). A consistent boundary assignment specifies the retained vertex set \(H\), including all mandatory vertices. Picking the wrong boundary setting may leave no perfect matching. A single failure can rule out more settings than the failing assignment or a scalar deficiency bound.
+
+Fix a reference set \(H_0\) and a separator \(X\subseteq H_0\). Retain the component partition \(C_1,\ldots,C_t\) of \(G[H_0\setminus X]\). A Tutte witness for a failed query is a natural source of \(X\), but neither optimality nor even failure is required for soundness. For any new retained set \(H\), put
+\[
+  Z = H\cap(X\cup (V(G)\setminus H_0)),\qquad C_i'=C_i\cap H.
+\]
+Use a bipartite graph with one left vertex for each odd \(|C_i'|\), one right vertex per vertex in \(Z\), and an edge when some surviving vertex of \(C_i'\) is adjacent to the right vertex in \(G\). **Reject unless this bipartite graph has a matching covering its left side.** In any perfect matching of \(G[H]\), an odd shore has at least one edge leaving it; distinct original shores have no edges to each other, so these edges meet distinct vertices of \(Z\). This argument still holds if deleting a boundary mark splits a shore. We keep its parity as a whole; recomputing its smaller components can strengthen the test but is not required. The cardinality inequality \(\#\{i:|C_i'|\text{ odd}\}\le |Z|\) is the weakest version of the test. For a fixed collection of odd shores, Hall's inequalities use only their actual available neighbors.
+
+The proof is a specialization of the usual odd-set necessity behind [Tutte's theorem](https://doi.org/10.1112/JLMS/S1-22.2.107), not a new general matching theorem. The point here is to reuse one witness on nearby boundary queries, including when both deletions and restorations occur. In a partially specified boundary query, keep only shores certainly odd, allow all right vertices possibly present, and include every edge that could survive. A failed covering test on that larger neighborhood still rejects all extensions. Signed and coupled boundary literals are safe: every possible complete assignment induces an ordinary set \(H\); independently allowing inconsistent possibilities in the filter weakens it but does not cause a false rejection. The necessary test must not replace exact matching when it passes.
+
+**Separation from scalar slack.** Let \(H_0\) be \(r\) disjoint triangles. Give each triangle two distinct optional leaf vertices, both adjacent to the same vertex of that triangle. Use \(X=\varnothing\). A query chooses which leaves to restore while keeping every triangle vertex. The cardinality/total-parity test merely requires at least \(r\) leaves and their number congruent to \(r\bmod 2\). The neighbor test insists on at least one leaf at each triangle; it detects a gap even if another triangle has two leaves. It yields the \(r\) separate boundary disjunctions without enumerating the \(2^{2r}\) assignments. There are \(3^r\) choices satisfying those disjunctions, before filtering by global parity, whereas precisely \(2^r\) yield a perfect matching: a triangle with both its leaves restored cannot cover both leaves. This is a matching-block example, not a claim that every such graph is the residual of each physical compiler.
+
+**Checks.** An independent exact perfect-matching recursion checked 29,152 retained sets across 120 seeded graphs (9,218 feasible, 24,336 changing both ways relative to the reference). No feasible query was cut. The neighbor test rejected 1,969 that passed the cardinality test alone, and let 17,347 infeasible queries through, so this is deliberately not an exact solver. For five triangles, scalar slack with global parity leaves 382 queries; neighbor coverage with the same parity leaves 122; exact matching leaves 32. The reference code uses small graphs and bit masks only to validate the lemma, not for the general algorithm.
+
+<details><summary>Reproducible small-graph checks (JavaScript)</summary>
+
+~~~js
+const pc=x=>{let k=0;for(;x;x&=x-1)k++;return k;};
+function exact(n,E){
+ const A=Array(n).fill(0);for(const [a,b] of E){A[a]|=1<<b;A[b]|=1<<a;}
+ const memo=new Map([[0,true]]);
+ return function pm(S){if(memo.has(S))return memo.get(S);
+  let u=S&-S,i=31-Math.clz32(u),yes=false;
+  for(let M=A[i]&S;M&&!yes;M&=M-1)yes=pm(S^u^(M&-M));
+  memo.set(S,yes);return yes;};
+}
+function cert(n,E,H,X){
+ const A=Array(n).fill(0);for(const [a,b] of E){A[a]|=1<<b;A[b]|=1<<a;}
+ const C=[];let rem=H&~X;
+ while(rem){let m=0,Q=(rem&-rem);while(Q){let u=Q&-Q;Q^=u;
+   if(m&u)continue;m|=u;Q|=A[31-Math.clz32(u)]&rem&~m;}
+  C.push(m);rem&=~m;
+ }
+ return function score(S){
+  const O=C.map(m=>m&S).filter(m=>pc(m)%2),Z=S&(~H|X);
+  const N=O.map(m=>{let w=0;for(;m;m&=m-1)w|=A[31-Math.clz32(m&-m)];return w&Z;});
+  let mate=Array(n).fill(-1),seen;
+  function aug(j){for(let z=N[j]&~seen;z;z=N[j]&~seen){let u=z&-z, i=31-Math.clz32(u);seen|=u;
+    if(mate[i]<0||aug(mate[i])){mate[i]=j;return true;}}
+   return false;
+  }
+  for(let j=0;j<N.length;j++){seen=0;if(!aug(j))return [O.length<=pc(Z),false];}
+  return [true,true];
+ };
+}
+let x=2357;
+const rnd=n=>{x=(Math.imul(x,1664525)+1013904223)|0;return (x>>>8)%n;};
+let cases=0,feasible=0,strict=0,miss=0,changed=0;
+for(let g=0;g<120;g++){
+ let n=4+rnd(7),h=(1<<n)-1,E=[];
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(rnd(4)<2)E.push([a,b]);
+ const pm=exact(n,E);const H=rnd(h+1),X=rnd(h+1)&H, f=cert(n,E,H,X);
+ for(let S=0;S<=h;S++){
+  let [c,k]=f(S),t=pm(S);
+  if(t&&!k||k&&!c)throw Error('not necessary');
+  cases++;feasible+=t;strict+=c&&!k;miss+=k&&!t;
+  changed+=!!(H&~S)&&!!(S&~H);
+ }
+}
+console.log({cases,feasible,strict,miss,changed});
+for(let r=1;r<=5;r++){
+ let E=[],H=0,marks=[];
+ for(let i=0;i<r;i++){let p=5*i;H|=7<<p;marks.push(p+3,p+4);
+    E.push([p,p+1],[p+1,p+2],[p+2,p],[p,p+3],[p,p+4]);}
+ let f=cert(5*r,E,H,0),pm=exact(5*r,E),count=[0,0,0,0,0];
+ for(let j=0;j<2**(2*r);j++){let S=H;marks.forEach((v,i)=>{if(j&(1<<i))S|=1<<v;});let [c,k]=f(S);
+  count[0]+=pc(j)>=r&&pc(j)%2===r%2;
+  count[1]+=c;count[2]+=k;count[3]+=pm(S);
+  count[4]+=k&&pc(j)%2===r%2;
+ }
+ if(count[2]!==3**r||count[3]!==2**r)throw Error('family count');
+ console.log(r,count);
+}
+~~~
+
+</details>
