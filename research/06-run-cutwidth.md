@@ -3599,3 +3599,62 @@ for(const [n,E] of cases){
 ~~~
 
 </details>
+
+## Exact hardness does not rule out efficient approximation on that family
+
+For the unconditioned block network above, the vertex-bit distribution has edge matrix M = [[4,3],[3,1]]. Even on simple graphs of unbounded degree, the heat-bath sampler contracts uniformly, including after any subset of the vertex bits has been fixed. This is a model-specific verification of the standard [Dobrushin influence condition](https://www.cambridge.org/core/journals/combinatorics-probability-and-computing/article/abs/dobrushin-conditions-and-systematic-scan/01B3E931E0C9DDE75DA9D77F1CA74FF5).
+
+At a vertex of degree d, changing a single neighbor from zero to one replaces the conditional odds of one from 3t/4 to t/3, where t is the product of the other d−1 neighbor factors and t ≤ (3/4)^(d−1). The difference of conditional probabilities is
+`(5t/12)/((1+3t/4)(1+t/3))`, at most 5t/12. The sum of the influences at the vertex is therefore at most
+`(5/12) d (3/4)^(d−1) ≤ 45/64`: the maximum of the sequence without the factor 5/12 is 27/16 at d=3,4, as follows from the ratio of successive terms. An isolated vertex has zero influence. Boundary pins merely fix some neighbors, and do not increase the same bound computed with the original degree. The simple-graph hypothesis ensures each changed neighbor changes only one edge factor.
+
+For clarity, couple two systematic scans with the same uniform random choice on each update, one chain starting in equilibrium. If the maximum coordinate disagreement probability at the beginning of a sweep is p, each updated coordinate has disagreement probability at most (45/64)p. During the sweep no coordinate exceeds p, so by its end all coordinates satisfy the stronger bound. After s sweeps the total variation error is at most `n (45/64)^s`, by a union bound. Positive entries give full support on the unfixed coordinates. Each single-site update preserves the conditional equilibrium, so the deterministic scan also preserves it.
+
+To estimate the partition function Z, let p_i be the probability that vertex i is zero conditioned on all previous vertices being zero. The odds of one are at most one for every neighbor assignment, so p_i ≥ 1/2, even after averaging. The all-zero configuration has weight 4^m, giving `Z = 4^m / product_i p_i`. Estimate each p_i with independent runs of the pinned sampler whose total variation error is O(ε/n), and take O(n² ε^(-2) log(n/δ)) runs per vertex to bound all sampling errors at once by O(ε/n) with probability 1−δ (Hoeffding and a union bound). For example, taking final errors at most ε/(16n) makes the accumulated error in log Z at most ε/4 for 0<ε<1. Rational transition probabilities use powers of small integers with O(d) bits; they can be sampled to polynomial precision, with the cumulative rounding error included in the total variation budget. This is a fully polynomial randomized approximation scheme on the same promised physical family: recover the underlying graph as above, or use its supplied construction; isolated vertices omitted by the compiler contribute only if estimating the original augmented graph. It does not approximate general physical targets or compute exact counts. No contradiction with the preceding reduction: interpolation requires exact values and uses signed coefficients.
+
+The following exact arithmetic checks the influence formula up to degree 96 and the telescoping identity and nonrare conditionals for all 1,024 labeled simple graphs on five vertices. The approximation guarantee is analytic; these are not mixing-time simulations.
+
+<details>
+<summary>Exact checks of local influences and normalization</summary>
+
+~~~js
+function exactInfluence(deg,j){
+ const a=3n**BigInt(deg-1-j),b=4n**BigInt(deg-1-j)*3n**BigInt(j);
+ return [5n*a*b,(4n*b+3n*a)*(3n*b+a)];
+}
+let checks=0;
+for(let d=1;d<=96;d++){
+ const [top,bottom]=exactInfluence(d,0);
+ if(64n*BigInt(d)*top>45n*bottom)throw Error('row sum');
+ for(let j=0;j<d;j++){
+  const [a,b]=exactInfluence(d,j);
+  if(a*bottom>top*b)throw Error('not monotone');
+  checks++;
+ }
+}
+function testTelescoping(n,E){
+ const W=Array(n+1).fill(0n);
+ for(let t=0;t<2**n;t++){
+  let z=1n;
+  for(const [a,b] of E)z*=BigInt([4,3,3,1][((t>>a)&1)+2*((t>>b)&1)]);
+  for(let k=0;k<=n;k++){if(t&((1<<k)-1))break;W[k]+=z;}
+ }
+ let A=1n,B=1n;
+ for(let k=0;k<n;k++){
+  if(2n*W[k+1]<W[k])throw Error('rare zero');
+  A*=W[k+1];B*=W[k];
+ }
+ if(W[0]*A!==4n**BigInt(E.length)*B)throw Error('telescoping');
+ return W[0];
+}
+let graphs=0;const pairs=[];
+for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)pairs.push([i,j]);
+for(let t=0;t<2**pairs.length;t++){
+ const G=pairs.filter((_,i)=>(t>>i)&1);
+ if(testTelescoping(5,G)<=0n)throw Error('support');
+ graphs++;
+}
+console.log({checks,graphs});
+~~~
+
+</details>
