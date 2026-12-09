@@ -3658,3 +3658,73 @@ console.log({checks,graphs});
 ~~~
 
 </details>
+
+## Deterministic approximation by charging for branching
+
+For the unconditioned M-network one can remove randomization, without a maximum-degree bound. The recursion and logarithmic degree charge are instances of [correlation-decay methods for two-spin systems](https://arxiv.org/abs/1109.0604). Here a direct absolute-error bound suffices for the particular matrix, including all unary factors introduced by the recursion.
+
+Represent each unary weight by the ratio w_v of its weights at one and zero. Initially it is one, and fixing a vertex multiplies the ratios of its remaining neighbors by 3/4 or 1/3, so every ratio stays in (0,1]. For the marginal odds R_v, delete v and order its current neighbors. The ratio of the two partition functions for v=1 and v=0 telescopes by switching the incident weight at one neighbor at a time. At the step for u, earlier neighbors carry the factors corresponding to v=1, later ones carry those for v=0, and u has not had either installed. Writing x_i for u's odds in that subproblem gives exactly
+`R_v = w_v product_i g(x_i)`, with `g(x)=(3+x)/(4+3x)`.
+This follows by summing the switched neighbor over zero and one in the two versions of that step. The subproblems may differ even when their graphs coincide; the unaries must be kept distinct.
+
+The map sends [0,1]^d into [0,(3/4)^d]. Its partial derivatives have absolute values at most `(3/4)^d · 5/12`, since `|g'(x)/g(x)|=5/((3+x)(4+3x))≤5/12` on this interval. At a node with d>0 branches charge `ell=max(1,ceil(log2 d))` units of budget. For every integer d≥1,
+`d (5/12) (3/4)^d · 2^(ell/4) ≤ 1`.
+To see this, replace `2^ell` by its upper bound `2d`. Check d=1,...,4 by raising to the fourth power. The resulting upper bound before taking its fourth power decreases for d≥4, since its successive ratio is at most `(3/4)(5/4)^(5/4)<1`.
+
+At a nonpositive budget return zero; otherwise recurse with budget L−ell, returning the unary ratio exactly if there are no children. The preceding derivative bound and induction give absolute error at most `2^(-L/4)` for the odds; the base is valid because the true odds are at most one. A node at spent budget s has mass `2^(-s)`, and its children's total mass does not exceed its own since d≤2^ell. At each depth there are at most `2^L` nodes with positive remaining budget, each depth consumes at least one unit, and frontier leaves contribute at most an additional factor n. Thus using high degree does not turn the depth cutoff into quasipolynomial work. Ratios and truncated evaluations can use exact rational arithmetic: numerator and denominator bit lengths grow additively over the polynomial-sized recursion tree, up to a polynomial overhead for the unary factors.
+
+Still conditioning successively on zero, write the normalization as `Z=4^m product_i (1+R_i)`; these R_i are the successive conditional odds of one. On nonnegative inputs log(1+x) is 1-Lipschitz, so choosing `L=ceil(4 log2(2n/epsilon))` gives error at most epsilon/2 in log Z, hence a relative epsilon approximation for 0<epsilon<1. This gives a deterministic FPTAS on the same promised physical family that is #P-hard to count exactly. It does not apply to arbitrary block signatures or general physical targets.
+
+The checker compares 5,120 fully expanded odds from the recursion with direct enumeration and 40,960 truncations with the analytic error bound, across every labeled simple graph on five vertices and a fixed pattern of nonuniform unary weights for each graph. The finite degree inequality is checked with exact integers; ratio checks use floating point with a tolerance.
+
+<details>
+<summary>Verification of the degree charge and the truncated marginal recursion</summary>
+
+~~~js
+for(let d=1n;d<=4n;d++){
+ const num=5n*d*3n**d,den=12n*4n**d;
+ if(2n*d*num**4n>den**4n)throw Error('finite contraction');
+}
+if(3n**4n*5n**5n>=4n**9n)throw Error('tail ratio');
+function recursion(V,E,W,v,L){
+ if(L<=0)return 0;
+ let U=E.filter(e=>e.includes(v)).map(e=>e[0]===v?e[1]:e[0]);
+ let rest=V.filter(u=>u!==v),G=E.filter(e=>!e.includes(v));
+ let A=W.slice(),R=W[v], cost=Math.max(1,Math.ceil(Math.log2(U.length)));
+ U.forEach(u=>{A[u]*=3/4;});
+ for(const u of U){
+  A[u]=W[u];const x=recursion(rest,G,A,u,L-cost);
+  R*=(3+x)/(4+3*x);A[u]=W[u]/3;
+ }
+ return R;
+}
+function direct(n,E,W,v){
+ let a=0,b=0;
+ for(let t=0;t<2**n;t++){
+  let z=1;
+  for(let i=0;i<n;i++)if(t&(1<<i))z*=W[i];
+  for(const [x,y] of E)z*=[4,3,3,1][((t>>x)&1)+2*((t>>y)&1)];
+  if(t&(1<<v))a+=z;else b+=z;
+ }
+ return a/b;
+}
+const edges=[];for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)edges.push([i,j]);
+let exact=0,stopped=0,poly=0;
+for(let t=0;t<2**edges.length;t++){
+ const V=[0,1,2,3,4], E=edges.filter((_,k)=>(t>>k)&1);
+ const W=V.map(i=>[1,3/4,1/3][(t+i)%3]);
+ for(const v of V){
+  const want=direct(5,E,W,v);
+  if(Math.abs(recursion(V,E,W,v,20)-want)>1e-12)throw Error('ratio');
+  exact++;
+  for(let L=1;L<=8;L++){
+   const err=Math.abs(recursion(V,E,W,v,L)-want);
+   if(err>2**(-L/4)+1e-12)throw Error('budget bound');
+   stopped++;
+  }
+ }
+}
+console.log({exact,stopped});
+~~~
+
+</details>
