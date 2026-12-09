@@ -3328,3 +3328,85 @@ for(const r of [1,2,4,8,16,32])console.log(trial(r));
 ~~~
 
 </details>
+
+## Shared weighted-veto blocks on a physical complete bipartite network
+
+Assign one bit to each vertex of a graph. On every edge put a copy of the preceding weighted-veto block, sharing the two exterior ports with its endpoints and keeping the private ports independent. For a pinned set S of vertices with bit one, an edge inside S makes the count zero. Otherwise exactly ∑_{v in S} deg(v) distinct edges meet S, each with one extension; each edge disjoint from S has two. Thus the count equals the weighted independence sum with a multiplier of 2^m and per-vertex activity 2^(-deg(v)), where m is the edge count. This is the consequence for this block of the preceding unary rescaling, not a new identity for independence polynomials.
+
+For K(r,s), any allowed assignment has at least one all-zero side. Summing over the other side gives (1+2^s)^r and (1+2^r)^s, respectively. Their common all-zero assignment has weight 2^(rs). The total is the sum of the first two quantities minus the third.
+
+For r,s at least three, the shared ports are recognizable as variables incident with more than two recovered ternaries, after passive compilation and length-seven closure. Remove these incidences temporarily. Edges between pairs of remaining rows are precisely the internal matching edges; their connected components recover the five-row blocks. The degree-one row locates the private port. Keep one of its two singleton pins free and constrain every other singleton to the inactive polarity. Recovered shared incidences reconstruct a simple complete bipartite graph. This identification relies on the stated incidence separation, and does not apply when external ports also occur exactly twice.
+
+The exact check below compares the closed form against direct contraction of the **original recovered ternary factors plus their unary pins**, without substituting the inferred pair weights. It checks all four weights separately in 76 recovered blocks (304 conditioned comparisons). Smallest and largest instances have 1,837 and 5,927 physical columns; total counts are 946 and 1,378,016,770. The count is conditional on the specified singleton pins, not the unrestricted target count.
+
+<details>
+<summary>Shared-port compilation and exact count checker</summary>
+
+Use the earlier bits, passive, propagate, affine with optional seeds, factors, scc, and binary definitions. In the earlier countAffine, add a second parameter pins (a map from representative to raw bit). After constructing its initial factor list, append one unary factor per entry, with `V:[v]` and `T:[x===0?1n:0n,x===1?1n:0n]` for entry `[v,x]`. Each output gives the two side sizes, physical columns, number of conditioned block comparisons, contraction width, and count.
+
+~~~js
+function sharedVeto(r,s) {
+ const N=5*r*s,F=Array.from({length:N},()=>[]);let nv=r+s;
+ for(let i=0;i<r;i++)for(let j=0;j<s;j++){
+   const k=5*(i*s+j);
+   for(let a=0;a<3;a++)for(let b=3;b<5;b++)if(a!==0||b!==4) {
+     F[k+a].push(nv);F[k+b].push(nv++);
+   }
+   F[k+1].push(i);F[k+2].push(r+j);
+ }
+ for(const a of F)while(a.length<3)a.push(nv++);
+ const used=new Map(),mid=[];
+ function take(i,S){for(const v of F[i])if(!S.has(v)){S.add(v);const k=used.get(v);
+  if(k===undefined||take(k,S)){used.set(v,i);mid[i]=v;return true;}
+ }return false;}
+ F.forEach((a,i)=>{if(!take(i,new Set()))throw Error('centres');});
+ const {b,c}=passive(F.map((a,i)=>{const [x,y]=a.filter(v=>v!==mid[i]);return [x,mid[i],y]}));
+ const q=binary(c,b,7);if(q.fail)throw Error('unexpected contradiction');
+ const R=factors(q),inc=new Map(),adj=R.map(()=>[]),slots=R.map(()=>[]),shared=R.map(()=>[]);
+ for(const [a,{V,A}] of R.entries()) {
+  const d=[...Array(8).keys()].find(m=>A.size===3&&V.every((v,p)=>A.has(m^(1<<p))));
+  if(V.length!==3||d===undefined)throw Error('not Exact-One');
+  V.forEach((v,p)=>{if(!inc.has(v))inc.set(v,[]);inc.get(v).push([a,(d>>p)&1]);});
+ }
+ if(R.length!==N||inc.size!==q.variables.length)throw Error('factor recovery');
+ for(const [v,I] of inc) {
+   if(I.some(([,d])=>d!==I[0][1]))throw Error('inconsistent polarity');
+   if(I.length===1)slots[I[0][0]].push([v,I[0][1]]);
+   else if(I.length===2){const [a,b]=I.map(([i])=>i);adj[a].push(b);adj[b].push(a);}
+   else for(const [a,d] of I)shared[a].push([v,d]);
+ }
+ const rem=new Set(R.keys()),pins=new Map(),edges=[];
+ while(rem.size) {
+   const u=rem.values().next().value,C=[u];rem.delete(u);
+   for(const a of C)for(const d of adj[a])if(rem.delete(d))C.push(d);
+   const privatePort=C.filter(a=>adj[a].length===1),ports=C.flatMap(a=>shared[a]);
+   if(C.length!==5||privatePort.length!==1||ports.length!==2||slots[privatePort[0]].length!==2)throw Error('block shape');
+   const free=slots[privatePort[0]][0][0], P=C.flatMap(a=>slots[a]).filter(([v])=>v!==free);
+   P.forEach(([v,d])=>pins.set(v,d));
+   const V=[...new Set(C.flatMap(a=>R[a].V).filter(v=>!pins.has(v)&&!ports.some(([x])=>x===v)))];
+   for(let t=0;t<4;t++) {
+     const W=new Map(P);ports.forEach(([v,d],j)=>W.set(v,d^((t>>j)&1)));
+     let n=0;
+     for(let p=0;p<2**V.length;p++){
+       V.forEach((v,j)=>W.set(v,(p>>j)&1));
+       if(C.every(a=>R[a].A.has(R[a].V.reduce((m,v,j)=>m|(W.get(v)<<j),0))))n++;
+     }
+     if(n!==[2,1,1,0][t])throw Error('block weight');
+   }
+   edges.push(ports.map(([v])=>v));
+ }
+ const endpoints=new Set(edges.flat()), test=edges[0][0], other=new Set(), uniq=new Set();
+ for(const [a,b] of edges){if(a===test)other.add(b);if(b===test)other.add(a);uniq.add([a,b].sort((a,b)=>a-b).join(':'));}
+ const rs=[other.size,endpoints.size-other.size].sort((a,b)=>a-b);
+ if(String(rs)!==String([r,s].sort((a,b)=>a-b))||uniq.size!==r*s||
+    edges.some(([a,b])=>other.has(a)===other.has(b)))throw Error('not complete bipartite');
+ const pow=(a,b)=>BigInt(a)**BigInt(b);
+ const expect=pow(1n+pow(2,s),r)+pow(1n+pow(2,r),s)-pow(2,r*s);
+ const got=countAffine(q,pins);
+ if(got.value!==expect)throw Error('physical total '+got.value+' != '+expect);
+ return [r,s,c.length,4*edges.length,got.width,String(got.value)];
+}
+for(const [r,s] of [[3,3],[3,4],[4,4],[4,5],[5,6]]) console.log(sharedVeto(r,s));
+~~~
+
+</details>
