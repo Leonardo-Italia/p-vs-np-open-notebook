@@ -2811,3 +2811,85 @@ for(let r of [5,6,7,8,11]){
 ~~~
 
 </details>
+
+### Three probes and private-slot elimination recover the odd-wheel obstruction
+
+The previous obstruction called for a joint test. In the special case where the recovered matching components are \(K_{2,3}\) blocks, project each one to its ternary Exact-One relation on the shared boundary literals. Remove identical rows for **decision**: duplication was used to keep the boundary names out of the internal matching graph, but has no effect on boundary satisfiability. It can affect the count of full physical assignments, so we do not discard its multiplicities in a counting claim.
+
+From any one ternary row, branch on which of its three literals is true. Propagate true and false literals in the usual Exact-One way to a fixed point. Now test the following sufficient structural condition for the remainder of a branch: every unreduced ternary row has a bit that occurs in only that row among the remaining distinct rows. A two-literal row becomes the two binary clauses for Exact-One. For a ternary row with a private literal \(c\), remove \(c\) and keep \(\neg a\lor\neg b\) on its other two literals. This is an exact existential projection, because \(c=1-a-b\) has a unique Boolean value for every allowed pair. The sign of \(c\) just determines how to translate that literal value back to its representative bit. The private bits chosen for different rows are distinct and never occur in another row, so simultaneous projection is valid. The residual is decided by [the ordinary 2-SAT implication-graph test](https://doi.org/10.1016/0020-0190(79)90002-4), with a witness lifted by the same private-slot rule. If a surviving row lacks a private slot, report the branch as unresolved unless some other method decides it. For a supplied set of \(k\) rows one can condition on their chosen literals at a cost of at most \(3^k\) polynomial branches; no guarantee is made about finding such a set in general. Once the factors are recovered, testing a specified branch uses polynomial propagation and a linear-time SCC test on its resulting implication graph.
+
+**Why this works on the actual compiled family.** After identifying unique signed boundary rows from the physical tables, choose the row with the greatest sum of its bits' incidence frequencies among distinct rows. On the wheels with rim length \(r\ge5\), all three hub color bits have frequency \(r+1\), rim color bits have frequency four, and edge slack bits have frequency one. The chosen row is therefore the hub's three-color row, without being given the coloring source. Picking one of its literals forces the same color false at every rim vertex. Each remaining rim vertex has a paired binary Exact-One row. Edge constraints on the other two colors still have private slack slots after duplicates are removed; their projection supplies the binary prohibitions against both endpoints choosing the same color. These yield an ordinary two-coloring of the rim, so the SCC conflict in each odd-wheel branch is the original odd-cycle obstruction. Even-wheel branches lift to genuine satisfying boundary choices. Unlike independent linear and block tests, this reasons jointly, but only after conditioning on a bounded group of bits. Neither the general existence of such a group nor a counting algorithm for generic 2-SAT follows.
+
+**Checks.** All three probes reach the binary test for each of the five compiled instances from the preceding section, up to 37,147 columns. The three odd rims were rejected in all three branches; the two even rims admitted a reconstructed boundary witness in each branch, checked against every projected row. Each probe eliminated exactly \(2r\) signed private slots. Separately, exhaustive comparison on the 5,984 multisets of three signed ternary rows on four variables agreed with direct enumeration for all of them. These checks do not claim a wall-clock benefit for the large physical compiler.
+
+<details><summary>Reproducible branch tests (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, factors, scc, wheel, encode, and recover.
+
+~~~js
+function exactCoreProbe(R,m){
+ const seen=new Set(),F=R.filter(row=>{
+  const k=row.map(([v,d])=>2*v+d).sort((a,b)=>a-b).join();
+  if(seen.has(k))return false;seen.add(k);return true;
+ });
+ const freq=Array(m).fill(0);F.forEach(row=>row.forEach(([v])=>freq[v]++));
+ let top=F.reduce((a,b)=>a.reduce((s,[v])=>s+freq[v],0)>=b.reduce((s,[v])=>s+freq[v],0)?a:b);
+ function branch([v,d]){
+  const X=Array(m).fill(-1);X[v]=1^d;let changed=true;
+  const set=(v,d)=>{if(X[v]===d)return true;if(X[v]!==-1)return false;X[v]=d;changed=true;return true;};
+  let A;
+  while(changed){changed=false;A=[];
+   for(let row of F){
+    let h=0,live=[];
+    for(const [v,d] of row){if(X[v]<0)live.push([v,d]);else h+=X[v]^d;}
+    if(h>1||(!h&&!live.length))return {status:'no',stage:'propagation'};
+    if(h){for(const [v,d] of live)if(!set(v,d))return {status:'no',stage:'propagation'};}
+    else if(live.length===1){const [v,d]=live[0];if(!set(v,1^d))return {status:'no',stage:'propagation'};}
+    else A.push(live);
+   }
+  }
+  let occurrences=Array(m).fill(0);A.forEach(row=>row.forEach(([v])=>occurrences[v]++));
+  const G=Array.from({length:2*m},()=>new Set()),H=G.map(()=>new Set()),record=[];
+  const edge=(u,v)=>{G[u].add(v);H[v].add(u);};
+  function disj(a,b){edge(a^1,b);edge(b^1,a);}
+  const pos=([u,s])=>2*u+(1^s);
+  for(const row of A){
+   if(row.length===2){let [a,b]=row.map(pos);disj(a,b);disj(a^1,b^1);continue;}
+   const t=row.findIndex(([v])=>occurrences[v]===1);
+   if(row.length!==3||t<0)return {status:'unknown',stage:'structural'};
+   let [a,b]=row.filter((_,i)=>i!==t);disj(pos(a)^1,pos(b)^1);record.push([row[t],a,b]);
+  }
+  const C=scc(G,H);
+  if(X.some((p,v)=>p<0&&C[2*v]===C[2*v+1]))return {status:'no',stage:'binary',slacks:record.length};
+  for(let v=0;v<m;v++)if(X[v]<0)X[v]=+(C[2*v+1]>C[2*v]);
+  for(const [[v,s],[a,b],[c,d]] of record)X[v]=(1-(X[a]^b)-(X[c]^d))^s;
+  if(!F.every(row=>row.reduce((p,[v,d])=>p+(X[v]^d),0)===1))throw Error('wrong SAT witness');
+  return {status:'yes',stage:'binary',slacks:record.length,X};
+ }
+ return {frequency:top.map(([v])=>freq[v]).sort((a,b)=>a-b),branches:top.map(branch)};
+}
+for(let r of [5,6,7,8,11]){
+ const {F,z}=wheel(r),[H]=encode(F,z),{b,c}=passive(H),q=binary(c,b,7),[R,m]=recover(q);
+ const T=exactCoreProbe(R,m);
+ if(T.frequency.join()!==[r+1,r+1,r+1].join()||T.branches.some(a=>a.stage!=='binary'||a.slacks!==2*r||a.status!==(r%2?'no':'yes')))
+  throw Error('wheel result '+JSON.stringify(T));
+ console.log(r,c.length,T.frequency,T.branches.map(a=>[a.status,a.slacks]));
+}
+// Exhaust all signed three-row systems on four variables to validate the
+// binary path, including complemented private slack literals and duplicates.
+let base=[];
+for(let miss=0;miss<4;miss++)for(let d=0;d<8;d++)
+ base.push([0,1,2,3].filter(v=>v!==miss).map((v,i)=>[v,(d>>i)&1]));
+let all=0,unknown=0;
+for(let i=0;i<base.length;i++)for(let j=i;j<base.length;j++)for(let k=j;k<base.length;k++){
+ let F=[base[i],base[j],base[k]],T=exactCoreProbe(F,4);
+ let exact=false;for(let x=0;x<16;x++)
+  if(F.every(row=>row.reduce((p,[v,d])=>p+(((x>>v)&1)^d),0)===1))exact=true;
+ let y=T.branches.some(a=>a.status==='yes'),u=T.branches.some(a=>a.status==='unknown');
+ if(y&&!exact||!y&&!u&&exact)throw Error('small signed discrepancy');
+ all++;unknown+=u;
+}
+console.log({all,unknown});
+~~~
+
+</details>
