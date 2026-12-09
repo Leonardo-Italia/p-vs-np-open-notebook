@@ -3152,3 +3152,50 @@ console.log('500 signed checks, 400 signed blowups and 12 signed paths');
 ~~~
 
 </details>
+
+## A four-terminal ladder defeats support-only and per-port weighting
+
+The constant multiplicity of the preceding K2,3 blocks is special. Let L_n be the unweighted 2-by-n ladder (n >= 3), and C_n its perimeter cycle on the same vertices, with no interior rungs. Take the four terminals in columns 0 and 1; let A denote the two terminals in column 0 and B the two in column 1. Both graphs are bipartite, planar, and subcubic; all four terminals are on the outer face. For either graph write W(S) for the number of perfect matchings after deleting S. This is the usual external-vertex deletion convention of [Cai and Gorenstein, *Matchgates Revisited*, §2](https://www.theoryofcomputing.org/articles/v010a007/v010a007.pdf); the distinction between support and signature is not new.
+
+**Same feasibility table.** Deletions must be color-balanced. The cycle realizes every balanced deletion of these four terminals: deleting one vertex of each color leaves only even paths, and deleting all four leaves the perimeter after removal of two adjacent end columns, which is an even path. The empty deletion is feasible. Since L_n contains C_n, it has exactly the same support.
+
+**Different weights, not just a normalization or a port bias.** Write F_0=0, F_1=1. An intact ladder of m columns has F_(m+1) perfect matchings: its first column is either matched by one rung or by the two horizontal edges into the next column. The cycle has two matchings before deletion; each listed nonempty deletion leaves even paths with unique matching. Thus:
+
+| Deletions | none | A | B | A ∪ B |
+|---|---:|---:|---:|---:|
+| C_n | 2 | 1 | 1 | 1 |
+| L_n | F_(n+1) | F_n | F_(n-1) | F_(n-1) |
+
+In particular two equally large deletions of the ladder give different counts. Even a global factor times an arbitrary product of unary weights on the four boundary bits cannot convert the cycle signature into the ladder signature: the ratio W(empty) W(A ∪ B) / (W(A) W(B)) cancels every such factor and is 2 for the cycle but F_(n+1)/F_n < 2 for the ladder. For fixed boundary size, the count at deletion A already differs by the unbounded factor F_n. This is a local example for matching-factor compression, not a claim about a new matchgate identity, an end-to-end physical compilation of the example, or a lower bound against all weighted representations.
+
+<details>
+<summary>Independent exact deletion checker (n=3,…,64; all 1,984 entries checked for support)</summary>
+
+~~~js
+function sig(n,ladder) {
+ const N=2*n, A=Array(N).fill(0n), bit=i=>1n<<BigInt(i);
+ const edge=(a,b)=>{A[a]|=bit(b);A[b]|=bit(a)};
+ for(let i=0;i<n-1;i++){edge(2*i,2*i+2);edge(2*i+1,2*i+3);}
+ for(let i=0;i<n;i++)if(ladder||i===0||i===n-1)edge(2*i,2*i+1);
+ const memo=new Map([[0n,1n]]);
+ function count(m) {
+  if(memo.has(m))return memo.get(m);
+  let u=0;while(!(m&bit(u)))u++;
+  let p=m^bit(u), sum=0n;
+  for(let v=u+1;v<N;v++)if(p&A[u]&bit(v))sum+=count(p^bit(v));
+  memo.set(m,sum);return sum;
+ }
+ return Array.from({length:16},(_,s)=>count(((1n<<BigInt(N))-1n)^BigInt(s)));
+}
+let f=[0n,1n]; for(let i=2;i<=65;i++)f[i]=f[i-1]+f[i-2];
+for(let n=3;n<=64;n++){
+ const c=sig(n,false),l=sig(n,true);
+ for(let s=0;s<16;s++)if((c[s]>0n)!==(l[s]>0n))throw Error('support');
+ if(c[0]!==2n || c[3]!==1n || c[12]!==1n || c[15]!==1n)throw Error('cycle');
+ if(l[0]!==f[n+1] || l[3]!==f[n] || l[12]!==f[n-1] || l[15]!==f[n-1])throw Error('ladder');
+ if(l[3]===l[12] || l[0]*l[15]===2n*l[3]*l[12])throw Error('separation');
+}
+console.log('1984 entries in 124 signatures');
+~~~
+
+</details>
