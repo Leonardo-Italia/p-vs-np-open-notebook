@@ -2893,3 +2893,98 @@ console.log({all,unknown});
 ~~~
 
 </details>
+
+### Choosing probe rows by guaranteed coverage instead of variable frequency
+
+A degree score can choose the wrong row for the preceding private-slot strategy. Here is a polynomially checkable sufficient certificate for choosing a small family of rows. The framework is that of [strong backdoors](https://ijcai.org/proceedings/2003/167), specialized to these recovered Exact-One factors and to conditioning entire ternary rows. Its small-cover discovery step is a standard set-cover heuristic, not a way to find all minimal backdoors.
+
+Work on the distinct signed ternary rows. Put in the universe \(U\) every row that initially has **no** private variable. For each candidate probe row \(P\), propagate independently under each of its three possible true literals. Ignore branches that propagation already refutes. Cover a row \(R\in U\) with \(P\) if every surviving probe branch fixes **some** variable of \(R\). It may fix a *different* variable in different branches. In symbols, intersect the sets of rows touched by each outcome, not the sets of variables fixed by each outcome. If all three outcomes fail, the whole formula is infeasible.
+
+Suppose a set of \(k\) probe rows covers \(U\). Condition jointly on their true literals, discarding contradictory settings, and run the same propagation. Every surviving joint outcome extends each corresponding single-probe outcome. Exact-One propagation is monotone under a consistent extension: a forced false literal from another true literal stays forced, and a forced true literal from all other literals being false also stays forced. Replaying a single-branch deduction under additional assumptions thus either produces a contradiction or fixes the same variables. Every covered row has shrunk or been discharged. Any initially private variable in a remaining ternary row is still private, since simplification removes occurrences rather than adding them. Hence every surviving ternary row admits the earlier private-slot elimination, and at most \(3^k\) polynomial branches suffice for a decision. A cover always exists since each row covers itself. With queue-based linear-time propagation per fixed probe, generating the cover sets takes polynomial time (quadratic in the number of bounded-arity rows, plus the time to list variables); [greedy set cover](https://doi.org/10.1287/moor.4.3.233) gets the usual harmonic approximation for this particular proxy, not for the smallest true backdoor. It can miss combinations whose effects appear only under joint assumptions.
+
+**The distinction matters on the physical examples.** On a wheel the hub probe fixes one bit in every rim-vertex row, but which rim color bit is fixed depends on the hub choice. For a five-rim wheel the intersection of its fixed-variable sets covers only the hub row, whereas the intersection of its affected-row sets covers all six initially nonprivate rows. Add a disjoint distractor with 25 Exact-One rows \((h,p_i,q_i)\), with \(p_i,q_i\) distinct and private. Every distractor row has syntactic score 27 and is already reducible by private-slot elimination. Its probe covers zero relevant rows. In the compiled union of a five-rim wheel, a six-rim wheel and the distractor (49,927 columns), the frequency score picks a distractor. Guaranteed coverage chooses a row in each wheel and covers all 13 relevant rows with two probes. Two are necessary for this certificate since neither disjoint wheel can affect the other. The actual tests checked all nine joint outcomes for reducibility, and exercised the guarantee on a further 800 small random signed instances. No optimality claim is made for end-to-end search or counting.
+
+<details><summary>Reproducible coverage checks (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, factors, scc, wheel, encode, and recover.
+
+~~~js
+function machinery(R,m){
+ const seen=new Set(),F=R.filter(row=>{
+  const k=row.map(([v,d])=>2*v+d).sort((a,b)=>a-b).join();
+  if(seen.has(k))return false;seen.add(k);return true;
+ });
+ const freq=Array(m).fill(0);F.forEach(row=>row.forEach(([v])=>freq[v]++));
+ function close(assumptions){
+  const A=Array(m).fill(-1);let changed=false;
+  const set=(v,d)=>{if(A[v]===d)return true;if(A[v]!==-1)return false;A[v]=d;changed=true;return true;};
+  for(let [v,d] of assumptions)if(!set(v,1^d))return null;
+  do{changed=false;
+   for(let row of F){
+    let h=0,live=[];for(let [v,d] of row)if(A[v]<0)live.push([v,d]);else h+=A[v]^d;
+    if(h>1||(!h&&!live.length))return null;
+    if(h){for(let [v,d] of live)if(!set(v,d))return null;}
+    else if(live.length===1){const [v,d]=live[0];if(!set(v,1^d))return null;}
+   }
+  }while(changed);
+  return A;
+ }
+ const U=F.flatMap((row,i)=>row.every(([v])=>freq[v]>1)?[i]:[]);
+ const C=F.map(row=>{
+  const viable=row.map(s=>close([s])).filter(a=>a!==null);
+  return U.filter(i=>viable.every(a=>F[i].some(([v])=>a[v]>=0)));
+ });
+ function score(row){return row.reduce((p,[v])=>p+freq[v],0);}
+ let remaining=new Set(U),plan=[];
+ while(remaining.size){
+  let j=-1,best=0;
+  C.forEach((v,i)=>{const a=v.filter(k=>remaining.has(k)).length;if(a>best){best=a;j=i;}});
+  if(j<0)throw Error('every row can cover itself');
+  C[j].forEach(k=>remaining.delete(k));plan.push(j);
+ }
+ const top=F.reduce((a,b)=>score(a)>=score(b)?a:b);
+ const S=F.flatMap((r,i)=>{
+  let A=r.map(x=>close([x])).filter(x=>x!==null);
+  if(!A.length)return [U.length];
+  let fixed=Array.from({length:m},(_,j)=>A.every(x=>x[j]>=0));
+  return [U.filter(v=>F[v].some(([j])=>fixed[j])).length];
+ });
+ let leaves=0;
+ function check(i,A){
+  const X=close(A);if(!X){leaves++;return;}
+  if(i<plan.length){F[plan[i]].forEach(x=>check(i+1,A.concat([x])));return;}
+  const L=F.map(row=>row.filter(([v])=>X[v]<0));
+  const f=Array(m).fill(0);L.forEach(row=>row.forEach(([v])=>f[v]++));
+  if(L.some(row=>row.length===3&&row.every(([v])=>f[v]>1)))throw Error('not a backdoor');
+  leaves++;
+ }
+ check(0,[]);
+ return {bad:U.length,plan:plan.map(i=>score(F[i])),coverage:plan.map(i=>C[i].length),top:score(top),topCoverage:C[F.indexOf(top)].length,topFixedIntersection:S[F.indexOf(top)],maxFixedIntersection:Math.max(...S),leaves};
+}
+for(const [rims,d] of [[[5],0],[[6],25],[[5],25],[[5,6],25]]){
+ let F=[],Z=[];
+ for(let r of rims){
+  const {F:G,z}=wheel(r),o=Z.length;
+  F.push(...G.map(row=>row.map(v=>v+o)));Z.push(...z);
+ }
+ if(d){let h=Z.length;Z.push(1);
+  for(let i=0;i<d;i++){let p=Z.length;Z.push(0,0);F.push([h,p,p+1]);}
+ }
+ const [H]=encode(F,Z),{b,c}=passive(H),q=binary(c,b,7),[R,m]=recover(q),o=machinery(R,m);
+ const w=rims.reduce((s,r)=>s+r+1,0);
+ if(o.bad!==w||o.plan.length!==rims.length||o.leaves!==3**rims.length||d&&o.topCoverage!==0)
+  throw Error('failed recovery '+JSON.stringify(o));
+ console.log(rims,d,c.length,o);
+}
+let n=6,seed=991;const rng=b=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%b;
+for(let i=0;i<800;i++){
+ const F=[],k=1+rng(10);for(let j=0;j<k;j++){
+  const S=new Set();while(S.size<3)S.add(rng(n));
+  F.push([...S].map(v=>[v,rng(2)]));
+ }
+ machinery(F,n);
+}
+console.log('800 signed cross-checks');
+~~~
+
+</details>
