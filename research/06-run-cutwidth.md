@@ -3410,3 +3410,109 @@ for(const [r,s] of [[3,3],[3,4],[4,4],[4,5],[5,6]]) console.log(sharedVeto(r,s))
 ~~~
 
 </details>
+
+## Recovering the same blocks when exterior ports have degree two
+
+The incidence cutoff above is sufficient but not necessary for this particular block. After affine closure, form the graph on ternary rows with an edge for each variable of incidence exactly two. Each promised block has a four-cycle on a1,b0,a2,b1 and a pendant row a0 attached to b0. Ignore incidences of size at least three while finding these cores; retain the variables themselves for reconstructing the projected graph.
+
+Every exterior edge remaining in the row graph joins two distinct blocks at rows of type a1 or a2. Such edges form a matching on the rows, since each of these rows has only one exterior slot. A four-cycle crossing block boundaries cannot use just one exterior edge, because it could not return to its starting block. It cannot use three or more, since the exterior edges form a matching. With two, the cycle must alternate exterior and internal edges, but no internal edge joins two a-type rows. Hence every four-cycle is exactly the core of one block.
+
+Of the four core rows, only b0 has an outside neighbor with two singleton variables: its pendant a0. The b1 row opposite it contributes its singleton pin. Keep one of a0's two slots free and pin the other, together with the b1 slot, inactive. Each neighbor of b0 on the cycle contributes its one non-core variable as an exterior port, even when that variable appears once or twice. This is a geometric recovery guarantee for loop-free promised compositions, not a recognizer theorem for arbitrary recovered formulas.
+
+As a separate counting check, the projected two-bit weight matrix is M = [[2,1],[1,0]]. On an n-vertex path the count is the sum of the entries of M^(n-1); on an n-cycle it is tr(M^n), by expanding the matrix products over all bits. Since M² = 2M+I, both sequences obey the corresponding second-order recurrence. This counts assignments with the recovered pins in place, not the unrestricted target.
+
+The checker reverses compiler input rows, then recovers the cores from the physical binary instance without a row map. It compares nine exact contractions of the original ternary factors plus pins against independent enumeration on the input network and recovered network. The path cases have degree-one and degree-two ports, the cycles only degree-two ports, and the final example also includes degree-three and degree-four ports. At twelve vertices the path has 27,720 and the cycle 39,202 extensions, with 2,337 and 2,527 physical columns respectively.
+
+<details>
+<summary>Exact physical checks with degree-two ports</summary>
+
+Reuse the preceding bits, propagate, passive, affine, factors, scc, binary and pinned countAffine definitions.
+
+~~~js
+function compileVeto(n,edges) {
+ const N=5*edges.length,F=Array.from({length:N},()=>[]);let nv=n;
+ for(const [h,[i,j]] of edges.entries()){
+   const k=5*h;
+   for(let a=0;a<3;a++)for(let b=3;b<5;b++)if(a!==0||b!==4) {
+     F[k+a].push(nv);F[k+b].push(nv++);
+   }
+   F[k+1].push(i);F[k+2].push(j);
+ }
+ for(const a of F)while(a.length<3)a.push(nv++);
+ const used=new Map(),mid=[];
+ function take(i,S){for(const v of F[i])if(!S.has(v)){S.add(v);const k=used.get(v);
+  if(k===undefined||take(k,S)){used.set(v,i);mid[i]=v;return true;}
+ }return false;}
+ F.reverse();
+ F.forEach((a,i)=>{if(!take(i,new Set()))throw Error('centres');});
+ const {b,c}=passive(F.map((a,i)=>{const [x,y]=a.filter(v=>v!==mid[i]);return [x,mid[i],y]}));
+ const q=binary(c,b,7);if(q.fail)throw Error('unexpected contradiction');
+ return {q,columns:c.length};
+}
+
+function locateVeto(q) {
+ const R=factors(q),inc=new Map(),adj=R.map(()=>new Map()),pol=R.map(()=>new Map());
+ R.forEach(({V,A},i)=>{
+  const d=[...Array(8).keys()].find(m=>A.size===3&&V.every((v,p)=>A.has(m^(1<<p))));
+  if(V.length!==3||d===undefined)throw Error('not Exact-One');
+  V.forEach((v,p)=>{const x=(d>>p)&1;
+   if(!inc.has(v))inc.set(v,[]);
+   if(inc.get(v).some(([j,y])=>y!==x))throw Error('polarity');
+   inc.get(v).push([i,x]);pol[i].set(v,x);
+  });
+ });
+ for(const [v,I] of inc)if(I.length===2){
+  const [[a],[b]]=I;if(adj[a].has(b))throw Error('parallel row edges');
+  adj[a].set(b,v);adj[b].set(a,v);
+ }
+ const cores=new Map();
+ for(let a=0;a<R.length;a++)for(const b of adj[a].keys())for(const c of adj[b].keys())
+  if(c!==a)for(const d of adj[c].keys())if(d!==b&&adj[d].has(a)){
+   const key=[a,b,c,d].sort((x,y)=>x-y).join(':');cores.set(key,[a,b,c,d]);
+  }
+ const cover=new Set(),pins=new Map(),edges=[];
+ for(const C of cores.values()){
+  const S=new Set(C),out=i=>R[i].V.filter(v=>!inc.get(v).some(([j])=>j!==i&&S.has(j)));
+  const anchor=C.flatMap(i=>[...adj[i]].filter(([j])=>!S.has(j)&&R[j].V.filter(v=>inc.get(v).length===1).length===2).map(([j,v])=>[i,j,v]));
+  if(anchor.length!==1)throw Error('anchor');
+  const [[b,a,join]]=anchor,k=C.indexOf(b);
+  for(const i of C.concat(a)){if(cover.has(i))throw Error('overlap');cover.add(i);}
+  const one=L=>{if(L.length!==1)throw Error('expected single port');return L[0];};
+  const b1=C[(k+2)%4],side=[C[(k+1)%4],C[(k+3)%4]];
+  const e=side.map(i=>one(out(i)));
+  if(one(out(b))!==join||e[0]===e[1])throw Error('port layout');
+  const p=one(out(b1)),[free,inactive]=R[a].V.filter(v=>v!==join);
+  if([p,free,inactive].some(v=>inc.get(v).length!==1))throw Error('non-private slot');
+  pins.set(p,pol[b1].get(p));pins.set(inactive,pol[a].get(inactive));edges.push(e);
+ }
+ if(cover.size!==R.length||inc.size!==q.variables.length)throw Error('not fully recognized');
+ return {edges,pins};
+}
+function bruteVeto(edges){
+ const V=[...new Set(edges.flat())],ix=new Map(V.map((v,i)=>[v,i]));let count=0n;
+ for(let s=0;s<2**V.length;s++){
+  let w=1n;
+  for(const [u,v] of edges){const a=(s>>ix.get(u))&1,b=(s>>ix.get(v))&1;
+   if(a&&b){w=0n;break;}if(!a&&!b)w*=2n;
+  }
+  count+=w;
+ }
+ return count;
+}
+function testDegreeTwo(n,E){
+ const {q,columns}=compileVeto(n,E),{edges,pins}=locateVeto(q),got=countAffine(q,pins);
+ const want=bruteVeto(E);
+ if(got.value!==want||bruteVeto(edges)!==want||edges.length!==E.length)throw Error('count');
+ const deg=E=>{const D=new Map();for(const v of E.flat())D.set(v,(D.get(v)??0)+1);return [...D.values()].sort((a,b)=>a-b).join(':');};
+ if(deg(edges)!==deg(E))throw Error('degrees');
+ return [n,E.length,columns,got.width,String(want)];
+}
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+for(const n of [3,4,8,12]){
+ console.log('path',testDegreeTwo(n,seq(n-1,i=>[i,i+1])));
+ console.log('cycle',testDegreeTwo(n,seq(n,i=>[i,(i+1)%n])));
+}
+console.log('mixed',testDegreeTwo(10,[[0,1],[1,2],[2,0],[0,3],[0,4],[2,5],[5,6],[6,7],[7,2],[8,9]]));
+~~~
+
+</details>
