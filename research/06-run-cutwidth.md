@@ -2988,3 +2988,167 @@ console.log('800 signed cross-checks');
 ~~~
 
 </details>
+
+### Counting signed binary residuals by shared interfaces
+
+The previous backdoor is a decision criterion. A count needs to retain
+the multiplicity of valid completions, but it does not always need the
+individual values of all the live variables. Here is a sufficient
+compression criterion for the branch in which all remaining ternary rows
+have a private slot. It applies to the signed binary vetoes that result
+from eliminating those slots; it does not assert anything about a
+general residual or the cost of finding a good backdoor.
+
+Write a veto as the unordered pair of assignments it forbids together,
+\(((u,p),(v,q))\), on distinct Boolean variables. Deduplicate identical
+vetoes. For variable \(u\) form the exact set of triples
+\((v,p,q)\) from all vetoes incident to \(u\). Group equal sets, treating
+the neighbor's identity and **both forbidden values** as part of the key.
+Equal keys are a stronger condition than equal degrees or even equal
+unsigned neighborhoods.
+
+A class has no internal veto: two adjacent variables could not have
+equal sets, since the incident veto would put the other variable in each
+key, but never itself. Across two distinct classes every particular
+forbidden value pair is either absent or present between every pair of
+members. To see the latter, replace its endpoint in the first class
+using equality of keys and then replace its endpoint in the second.
+Consequently a class can send the set of values realized among its
+members: \(\{0\},\{1\},\{0,1\}\). A veto of type \((p,q)\) between
+classes fails exactly when their realized sets contain \(p\) and \(q\)
+respectively. For \(r\) members the three states have weights
+\(1,1,2^r-2\). Multiplying these weights and summing over class states
+counts the original satisfying Boolean assignments exactly. Forced
+constants or unary conditions must already be propagated; a
+nonconstant completion factor cannot simply be discarded. In a monotone
+veto system the two states containing the forbidden value can be merged,
+giving the familiar empty/nonempty independent-set weights.
+
+**Three states can matter even for a path of classes.** Let \(B\) have
+\(r\ge2\) members and let \(a,c\) be singletons. For every \(b\in B\)
+forbid \((a=1,b=1)\) and \((b=0,c=1)\). With \((a,c)=(1,0)\), exactly
+the all-zero \(B\) survives; with \((0,1)\), exactly the all-one \(B\)
+survives; with \((0,0)\), all \(2^r\) choices survive. A mixed \(B\) is
+distinguished from each constant state by one of those two one-sided
+queries, so even unweighted compatibility under arbitrary external
+assignments has three different profiles. The full count is \(2^r+2\).
+
+An exact enumeration over the classes costs at most \(3^k\) trials for
+\(k\) classes. Alternatively, the same small-domain weighted factors
+can be summed along an elimination order of width \(w\) in
+\(\operatorname{poly}(\text{input})\,3^{w+1}\) elementary arithmetic
+operations, by ordinary [bucket elimination](https://doi.org/10.1016/S0004-3702(99)00059-4).
+No novelty is claimed for graph twin reduction in the unsigned case or
+variable elimination. The specialization here is the signed
+three-state interface and the checks on physical recovery.
+
+**Physical test, preserving multiplicity.** Start with distinct
+positive Exact-One rows \((x_i,y_j,s_{ij})\) for the edges of
+\(K_{a,b}\), with \(a,b\ge2\) and private \(s_{ij}\), and use the earlier
+triplicated \(K_{2,3}\) encoding and pinned compiler. After recovering
+the blocks from physical factors, each valid boundary pattern deletes
+one of the three marked vertices of its \(K_{2,3}\). What remains is
+\(K_{2,2}\), with exactly **two** internal matchings. The resulting
+support constraint on the three boundary bits is still Exact-One,
+but each of the \(3ab\) disjoint internal blocks contributes a factor
+of two to the physical count, including the duplicate supports.
+Deduplicating support and eliminating each private slack gives
+\(x_i+y_j\le1\) everywhere. Thus there are \(2^a+2^b-1\) feasible
+boundary assignments and
+\[
+  2^{3ab}\,(2^a+2^b-1)
+\]
+selections in the compiled family. The factor \(2^{3ab}\) is not
+inferred from a generic support table; it is proved using the recovered
+matching structure. With the opposite signed representation of all
+occurrences of a particular bit, the numerical count is unchanged.
+
+Before grouping, the projected binary interaction graph \(K_{a,b}\)
+has elimination width \(\min(a,b)\): any first vertex has at least that
+many neighbors, and eliminating all vertices of the larger side first
+attains the bound. After grouping, it is a single edge. The extractor
+is given only the physical columns and target; it finds the two shores
+by matching signed incidence keys, not using the construction's vertex
+names. This is a separation between unsimplified binary width and
+quotient width, not a way to count every 2-SAT instance or to compress
+every cut.
+
+**Checks.** Recovery and weighted counting passed on the four instances
+of 1,967, 2,927, 5,787 and 16,697 physical columns. The respective
+boundary counts were 7, 11, 23 and 159. Independent elimination on
+the physical factors checked the full counts on the first three:
+28,672, 2,883,584 and 1,580,547,964,928. The signed quotient agreed
+with enumeration on 500 small signed systems and 400 additional
+signed blow-ups, and matched the closed form on 12 signed paths.
+These tests do not compare running times.
+
+<details><summary>Reproducible counting checks (JavaScript)</summary>
+
+Reuse the earlier definitions of passive, bits, propagate, affine (with
+seeds), binary, factors, scc, countAffine, encode, and recover.
+The reference checker enumerates quotient states, rather than
+implementing treewidth-based elimination here.
+
+~~~js
+function quotient(E,n){
+ const S=Array.from({length:n},()=>new Set());
+ for(const [[a,x],[b,y]] of E){S[a].add([b,x,y].join(':'));S[b].add([a,y,x].join(':'));}
+ const ids=new Map(),g=[],M=S.map(s=>{const key=[...s].sort().join(',');if(!ids.has(key)){ids.set(key,g.length);g.push(0);}const j=ids.get(key);g[j]++;return j;});
+ const P=E.map(([[a,x],[b,y]])=>[M[a],x,M[b],y]), A=Array(g.length).fill(0);
+ if(P.some(([a,,b])=>a===b))throw Error('internal pair');
+ let ans=0n;
+ function walk(i,p){if(i===g.length){if(P.every(([a,x,b,y])=>!(A[a]>>x&1)||!(A[b]>>y&1)))ans+=p;return;}
+   const W=[0n,1n,1n,(1n<<BigInt(g[i]))-2n];
+   for(let j=1;j<=3;j++)if(W[j]){A[i]=j;walk(i+1,p*W[j]);}
+ }
+ walk(0,1n);return [ans,g.sort((a,b)=>a-b)];
+}
+function privateVetoes(R,m){
+ const D=new Map();
+ for(const row of R)D.set(row.map(([v,d])=>2*v+d).sort((a,b)=>a-b).join(','),row);
+ const F=[...D.values()], f=Array(m).fill(0), idx=new Map();F.flat().forEach(([v])=>f[v]++);
+ const E=F.map(row=>{const p=row.findIndex(([v])=>f[v]===1);
+   if(row.length!==3||p<0)throw Error('not private ternary');
+   return row.filter((_,k)=>k!==p).map(([v,d])=>{if(!idx.has(v))idx.set(v,idx.size);return [idx.get(v),1^d];});
+ });
+ if(idx.size+F.length!==m||f.includes(0))throw Error('missing variable');
+ return [E,idx.size];
+}
+for(const [a,b] of [[2,2],[2,3],[3,4],[5,7]]){
+ let F=[],n=a+b;
+ for(let i=0;i<a;i++)for(let j=0;j<b;j++)F.push([i,a+j,n+F.length]);
+ let [H]=encode(F,Array.from({length:n+F.length},(_,i)=>+(i>=n)));
+ let {c,b:bits}=passive(H),q=binary(c,bits,7);if(q.fail)throw Error('compiler');
+ const [R,m]=recover(q), [E,v]=privateVetoes(R,m), [count,G]=quotient(E,v);
+ const want=(1n<<BigInt(a))+(1n<<BigInt(b))-1n, full=count<<BigInt(R.length);
+ if(count!==want||v!==n||G.join()!==[a,b].join()||R.length!==3*F.length)throw Error('quotient count');
+ if(a<=3&&countAffine(q).value!==full)throw Error('physical weighted count');
+ console.log(a,b,c.length,R.length,String(count),String(full));
+}
+function direct(E,n){
+ let p=0n;for(let i=0;i<(1<<n);i++)if(E.every(([[a,x],[b,y]])=>((i>>a)&1)!==x||((i>>b)&1)!==y))p++;return p;
+}
+for(let r=1;r<=12;r++){
+ let E=[];for(let i=1;i<=r;i++)E.push([[0,1],[i,1]],[[i,0],[r+1,1]]);
+ let [ans,G]=quotient(E,r+2);
+ if(ans!==(1n<<BigInt(r))+2n||G.join()!==[1,1,r].join())throw Error('signed path');
+}
+let seed=487;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+for(let t=0;t<500;t++){
+ let n=2+rand(8), E=[];
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let mask=0;mask<4;mask++)
+ if(!rand(8))E.push([[a,mask>>1],[b,mask&1]]);
+ if(quotient(E,n)[0]!==direct(E,n))throw Error('signed check');
+}
+for(let t=0;t<400;t++){
+ let g=2+rand(4),G=Array.from({length:g},()=>1+rand(2)),N=0,V=G.map(h=>Array.from({length:h},()=>N++)),E=[];
+ for(let a=0;a<g;a++)for(let b=a+1;b<g;b++)for(let i=0;i<4;i++)if(!rand(5))
+ for(const u of V[a])for(const v of V[b])E.push([[u,i>>1],[v,i&1]]);
+ const [ans,Q]=quotient(E,N);
+ if(ans!==direct(E,N)||Q.length>g)throw Error('blowup check');
+}
+console.log('500 signed checks, 400 signed blowups and 12 signed paths');
+~~~
+
+</details>
