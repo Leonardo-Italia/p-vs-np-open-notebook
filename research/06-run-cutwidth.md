@@ -2033,3 +2033,73 @@ console.log({cases,newRefute,fewer,no,red,ex2});
 ~~~
 
 </details>
+
+
+## Modulo three sees contradictions only after disentangling the compiled wires
+
+**Raw equations can be completely blind.** In characteristic three a carry edge has coefficient $-2=1$ at its lower column and $+1$ at its upper one. A selection edge also has coefficient $+1$ at both ends. With the two external carries fixed to zero, the raw coefficient matrix is the unsigned incidence matrix of the connected physical multigraph. If that graph contains an odd cycle, the matrix has full row rank: a left-kernel vector must alternate sign across every edge, but the odd cycle forces its value, hence all values, to be zero. Thus the raw modulo-three relaxation is consistent for **every** target on such a graph; the relaxation allows the field value 2 in place of a Boolean value. This is the usual incidence-rank argument (see [Godsil and Royle, Theorem 8.2.1](https://www.cs.cmu.edu/afs/cs/user/glmiller/public/Scientific-Computing/F-09/RelatedWork/GodsilRoyle163-179.pdf#page=6)). Every instance produced by the seven-column pinned compiler has such a triangle already in a pin: two selection edges $1\!-\!2$ and $2\!-\!0$ and the carry edge $0\!-\!1$, in its local ranks. The alternating compiler has a triangle inside the displayed six-column bridge, on local ranks $1,2,5$.
+
+**A family missed by all the preceding local parity and implication passes.** For $m\ge4$ use the pinned layout on the clauses
+\[
+  x_i+x_{i+1}+x_{i+2}=1,\qquad i\in\mathbb Z/m\mathbb Z ,
+\]
+with exactly this order of the three slots in each clause. The centre slot is different in every clause and belongs to a different variable's numerical block. Any numerical window of length at most seven includes at most one centre: variable blocks are separated by the intervening pins and reset. This statement remains true if disconnected selection fragments are allowed.
+
+To see why the local relaxation cannot refute, give arbitrary Boolean values to the $m$ source variables and construct all physical wire values by the substitutions in the preceding pinned-layout proof. They satisfy every column except possibly the centre column of each clause, where exactly the displayed clause must hold. In particular any window has support rows coming from every source assignment satisfying at most its one centre clause. Conditioned on the intended wire identifications, each of the $m$ bits takes both values in these supports. The only possible missing pair across distinct source bits is their both being true, when both are in that centre clause: a one-hot relation on three distinct variables projects onto $00,01,10$. Thus local parity cannot identify two distinct source bits or fix one; projected implications between distinct source bits can only go from a true literal to a false literal. They cannot form a strongly connected component merging different bits or a bit and its complement. Formally, until the intended identifications have been made, the same assigned physical rows give a subset of every current window's surviving rows, so any extracted relation must respect these supports as well. Constant wires only give tautologies on those supports; implication arcs involving constants cannot make any unfixed source literal impossible. Together with the earlier proof that cap seven suffices to discard all auxiliary classes, this gives exactly $m$ unfixed classes and $m$ remaining one-hot factors. Yet the instance is unsatisfiable whenever $3$ does not divide $m$.
+
+**A global check without compiler recognition.** After any sound constant/equality/complement substitutions, turn each retained original equation back into a linear integer row in the unfixed representatives, using $1-u$ for a complemented bit. An inconsistency over $\mathbb F_3$ now certifies zero Boolean solutions. No origin labels or explicit recognition of the source clauses are needed. In the family above the reduced nontrivial rows, after possible individual variable complements, are exactly the displayed $m$ rows. Adding them gives $3\sum_i x_i=m$, impossible modulo three unless $3\mid m$. If $3\mid m$, subtracting neighbouring rows gives $x_i=x_{i+3}$ and the family has exactly three solutions. Over any field of characteristic different from three, the reduced linear relaxation for this family alone always admits all variables equal to $1/3$. It is the **order of passes** that matters here: the blind raw linear relaxation does not expose the obstruction, and neither does the local simplification alone. This is an explicit separation for these procedures, not completeness of the combined test.
+
+The reference check runs standard Gaussian elimination on the raw rows and on the rows after local substitutions, then compares with exact Boolean elimination, for $m=4,5,6,7,10,16,30,31,50$. At $m=50$ the 1,307 raw rows have rank 1,307 and are consistent modulo three; after substitution the rank is 49 on 50 remaining classes and the right-hand side is inconsistent. All nine cases have the stated behaviour.
+
+<details>
+<summary>Executable JavaScript check</summary>
+
+Use the earlier helper definitions through binary and countAffine, before their previous test loops. Append the following.
+
+~~~js
+function rankCheck(c,b,q=null,p=3){
+ const n=c.length;
+ const inc=Array.from({length:n},()=>[]);
+ c.forEach((v,i)=>{inc[v].push(i);inc[c[(i+1)%n]].push(i);});
+ const S=q?q.variables:Array.from({length:2*n-1},(_,i)=>i);
+ const loc=new Map(S.map((v,i)=>[v,i])),k=S.length;
+ const M=Array.from({length:n},(_,i)=>{
+  const a=new Int32Array(k+1);a[k]=b[i];
+  const row=inc[i].map(w=>[w,1]);
+  if(i)row.push([n+i-1,1]);
+  if(i<n-1)row.push([n+i,-2]);
+  for(const [w,z] of row){
+   const [r,d]=q?q.rep[w]:[w,0];
+   if(r>=0)a[loc.get(r)]+=z*(1-2*d);
+   a[k]-=z*d;
+  }
+  return a.map(x=>(x%p+p)%p);
+ });
+ let rank=0;
+ for(let j=0;j<k;j++){
+  const i=M.findIndex((a,i)=>i>=rank&&a[j]);
+  if(i<0)continue;
+  [M[rank],M[i]]=[M[i],M[rank]];const a=M[rank],u=a[j];
+  let inv=1;while((inv*u)%p!==1)inv++;
+  for(let t=j;t<=k;t++)a[t]=(a[t]*inv)%p;
+  for(let r=rank+1;r<n;r++){
+   const h=M[r][j];if(!h)continue;
+   for(let t=j;t<=k;t++)M[r][t]=(M[r][t]-h*a[t]+p*p)%p;
+  }
+  rank++;
+ }
+ return {rank,consistent:M.slice(rank).every(a=>a[k]===0)};
+}
+
+for(const m of [4,5,6,7,10,16,30,31,50]){
+ const F=Array.from({length:m},(_,i)=>[i,(i+1)%m,(i+2)%m]),{c,b}=passive(F);
+ const a=binary(c,b,7);if(a.fail||a.variables.length!==m||factors(a).length!==m)throw Error("unexpected local deduction");
+ const raw=rankCheck(c,b), after=rankCheck(c,b,a), after5=rankCheck(c,b,a,5);
+ if(!raw.consistent||raw.rank!==c.length||after.consistent!==(m%3===0)||!after5.consistent)throw Error("bad modular result");
+ const exact=countAffine(a).value;
+ if(exact!==(m%3===0?3n:0n))throw Error("wrong Boolean count");
+ console.log(m,c.length,raw.rank,after.rank,after.consistent);
+}
+~~~
+
+</details>
