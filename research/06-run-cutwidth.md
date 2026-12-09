@@ -1587,3 +1587,136 @@ for(const [h,N,pins,fixed,k] of [[1,73,7,123,17],[2,99,9,163,26],[10,307,25,483,
 ~~~
 
 </details>
+
+
+## Parity classes shrink the residual instance without reading the compiler syntax
+
+Unary window propagation can be extended by recording an equality or a complement relation between two still-unfixed wires whenever all surviving rows of some window agree on their XOR. Keep these equations in a disjoint-set structure with parities. Include one distinguished wire fixed to zero, so a unary assignment is the same kind of merge. Reject a contradictory merge or a window with no rows. This is a closure under *pair relations forced by exact local rows*, not an affine approximation of the full solution set.
+
+**Soundness and exact count.** Each new equality holds in every original solution, by restricting that solution to a surviving row of the window. Hence each original solution determines one assignment to the final *unfixed* parity classes. Conversely replace each physical wire by its class bit XOR its recorded offset (or its recorded constant). Impose every **original** column equation after substitution. Each assignment satisfying those factors lifts uniquely to physical wires; the carry equations force the unique carry chain for that selection. Thus the quotient factors preserve the count without multiplying overlapping windows, without giving a weight to a merely admissible affine pattern, and without omitting free classes that cease to occur in any nontrivial factor. Each substituted factor has arity at most four, even if a class occurs in many columns. Standard variable elimination can count those factors; its cost depends on the resulting elimination width and is not bounded by the propagation cost.
+
+**Queue bound.** If the closure changes the representative of a class, requeue every window mentioning a member of that moved class. If a window has no moved wire, neither its internal class equalities nor its unary values can change. Attach smaller free classes to larger ones, except that the distinguished zero class always absorbs the other class. A wire therefore moves $O(\log(N+1))$ times before it is fixed. With $O(L^2)$ windows per wire this gives $O(N L^2\log(N+1))$ visits. Each visit uses $O(L^2 2^L)$ row work and at most $O(L^2)$ parity merges, whose root lookups take $O(\log(N+1))$ even without path compression. The carry-window generation and the small-to-large member-list updates fit within the resulting $O(NL^4(2^L+\log(N+1))\log(N+1))$ bound. This accounts only for preprocessing.
+
+**A strict separation from unary windows.** For selection order $(0,1,2,3,4)$ and target 16, let $x_i$ be the edge bit from $i$ to $i+1$ modulo five. The exact window $[0,2]$ forces $x_2=x_4$ (enumerate its four incident edge bits and the known incoming zero); the exact window $[2,4]$ forces $x_2\ne x_4$ (enumerate its four incident edge bits and the incoming carry, requiring the outgoing zero). Neither unary domain loses a value for these two bits at the length-three fixed point. The parity merges detect the contradiction. Across all 8,560 small cycle/target cases used above, counting the substituted original equations agreed with independent numerical enumeration. Parity propagation refuted 792 further cases beyond unary windows, and on 2,048 cases surviving both preprocessors it left fewer free bits. These figures do not assert completeness of the preprocessor alone.
+
+**Compiled example without identification.** Apply length-seven windows with only the bits and selection order to the overlapping-clause chains from the preceding section. The reference code greedily eliminates the class with the fewest current neighbours and records the maximum number of neighbours at elimination. These are finite checks; the prototype is not an efficient implementation of the greedy choice.
+
+| Clauses | Columns | Windows visited | Free classes | Nontrivial original factors after substitution | Elimination width | Exact count |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 73 | 236 | 3 | 1 | 2 | 3 |
+| 2 | 99 | 323 | 4 | 2 | 2 | 3 |
+| 10 | 307 | 1034 | 12 | 10 | 2 | 3 |
+| 30 | 827 | 2794 | 32 | 30 | 2 | 3 |
+| 100 | 2647 | 8954 | 102 | 100 | 2 | 3 |
+
+The ten-clause case previously left a 98-column component after unary propagation. Here it reduces to twelve free bits and ten factors of at most three variables without recognizing the layout as a compiler output. The method is sound on arbitrary single cycles, but no claim is made that arbitrary instances reduce to bounded width.
+
+<details>
+<summary>Executable JavaScript check</summary>
+
+Add the following after the preceding check's helper functions (propagate, perm, bits, and passive), or evaluate in the same scope after running its tests.
+
+~~~js
+function affine(c,b,L){
+ const n=c.length, {R}=propagate(c,b,L), K=2*n-1;
+ const P=Array.from({length:K+1},(_,i)=>i), X=P.map(()=>0), M=P.map(i=>[i]);
+ const I=P.map(()=>[]), Q=R.map((_,i)=>i), queued=new Set(Q);
+ R.forEach(({W},j)=>W.forEach(w=>I[w].push(j)));
+ function put(w){for(const j of I[w])if(!queued.has(j)){queued.add(j);Q.push(j);}}
+ function root(i){
+  if(P[i]===i)return [i,0];
+  const [r,d]=root(P[i]);X[i]^=d;P[i]=r;return [r,X[i]];
+ }
+ function merge(a,b,d){
+  let [u,x]=root(a),[v,y]=root(b);
+  if(u===v)return (x^y)===d?0:-1;
+  if(v===K||u!==K&&M[u].length<M[v].length)[u,v]=[v,u];
+  P[v]=u; X[v]=x^y^d;
+  for(const w of M[v]){M[u].push(w);put(w);}M[v]=[];return 1;
+ }
+ let visits=0;
+ for(let t=0;t<Q.length;t++){
+   const j=Q[t];queued.delete(j);visits++;
+   const {W,rows}=R[j];
+   const ref=W.concat(K).map(root);
+   const live=rows.filter(row=>{
+    const A=new Map();
+    return ref.every(([r,d],i)=>{
+     const q=(i===W.length?0:row[i])^d;
+     if(A.has(r))return A.get(r)===q;
+     A.set(r,q);return true;
+    });
+   });
+   if(!live.length)return {fail:true,visits};
+   for(let i=0;i<ref.length;i++)for(let j=0;j<i;j++){
+    const a=live[0][i]??0,b=live[0][j],d=a^b;
+    if(live.every(row=>((row[i]??0)^row[j])===d)){
+     const ans=merge(i===W.length?K:W[i],W[j],d);
+     if(ans<0)return {fail:true,visits};
+    }
+   }
+ }
+ const [kr,kx]=root(K), variables=new Set();
+ const rep=Array.from({length:K},(_,i)=>{
+  let [r,x]=root(i); if(r!==kr)variables.add(r);return r===kr?[-1,x^kx]:[r,x];
+ });
+ return {fail:false,visits,rep,variables:[...variables],R};
+}
+function factors(q){
+ const F=[];
+ for(const {a,z,W,rows} of q.R)if(a===z){
+  let V=[...new Set(W.map(w=>q.rep[w][0]).filter(v=>v>=0))].sort((a,b)=>a-b);
+  const I=new Map(V.map((v,i)=>[v,i])), A=new Set();
+  for(let m=0;m<2**V.length;m++)
+   if(rows.some(row=>W.every((w,i)=>{const [r,x]=q.rep[w];return (x^(r<0?0:(m>>I.get(r))&1))===row[i];})))A.add(m);
+  if(A.size<2**V.length)F.push({V,A});
+ }
+ return F;
+}
+function countAffine(q){
+ if(q.fail)return {value:0n,width:0};
+ let F=factors(q).map(({V,A})=>({V,T:Array.from({length:2**V.length},(_,i)=>A.has(i)?1n:0n)}));
+ const rem=new Set(q.variables);let width=0;
+ while(rem.size){
+  let x=-1,W=null,L=null;
+  for(let r of rem){
+   const B=F.filter(f=>f.V.includes(r)), U=[...new Set(B.flatMap(f=>f.V))].filter(v=>v!==r);
+   if(x===-1||U.length<W.length){x=r;W=U;L=B;if(!U.length)break;}
+  }
+  width=Math.max(width,W.length);
+  if(width>18)return {width,value:null};
+  rem.delete(x); const stay=new Set(L);
+  const U=W.concat(x),ix=new Map(U.map((v,i)=>[v,i]));
+  const J=L.map(f=>f.V.map(v=>ix.get(v)));
+  const T=Array.from({length:2**W.length},(_,m)=>{
+   let s=0n;for(let z=0;z<2;z++){
+    let p=1n, idx=m|(z<<W.length);
+    L.forEach((f,i)=>{let j=J[i].reduce((acc,t,k)=>acc|(((idx>>t)&1)<<k),0);p*=f.T[j];});s+=p;
+   }return s;
+  });
+  F=F.filter(f=>!stay.has(f));F.push({V:W,T});
+ }
+ return {value:F.reduce((p,f)=>p*f.T[0],1n),width};
+}
+
+let cases=0,newRefute=0,newRelations=0, example=null, unfixedExample=null;
+for(let n=3;n<=6;n++)for(const p of perm(Array.from({length:n-1},(_,i)=>i+1))){
+ const c=[0,...p],N=1<<n,w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])),s=new Int32Array(N);
+ for(let m=0;m<N;m++){let t=w.reduce((j,v,i)=>j+v*((m>>i)&1),0);if(t<N)s[t]++;}
+ for(let t=0;t<N;t++){
+  let b=bits(t,n),q=affine(c,b,3),z=countAffine(q),g=propagate(c,b,3); cases++;
+  if(z.value!==BigInt(s[t]))throw Error("wrong count "+[c,t,z.value,s[t]]);
+  if(q.fail&&!g.fail){newRefute++;if(!example)example=[c,t,s[t]];}
+  if(!q.fail&&!g.fail&&q.variables.length<g.D.filter(x=>x===3).length){newRelations++;if(!unfixedExample&&s[t]>1)unfixedExample=[c,t,s[t]];}
+ }
+}
+console.log({cases,newRefute,newRelations,example,unfixedExample});
+for(const [h,N,visits,k,gs] of [[1,73,236,3,1],[2,99,323,4,2],[10,307,1034,12,10],[30,827,2794,32,30],[100,2647,8954,102,100]]){
+ const {b,c}=passive(Array.from({length:h},(_,i)=>[i,i+1,i+2]));
+ const q=affine(c,b,7),z=countAffine(q);
+ if(c.length!==N||q.fail||q.visits!==visits||q.variables.length!==k||factors(q).length!==gs||z.width!==2||z.value!==3n)
+   throw Error("chain mismatch "+h);
+}
+~~~
+
+</details>
