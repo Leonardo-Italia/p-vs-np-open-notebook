@@ -3199,3 +3199,76 @@ console.log('1984 entries in 124 signatures');
 ~~~
 
 </details>
+
+## When nonconstant matching weights do not break the three-state quotient
+
+The previous ladder example rules out absorbing arbitrary local counting signatures into unary factors. There is a useful exact exception at the stage where private slots have already been projected and the residual factors forbid exactly one binary pair.
+
+Let a binary factor M have three positive integer entries and one zero at the forbidden pair. Call the two *nonforbidden individual values* x and y, so the forbidden pair is (1−x,1−y). Put b=M(x,y), r=M(1−x,y), c=M(x,1−y). On all four assignments, its value is
+`(1/b) U(u)V(v) 1[(u,v) is allowed]`,
+where U(x)=V(y)=b, U(1−x)=r, V(1−y)=c. This holds simply by evaluating the three allowed entries. Multiplying unary factors at each vertex and retaining a common denominator removes all pairwise weights without changing any veto. When multiple physical factors yield the same veto, absorb **every** factor's weights before deduplicating the veto list.
+
+The classes of equal signed incidence still have the same three states. With unary integer weights U_i on the vertices of a class, their weights now become
+`all zero = product_i U_i(0)`,
+`all one = product_i U_i(1)`, and
+`mixed = product_i (U_i(0)+U_i(1)) − all zero − all one`.
+The last identity expands the independent product and removes precisely the two constant assignments. No two variables in the same class interact; between classes only the realized value sets matter. The previous quotient algorithm therefore counts exactly with the same three states and the same induced-width bound in arithmetic operations, even when **none** of the edge multiplicities are assumed uniform. Divide by the common denominator after summing. The argument applies when a private projection actually produces such factors; it neither claims that all matching signatures have this support nor removes the need to recover it.
+
+A sharp limitation for unrestricted positive pair factors: take a complete bipartite graph with two classes of r vertices and put weights `(1,1,1,2)` on every edge (11 has weight 2). The joint weight of assignments having i and j ones is 2^(ij). Thus all r+1 populations have independent response vectors to exterior assignments of the other class: the matrix with entries 2^(ij) for 0 <= i,j <= r is Vandermonde on the distinct numbers 2^i. No linear summary with fewer than r+1 states can reproduce these exact responses for all pinned exterior populations. At fixed r this is not a hardness claim; it distinguishes the single-veto support case from the unrestricted weighted case.
+
+<details>
+<summary>Exact integer checker: 400 signed systems and 400 nonuniform complete bipartite systems</summary>
+
+~~~js
+function direct(n,E) {
+ let z=0n;
+ for(let a=0;a<2**n;a++){
+  let p=1n;for(let [u,v,M] of E)p*=M[2*((a>>u)&1)+((a>>v)&1)];
+  z+=p;
+ } return z;
+}
+function compressed(n,E) {
+ const W=Array.from({length:n},()=>[1n,1n]),I=Array.from({length:n},()=>new Set());
+ let den=1n;
+ for(const [u,v,M] of E) {
+  const z=M.indexOf(0n), x=(z>>1)^1, y=(z&1)^1;
+  if(u===v || z<0 || M.filter(t=>!t).length!==1)throw Error('not a veto');
+  const b=M[2*x+y];
+  den*=b;W[u][x]*=b;W[u][x^1]*=M[2*(x^1)+y];W[v][y]*=b;W[v][y^1]*=M[2*x+(y^1)];
+  I[u].add([v,x^1,y^1].join(':'));I[v].add([u,y^1,x^1].join(':'));
+ }
+ const D=new Map(), cls=[];
+ for(let u=0;u<n;u++){
+  let k=[...I[u]].sort().join(';');
+  if(!D.has(k))D.set(k,[D.size,1n,1n,1n]);
+  const a=D.get(k);cls.push(a[0]);a[1]*=W[u][0];a[2]*=W[u][1];a[3]*=W[u][0]+W[u][1];
+ }
+ const G=[...D.values()].map(([,p,q,t])=>[0n,p,q,t-p-q]), S=[];
+ let z=0n;
+ function walk(i,p) {
+  if(i===G.length) {
+   for(const [u,v,M] of E){const k=M.indexOf(0n);if((S[cls[u]]&(1<<(k>>1)))&&(S[cls[v]]&(1<<(k&1))))return;}
+   z+=p;return;
+  } for(let j=1;j<=3;j++)if(G[i][j]){S[i]=j;walk(i+1,p*G[i][j]);}
+ }
+ walk(0,1n);if(z%den)throw Error('denominator');return [z/den,G.length];
+}
+let seed=1977;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+const mat=k=>Array.from({length:4},(_,i)=>i===k?0n:BigInt(1+rand(31)));
+for(let t=0;t<400;t++){
+ const n=2+rand(7),E=[];
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)
+  for(let k=0;k<4;k++)if(!rand(5)){E.push([i,j,mat(k)]);if(!rand(4))E.push([i,j,mat(k)]);}
+ if(compressed(n,E)[0]!==direct(n,E))throw Error('signed test');
+}
+for(let t=0;t<400;t++){
+ const r=2+rand(4),s=2+rand(4),k=rand(4),E=[];
+ for(let i=0;i<r;i++)for(let j=0;j<s;j++)E.push([i,r+j,mat(k)]);
+ const [z,g]=compressed(r+s,E);
+ if(z!==direct(r+s,E)||g!==2)throw Error('nonuniform twin test');
+}
+console.log('800 exact weighted checks');
+~~~
+
+</details>
