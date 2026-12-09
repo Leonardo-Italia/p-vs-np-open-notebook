@@ -1956,3 +1956,80 @@ print(json.dumps([[example(f) for f in F],[example(f) for f in U]],separators=('
 ~~~
 
 </details>
+
+
+## A second selection fragment reduces the window cap
+
+A numerical interval need not be connected in selection order to provide an exact local relation. Allow at most $f$ selection components per candidate interval of length at most $L$. For a proper nonempty interval of $\ell$ columns, if $e$ selection edges have both endpoints in it, its induced selection graph is a forest of paths with $\ell-e$ components, isolated vertices included. Exactly $\ell+(\ell-e)$ selection wires meet it, since each component has two crossing wires. Use $\ell$ selection wires for the full cycle. Therefore enumerate at most $2^{\ell+f}$ selection assignments and two entering carries, then propagate in numerical order as before. Eligibility still takes $O(NL)$ time; each wire is in $O(L^2)$ windows, regardless of the component cap. The previous parity-queue bound becomes $O(NL^4(2^{L+f}+\log(N+1))\log(N+1))$ with the same proof. The operations are sound, including on overlapping windows, because these additional relations are exact consequences of the original columns; exact counting still uses the substituted original factors.
+
+**The alternating compiler needs only three numerical columns per window with this extension.** The top closing path with target 85, in numerical ranks $(0,2,3,1,5,4,6)$ along selection order, is not reduced by its connected cap-three windows alone when both carry ports are free: eight free classes remain in the isolated calculation. Add just the numerical triple $[0,2]$, with 0-based inclusive endpoints. Its selection restriction consists of the edge $0\!-\!2$ and the isolated vertex 1, so it was excluded by the connected rule. With this one added relation both carries and both selection terminal bits are forced to zero and all internal wires are fixed. The finite certificate below checks this with both boundary carries initially free. In fact the preceding bridge, given outgoing zero, needs only its connected windows of cap two; both identities still need at most connected cap three once their terminal bits are zero.
+
+Insert that certificate in the same backward induction and low-column proof as above. Every alternating compiled instance therefore reduces to its source factors with $L=3,f=2$. This improves the *maximum numerical length*, not the asymptotic complexity of the method or the maximum total guess count: the added triple has five incident selection wires, as a connected length-four interval does. What changes is which constraints can be applied locally. The earlier compiled single-clause example leaves 250 free classes with $L=3,f=1$ but reduces to the three source classes at $L=3,f=2$.
+
+**Independent strict examples.** For cycle $(0,2,3,5,1,4)$ and target 32, connected windows of cap four do not refute. Admitting the single disconnected interval $[1,4]$ refutes. Its two components are $(2,3)$ and $(1,4)$. Independent integer reasoning gives the same answer: the only eligible weights are $5,12,17,18$ (the other two exceed 32); no pair reaches 32, the smallest triple is $5+12+17=34$, and no singleton has that weight. Thus there are no solutions. For cycle $(0,2,1,5,3,4)$ and target 40, the cap-four two-fragment rule preserves the two solutions and leaves one class, versus four for the connected rule. Across the 8,560 small arbitrary-cycle checks, using $L=\min(4,N-1)$ and $f=2$ refutes 210 additional cases and reduces the number of free classes in 280 further cases where both procedures survive. Counting the substituted factors agrees with direct numerical enumeration on all cases.
+
+<details>
+<summary>Code changes and finite tests</summary>
+
+Add the parameter r=1 after allow to propagate. Replace its eligibility check by the following (the full cycle has zero under this expression and is included):
+
+~~~js
+if(z-a+1-edges>r)continue;
+~~~
+
+Use the local-certificate variant of the parity helper from the preceding section, adding r=1 before allow in its signature, and call propagate(c,b,L,allow,r). In block, add r and add=()=>true after kind. Replace its affine call by
+
+~~~js
+let q=affine(c,b,L,r,(a,z)=>1<=a&&z<=k&&add(a,z,c),seeds);
+~~~
+
+Then run:
+
+~~~js
+const closing=[0,2,3,1,5,4,6],bridge=[0,3,2,5,1,4];
+function parts(a,z,c){
+ let e=0;
+ for(let i=0;i<c.length;i++){
+  const u=c[i],v=c[(i+1)%c.length];
+  if(a<=u&&u<=z&&a<=v&&v<=z)e++;
+ }
+ return z-a+1-e;
+}
+const local=[
+ [bridge,21,2,"out",1,0],
+ [closing,85,3,"close",2,0,(a,z,c)=>parts(a,z,c)<=1||a===1&&z===3],
+ [[0,4,3,1,2],10,3,"identity",1,1],
+ [[0,1,3,4,5,6,2],85,3,"identity",1,1]
+];
+for(const [path,t,L,kind,r,num,allow] of local){
+ const z=block(path,t,L,kind,r,allow), k=path.length;
+ if(z.classes!==num||z.rep[k+1].join()!==z.rep.at(-1).join())
+  throw Error("local equality");
+ if(num===0&&[z.rep[0],z.rep[k],z.rep[k+1]].some(a=>a.join()!=="-1,0"))
+  throw Error("local zero");
+}
+if(block(closing,85,3,"close",1).classes!==8)
+ throw Error("connected closing test");
+const c=[0,2,3,5,1,4], b=bits(32,6);
+if(affine(c,b,4,1).fail||
+ !affine(c,b,4,2,(a,z)=>parts(a,z,c)<=1||a===1&&z===4).fail)
+ throw Error("strict two-fragment witness");
+
+let cases=0,newRefute=0,fewer=0,no=null,red=null,ex2=null;
+for(let n=3;n<=6;n++)for(const p of perm(Array.from({length:n-1},(_,i)=>i+1))){
+ const c=[0,...p],N=1<<n,w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])),s=new Int32Array(N);
+ for(let m=0;m<N;m++){let t=w.reduce((j,v,i)=>j+v*((m>>i)&1),0);if(t<N)s[t]++;}
+ for(let t=0;t<N;t++){
+  let b=bits(t,n),g=affine(c,b,Math.min(4,n-1),1),q=affine(c,b,Math.min(4,n-1),2); cases++;
+  if(countAffine(q).value!==BigInt(s[t]))throw Error("wrong count");
+  if(q.fail&&!g.fail){newRefute++;
+    if(!no)no={c,t,common:g.R.map(x=>[x.a,x.z]),vars:g.variables.length};
+    if(!ex2&&n>=5&&g.R.every(x=>x.z-x.a<2))ex2={c,t,common:g.R.map(x=>[x.a,x.z]),vars:g.variables.length};
+  }
+  if(!q.fail&&!g.fail&&q.variables.length<g.variables.length){fewer++;if(!red&&s[t]>1)red={c,t,nsol:s[t],old:g.variables.length,new:q.variables.length};}
+ }
+}
+console.log({cases,newRefute,fewer,no,red,ex2});
+~~~
+
+</details>
