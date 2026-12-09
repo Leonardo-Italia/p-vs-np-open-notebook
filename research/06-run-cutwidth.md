@@ -1720,3 +1720,121 @@ for(const [h,N,visits,k,gs] of [[1,73,236,3,1],[2,99,323,4,2],[10,307,1034,12,10
 ~~~
 
 </details>
+
+
+## Binary implications eliminate the auxiliary variables of the pinned compiler
+
+Parity closure alone can miss equality enforced by a long chain of one-way implications. From each window's surviving rows, forbid every missing combination of two distinct free class bits. If the combination $u=d,v=e$ is absent, add the implications $[u=d]\Rightarrow[v=1-e]$ and $[v=e]\Rightarrow[u=1-d]$. A strongly connected component makes all its literals equivalent; reject if it contains a literal and its opposite. Add the sound parity merges and repeat window propagation until stable. This is the standard implication-graph check for the extracted binary clauses ([Aspvall, Plass and Tarjan](https://doi.org/10.1016/0020-0190(79)90002-4)). The extracted clauses are consequences, not a substitute for the original column factors. As in the preceding section, for exact counting retain every original factor after substitution. Each nonterminal round merges at least two classes. Binary extraction costs $O(N L^3 2^L)$ row operations per round; the graph pass is linear in its vertices and arcs. This does not claim a constant number of rounds on arbitrary cycles.
+
+**Why length seven is sufficient on the implemented pinned layout.** The proof is about what propagation discovers, not recognition of the input format. The length-seven tables certify every pin's numerical boundary carries and the equality of its two selection terminals. The zero anchors and degree-one fillers are then consequences of singleton tables. A reset singleton with target one and boundary carries one then zero has degree zero. In the flat-zero run start at its fixed outgoing zero, so target zero forces both incoming carry and degree zero, then work backward. In the flat-one run start from entering zero: with at most two incident selections, target one cannot create a carry, so the carry remains zero and the degree remains one. Both selection edges incident to a zero anchor are zero. The first guard anchor forces the end of the pin chain to zero, and equality propagates this bit through the chain, so the last clause also has a zero exit. Every internal pin wire is fixed after this, since the seven-column table has exactly one row for that transmitted bit and its certified carries.
+
+For any variable name its guard vertices as $(F,P,L)$ in numerical order, with the occurrence ports between $P$ and $L$. In selection order the guarded segment after its zero anchor is $(P,F,U,L,V)$, with degree-one fillers $U,V$. Write $a,b,c,d$ for the selection bits on $(P,F),(F,U),(U,L),(L,V)$. Target-zero $F$ with entering carry zero forces $a=b$ and outgoing carry $b$. At $P$ the selection bits are zero and $a$, so its outgoing carry is again $b$. At the other end, $U$ gives $c=1-b$, and $V$ gives $d=1$ from the zero exit. The carry out of $L$ is one, so $c+d+r=2$ forces its entering carry $r=b$. All these steps are elementary unary or parity consequences from singleton tables after the pins. They apply in any whole-guard order allowed by the compiler.
+
+Now the sequence of carries from just after $P$ to just before $L$ has endpoints already equal to $b$. At every intervening zero-target occurrence column the entering carry implies the outgoing carry: if it is one, an outgoing zero would require a negative selection degree. The binary implication graph contains this whole directed chain, closed by the endpoint identification. Its SCC step therefore merges **all** these carries to the variable class regardless of length. On each port the sum of its two selection bits becomes $b$. This is precisely where a long implication cycle can achieve more than merging already-visible XOR relations.
+
+In a clause, enumerate the three variable class bits along its selection order as $b_1,b_2,b_3$. The two paths from the fixed ends to the middle port, through one outer port and one degree-one filler on each side, identify each selection bit with a constant or one class literal. The two middle-port edges are $1-b_1$ and $1-b_3$, so the one remaining factor is $b_1+b_2+b_3=2$, i.e. Exact-One on their complements. All other column factors are tautologies after their forced assignments and identifications. This includes repeated occurrences: their slots use the same class and are still counted with multiplicity in that equation. Additional sound constraints may fix or identify some source variables, but do not require new auxiliary classes. Thus this procedure leaves at most the $m$ variable classes and one factor per source clause (or derives a contradiction) on every output of this pinned compiler. It does not bound the width or difficulty of those arbitrary source clauses, or require recovering their names.
+
+**Separation and finite checks.** In the family $(a_i,x,b_i)$ for $1\le i\le h$ with private outer variables, the exact count is $1+2^h$: when $x=1$ all outer variables are false, otherwise exactly one outer variable per pair is chosen. Putting the common variable specifically in the **middle** slot separates the reference preprocessors empirically. Length-seven parity closure alone leaves 150 classes at $h=50$; adding the implications leaves 101, with measured greedy elimination width two and the exact count $1125899906842625$. The same pattern was checked at $h=2,3,10,20$ including independent exact counts by elimination. In a separate check, 200 seeded compiled formulas including repeated slots agreed with source enumeration, and the 8,560 small arbitrary-cycle cases agreed with independent numerical counts; 66 of those cases are refuted by the binary pass but not by parity alone.
+
+<details>
+<summary>Executable JavaScript check</summary>
+
+Use the preceding propagation and parity helpers. In the preceding function affine, add a fourth parameter seed=[] and insert this line just before the queue begins (before let visits=0):
+
+~~~js
+for(const [a,b,d] of seed)if(merge(a,b,d)<0)return {fail:true};
+~~~
+
+Then append:
+
+~~~js
+function scc(G,H){
+ const seen=new Uint8Array(G.length), finish=[];
+ for(let v=0;v<G.length;v++)if(!seen[v]){
+  const st=[[v,0]];seen[v]=1;
+  while(st.length){
+   const f=st.at(-1), [u,j]=f;
+   if(j===G[u].size){finish.push(u);st.pop();continue;}
+   if(j===0)f[2]=G[u].values();
+   const w=f[2].next().value;f[1]++;
+   if(!seen[w]){seen[w]=1;st.push([w,0]);}
+  }
+ }
+ const C=Array(G.length).fill(-1);let k=0;
+ for(const v of finish.reverse())if(C[v]===-1){
+  const Q=[v];C[v]=k;
+  for(const u of Q)for(const w of H[u])if(C[w]===-1){C[w]=k;Q.push(w);}
+  k++;
+ }
+ return C;
+}
+function binary(c,b,L){
+ const seed=[];let rounds=0,q;
+ for(;;){
+  rounds++;q=affine(c,b,L,seed);if(q.fail)return {...q,rounds};
+  const ids=new Map(q.variables.map((v,i)=>[v,i])), n=2*ids.size;
+  const G=Array.from({length:n},()=>new Set()),H=Array.from({length:n},()=>new Set());
+  function edge(u,v){G[u].add(v);H[v].add(u);}
+  for(const {W,rows} of q.R){
+   const ref=W.map(w=>q.rep[w]);
+   const live=rows.filter(row=>{
+    const A=new Map();
+    return ref.every(([r,d],i)=>{
+     const x=row[i]^d;if(r<0)return x===0;
+     if(A.has(r))return A.get(r)===x;
+     A.set(r,x);return true;
+    });
+   });
+   if(!live.length)return {fail:true,rounds};
+   for(let i=0;i<ref.length;i++)for(let j=0;j<i;j++){
+    const [u,x]=ref[i], [v,y]=ref[j];if(u<0||v<0||u===v)continue;
+    const a=2*ids.get(u),b=2*ids.get(v);let M=0;
+    for(const row of live)M|=1<<(2*(row[i]^x)+(row[j]^y));
+    for(let d=0;d<2;d++)for(let e=0;e<2;e++)if(!(M&(1<<(2*d+e)))){
+     edge(a+d,b+(1^e));edge(b+e,a+(1^d));
+    }
+   }
+  }
+  const C=scc(G,H), first=new Map(),add=[];
+  for(let i=0;i<n;i++){
+   if(C[i]===C[i^1])return {fail:true,rounds};
+   if(!first.has(C[i]))first.set(C[i],i);
+   else{
+    const j=first.get(C[i]);
+    add.push([q.variables[i>>1],q.variables[j>>1],(i^j)&1]);
+   }
+  }
+  if(!add.length)return {...q,rounds};
+  seed.push(...add);
+ }
+}
+
+let cases=0,extra=0,first=null;
+for(let n=3;n<=6;n++)for(const p of perm(Array.from({length:n-1},(_,i)=>i+1))){
+ const c=[0,...p],N=1<<n,w=c.map((v,i)=>(1<<v)+(1<<c[(i+1)%n])),s=new Int32Array(N);
+ for(let m=0;m<N;m++){let t=w.reduce((j,v,i)=>j+v*((m>>i)&1),0);if(t<N)s[t]++;}
+ for(let t=0;t<N;t++){
+  let b=bits(t,n),q=binary(c,b,3),z=countAffine(q),g=affine(c,b,3); cases++;
+  if(z.value!==BigInt(s[t]))throw Error("wrong count "+[c,t,z.value,s[t]]);
+  if(q.fail&&!g.fail){extra++;if(!first)first=[c,t,s[t]];}
+ }
+}
+console.log({cases,extra,first});
+let rng=32660917;function rand(k){rng=(Math.imul(rng,1664525)+1013904223)|0;return(rng>>>0)%k;}
+for(let k=0;k<200;k++){
+ const h=1+rand(12), m=3+rand(8), F=Array.from({length:h},()=>[rand(m),rand(m),rand(m)]), names=[...new Set(F.flat())];
+ const {b,c}=passive(F),q=binary(c,b,7);let expected=0;
+ for(let a=0;a<2**m;a++)if(F.every(row=>row.reduce((p,i)=>p+((a>>i)&1),0)===1))expected++;
+ expected/=2**(m-names.length);
+ if(!q.fail&&(q.variables.length>names.length||factors(q).some(f=>f.V.length>3)))throw Error("unsimplified example "+JSON.stringify(F));
+ if(countAffine(q).value!==BigInt(expected))throw Error("compiled count");
+}
+for(const [h,N,a0,k,want] of [[2,119,6,5,5],[3,165,9,7,9],[10,487,30,21,1025],[20,947,60,41,1048577],[50,2327,150,101,1125899906842625]]){
+ const F=Array.from({length:h},(_,i)=>[2*i+1,0,2*i+2]),{b,c}=passive(F);
+ const a=affine(c,b,7),q=binary(c,b,7),z=countAffine(q);
+ if(c.length!==N||a.variables.length!==a0||q.variables.length!==k||z.width!==2||z.value!==BigInt(want)||q.rounds!==2)
+  throw Error("star discrepancy "+h);
+}
+~~~
+
+</details>
