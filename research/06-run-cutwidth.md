@@ -2578,3 +2578,122 @@ for(let r of [3,4,7,11])for(let gate of [false,true]){
 ~~~
 
 </details>
+
+### An integer balance yields new boundary parities even when no bit is forced
+
+A bipartite matching component admits an integer row in addition to its parity row. With the two color classes \(P,Q\), use signs \(\tau_v=+1,-1\), respectively. A perfect matching of the surviving graph requires equal side sizes, so
+\[
+  \sum_{\text{boundary occurrences }(v,j,\sigma)}\tau_v(x_j\oplus\sigma)
+     = |P|-|Q|.
+\]
+As before, use one term per occurrence; this is sound on assignments that do not choose two literals at the same vertex. Constant and signed terms are ordinary integers since \(x\oplus1=1-x\) on Boolean bits. Any mandatory subdivision vertex belongs to the appropriate side and contributes to the right-hand side. Nonbipartite blocks still contribute their ordinary parity rows. A bipartite balance is just the difference of the vertex degree equations, not a new matching condition.
+
+There is one useful feedback step. Reduce the accumulated parity system, representing each bit as an affine function of the free bits. Bits with the same linear part differ only by a constant: substitute these equalities/complements, and the fixed bits, into each balance **over the integers**. If the resulting coefficients have a positive gcd \(g\), reject if \(g\) does not divide the new right-hand side; otherwise divide the row by \(g\) before reducing modulo two. A constant nonzero row is itself a contradiction. Append the new parity rows and repeat if any were added. Correctness follows by preserving all Boolean solutions through substitution and by reducing only valid integer equations. General multi-bit XOR expressions are not substituted as ordinary integer sums. This is a restricted per-row divisibility procedure, not full integer elimination or an exact solver. Unlike the preceding capacity check on forced bits, it can propagate when not a single bit has been fixed.
+
+**A compiled family with no initially forced bits.** Use paired boundary names \(a_i,b_i\), \(0\le i<r\). Two copies of \(K_4-e\) for each pair impose \(a_i=b_i\); as before, put the boundary slots at the missing-edge endpoints. For each adjacent pair \(i,i+1\), make a square, with \((a_i,b_i)\) on one color class and \((a_{i+1},b_{i+1})\) on the other. The square's parity row is redundant once each pair is equal. Its integer balance becomes \(2a_i-2a_{i+1}=0\) instead. Division by two and reduction give the new parity \(a_i=a_{i+1}\). Put one \(K_{2,3}\) block on \(a_0,a_1,a_2\) as in the previous section. Before the divisions the only additional equation on the \(r\) independent pairs is \(a_0\oplus a_1\oplus a_2=1\); for \(r\ge3\) neither value is excluded at any bit. After the new parity rows, that equation forces all bits true. The bipartite balance of the last block then says \(3=1\). Removing that block leaves \(2^{3r-1}+1\) exact solutions: two internal matchings for each of the \(2r\) equality blocks and \(r-1\) squares when all boundary bits are false, one each when all are true. This proves a gap between plain parity and the feedback rule, not a gap between that rule and full integer linear algebra.
+
+**Physical check.** Every clause is ternary, each boundary name is used at least three times, and middle names can be chosen from distinct internal edges by the same unicyclic argument. The length-seven binary/parity windows preserve the source bits. Recovery, bipartition, affine identification and integer row normalization then read only the factors recovered from compiled columns, with their signed literal baseline. For \(r=3,4,7,10\), the rejected instances have 1229, 1621, 2797, and 3973 columns. Initial ranks \(r+1\) have no fixed bits. Exactly \(r-1\) new row equations are added; after reduction the rank is \(2r\), and the last balance is violated. Independent global exact counts for \(r=3,4\) agree (zero versus controls 257 and 2049). No general speedup or hardness result follows.
+
+<details><summary>Reproducible compiled family and integer checks (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, factors, and countAffine.
+
+~~~js
+function make(r,gate){
+ const F=[], labels=(...a)=>a.join(':');
+ function block(tag,n,E,marks){
+  const A=Array.from({length:n},()=>[]),ED=Array.from({length:n},()=>[]);
+  E.forEach(([a,b],i)=>{let v=labels('e',tag,i);A[a].push(v);A[b].push(v);ED[a].push(v);ED[b].push(v);});
+  for(let [i,x] of marks)A[i].push(labels('x',x));
+  const owner=new Map(),middle=[];
+  function take(i,S){for(let v of ED[i])if(!S.has(v)){S.add(v);let j=owner.get(v);
+    if(j===undefined||take(j,S)){owner.set(v,i);middle[i]=v;return true;}}
+   return false;
+  }
+  for(let i=0;i<n;i++)if(!take(i,new Set())||A[i].length!==3)throw Error('block recipe');
+  A.forEach((v,i)=>{let [a,b]=v.filter(x=>x!==middle[i]);F.push([a,middle[i],b]);});
+ }
+ for(let i=0;i<r;i++)for(let d=0;d<2;d++)
+  block(labels(i,d),4,[[0,2],[0,3],[1,2],[1,3],[2,3]],[[0,2*i],[1,2*i+1]]);
+ for(let i=0;i<r-1;i++)
+  block(labels('square',i),4,[[0,1],[1,2],[2,3],[3,0]],[[0,2*i],[2,2*i+1],[1,2*i+2],[3,2*i+3]]);
+ if(gate)block('gate',5,[[0,2],[0,3],[0,4],[1,2],[1,3],[1,4]],[[2,0],[3,2],[4,4]]);
+ return F;
+}
+function modularBridge(q){
+ const F=factors(q),inc=new Map(),G=F.map(()=>[]),ports=F.map(()=>[]);
+ F.forEach(({V,A},i)=>{let k=V.length;
+  const m=Array.from({length:2**k},(_,j)=>j).find(j=>A.size===k&&V.every((_,s)=>A.has(j^(1<<s))));
+  if(k!==3||m===undefined)throw Error('table mismatch');
+  V.forEach((v,s)=>{if(!inc.has(v))inc.set(v,[]);inc.get(v).push([i,(m>>s)&1]);});
+ });
+ const B=[];
+ for(const a of inc.values()){
+  if(a.length===2){
+   const [[i,d],[j,e]]=a;
+   if(d===e){G[i].push(j);G[j].push(i);}
+   else{let k=G.length;G.push([i,j]);ports.push([]);G[i].push(k);G[j].push(k);}
+  }else if(a.length>=3){
+   let j=B.length;B.push(a);a.forEach(([i,d])=>ports[i].push([j,d]));
+  }else throw Error('unexpected singleton');
+ }
+ const m=B.length, eqs=[],int=[],cc=Array(G.length).fill(-1),bit=i=>1n<<BigInt(i);
+ const mod2=(a,b)=>[a.reduce((p,k,i)=>p^(k%2?bit(i):0n),0n), Number(Boolean(b%2))];
+ for(let i=0;i<G.length;i++)if(cc[i]===-1){
+  let Q=[i],bip=true,sum=0,A=Array(m).fill(0),T=Array(m).fill(0),p=0;cc[i]=0;
+  for(let u of Q){
+   const z=cc[u]===0?1:-1;sum+=z;p++;
+   for(let v of G[u])if(cc[v]===-1){cc[v]=cc[u]^1;Q.push(v);}else if(cc[v]===cc[u])bip=false;
+   for(const [j,d] of ports[u]){T[j]++;p+=d;sum-=z*d;A[j]+=z*(d?-1:1);}
+  }
+  eqs.push(mod2(T,p));if(bip)int.push([A,sum]);
+ }
+ function affineRows(){
+  const R=eqs.map(a=>[...a]);let piv=[],k=0;
+  for(let j=0;j<m;j++){let t=bit(j),i=R.findIndex(([a],i)=>i>=k&&(a&t)!==0n);
+   if(i<0)continue;[R[k],R[i]]=[R[i],R[k]];
+   const [a,b]=R[k];for(let z=0;z<R.length;z++)if(z!==k&&(R[z][0]&t)!==0n){R[z][0]^=a;R[z][1]^=b;}
+   piv.push(j);k++;
+  }
+  if(R.some(([a,b])=>!a&&b))return null;
+  let sig=Array.from({length:m},(_,i)=>[bit(i),0]);
+  piv.forEach((v,i)=>{sig[v]=[R[i][0]^bit(v),R[i][1]];});
+  return {sig,k};
+ }
+ function gcd(a,b){return b?gcd(b,a%b):a;}
+ const seen=new Set(eqs.map(a=>a.join())),steps=[];
+ for(;;){
+  const A=affineRows();if(!A)return {steps,reason:'parity'};
+  const {sig,k}=A,U=new Map(),subst=[];
+  sig.forEach(([a,b],i)=>{
+   if(!a){subst.push([-1,b]);return;}
+   if(!U.has(a))U.set(a,[i,b]);const [j,d]=U.get(a);subst.push([j,b^d]);
+  });
+  let extra=0,bad=null;
+  for(let [row,rhs] of int){
+   let a=Array(m).fill(0),b=rhs;
+   row.forEach((c,i)=>{let [j,d]=subst[i];b-=c*d;if(j>=0)a[j]+=c*(d?-1:1);});
+   const g=a.reduce((p,c)=>gcd(p,Math.abs(c)),0);
+   if((!g&&b)||(g&&b%g)){bad=[g,b];break;}
+   if(!g)continue;
+   const e=mod2(a.map(c=>c/g),b/g), key=e.join();
+   if(!seen.has(key)){seen.add(key);eqs.push(e);extra++;}
+  }
+  steps.push([k,sig.filter(([a])=>a===0n).length,extra]);
+  if(bad)return {steps,reason:'divisibility',bad};
+  if(!extra)return {steps,reason:'stable'};
+ }
+}
+for(let r of [3,4,7,10])for(let gate of [false,true]){
+ let F=make(r,gate),{b,c}=passive(F),q=binary(c,b,7);
+ if(q.fail||q.variables.length!==new Set(F.flat()).size)throw Error('wrong physical reduction');
+ let g=modularBridge(q);
+ if(g.steps[0][1]!==0||g.steps[0][0]!==r+Number(gate)||g.steps[0][2]!==r-1||
+  (gate?g.reason!=='divisibility'||g.bad[0]!==0||Math.abs(g.bad[1])!==2:g.reason!=='stable'))throw Error(JSON.stringify(g));
+ let count=r<=4?String(countAffine(q).value):null;
+ if(count!==null&&(gate?count!=='0':BigInt(count)!==(1n<<BigInt(3*r-1))+1n))throw Error('physical exact count');
+ console.log(r,gate,c.length,g,count);
+}
+~~~
+
+</details>
