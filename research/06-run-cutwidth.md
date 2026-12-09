@@ -2380,3 +2380,92 @@ if(!blockflow(6,e,h,0)(63,true)||exact(6,e)(63))throw Error('missing limitation'
 ~~~
 
 </details>
+
+### From actual pinned columns to boundary-flow tests
+
+The preceding synthetic graph experiment did not establish that the mixed boundary regimes occur in a physical instance. Here is an end-to-end check using the same pinned compiler and its length-seven binary/parity closure. It uses no source clause metadata in recovering the graph.
+
+Start with a simple subcubic graph, one source variable per edge and one positive ternary Exact-One row per vertex. Fill vacant slots with private singleton boundary variables. Compile using the existing passive construction, with separate middle occurrence names, then recover the residual truth tables from the physical binary target and selection order alone. In a recovered ternary table recognize the baseline bit pattern such that the allowed entries are exactly its three one-bit flips. A representative occurring once supplies a signed boundary slot. A representative occurring twice, with matching baseline bits, gives an ordinary graph edge. Abort this benchmark's recognizer on any other case rather than silently dropping it. For each boundary query set all but one singleton at each chosen marked vertex false; either all its slots are false (the vertex stays), or its one chosen slot is true (the vertex is deleted). This restricted family still permits independent deletion of every designated mark.
+
+**An attainable family.** Use \(r\) copies of the path on three vertices, attaching two optional leaves to the same endpoint of each path. The endpoint now has degree three, so the construction fits the ternary compiler; the previous triangle version would require a vertex of degree four. A separate middle name per row exists: for a tree component root it at a vertex with a vacant slot, choose that root's private slot as its middle, and give every other vertex the unique edge toward its parent. In the recovered graph find the optional pairs as the degree-one vertices sharing a neighbor with another degree-one vertex. Fix the unused singleton slots to false. The graph reference for the filter deletes all optional leaves, leaving \(r\) odd paths. The two-sided flow forces just one retained leaf at each path because a restored leaf cannot be covered anywhere else, and both leaves share one port. That is also sufficient: pair the selected leaf to that port and the other two path vertices to each other. Thus \(2^r\) of the \(2^{2r}\) tested boundary assignments survive. No internal edge bits or source occurrence labels are passed to either filter.
+
+For one to five copies, the compiled instances have 257, 507, 757, 1007, and 1257 columns. With total parity applied to every filter, five copies leave 382 of 1024 boundary settings after the scalar test, 122 after neighbor coverage, and 32 after the circulation, all exactly feasible. An independent enumerator of the recovered physical factors, conditioning the singleton bits rather than deleting graph vertices, agreed with exact graph matching on every query. We also tested six connected paths, trees, and graphs with a cycle, up to 487 columns and 112 boundary settings in total. The flow left 36 settings, versus 56 for neighbor coverage; 30 were exactly feasible. In particular two connected graphs still have false positives; the gap is not limited to disconnected toy graphs. No false rejection and no end-to-end speed claim: for instance a forest already admits a direct linear-time matching decision. The evidence supports using these constraints for pruning interacting boundary settings, not replacing matching by flow on individual easy graphs.
+
+<details><summary>Reproducible compiler-to-boundary comparison (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, factors, pc, exact, cert, and blockflow. Each output row gives vertices, physical columns, number of independent leaf choices, queries, survivors after the scalar/neighbor/flow tests with total parity, and exact survivors.
+
+~~~js
+function factorGraph(q){
+ const F=factors(q),inc=new Map(), E=[], slots=F.map(()=>[]);
+ for(let i=0;i<F.length;i++){
+  const {V,A}=F[i],k=V.length;
+  const zero=[...Array(2**k).keys()].find(m=>A.size===k&&V.every((v,p)=>A.has(m^(1<<p))));
+  if(k!==3||zero===undefined)throw Error('not ternary exact one');
+  V.forEach((v,j)=>{if(!inc.has(v))inc.set(v,[]);inc.get(v).push([i,(zero>>j)&1]);});
+ }
+ for(const [v,a] of inc){
+  if(a.length===1){slots[a[0][0]].push([v,a[0][1]]);continue;}
+  if(a.length!==2||a[0][1]!==a[1][1])throw Error('not the positive subcase');
+  E.push([a[0][0],a[1][0]]);
+ }
+ if(inc.size!==q.variables.length)throw Error('lost variable');
+ return {F,E,slots};
+}
+function experiment(n,E0,mode){
+ const F0=Array.from({length:n},()=>[]);
+ E0.forEach(([a,b],i)=>{F0[a].push(i);F0[b].push(i);});
+ let next=E0.length;
+ for(let a of F0)while(a.length<3)a.push(next++);
+ const seen=new Map(), mid=[];
+ function take(i,S){for(let v of F0[i])if(!S.has(v)){S.add(v);let k=seen.get(v);
+  if(k===undefined||take(k,S)){seen.set(v,i);mid[i]=v;return true;}}
+  return false;
+ }
+ for(let i=0;i<n;i++)if(!take(i,new Set()))throw Error('cannot find centres');
+ const F=F0.map((a,i)=>{let [x,y]=a.filter(v=>v!==mid[i]);return [x,mid[i],y];});
+ const {b,c}=passive(F),q=binary(c,b,7),{F:R,E,slots}=factorGraph(q);
+ if(q.fail||q.variables.length!==next||R.length!==n||E.length!==E0.length)throw Error('compiler recovery');
+ const adj=Array.from({length:n},()=>[]);
+ for(let [a,b] of E){adj[a].push(b);adj[b].push(a);}
+ const leaves=adj.flatMap((a,i)=>a.length===1&&(mode==='all'||adj[a[0]].filter(v=>adj[v].length===1).length>=2)?[i]:[]);
+ const full=(1<<n)-1,H=leaves.reduce((p,i)=>p^(1<<i),full);
+ const t=cert(n,E,H,0),bnd=blockflow(n,E,H,0),pm=exact(n,E);
+ let total=0,slack=0,neigh=0,flow=0,ans=0;
+ const known=new Map(slots.flatMap(a=>a.map(([v,d])=>[v,d])));
+ const live=q.variables.filter(v=>!known.has(v));
+ const P=[],Q=new Set([...Array(n).keys()]);
+ while(Q.size){let u=Q.values().next().value,C=[u];Q.delete(u);
+  for(let i of C)for(let j of adj[i])if(Q.delete(j))C.push(j);
+  P.push(C);
+ }
+ const per=P.map(C=>[C,live.filter(v=>C.some(i=>R[i].V.includes(v)))]);
+ for(let mask=0;mask<2**leaves.length;mask++){
+  let S=full, W=new Map(known);
+  leaves.forEach((i,j)=>{if(mask&(1<<j)){S^=1<<i;let [v,d]=slots[i][0];W.set(v,d^1);}});
+  let y=per.every(([C,U])=>Array.from({length:2**U.length},(_,a)=>a).some(a=>{
+   U.forEach((v,j)=>W.set(v,(a>>j)&1));
+   return C.every(i=>R[i].A.has(R[i].V.reduce((p,v,j)=>p|(W.get(v)<<j),0)));
+  }));
+  let [g,h]=t(S),j=bnd(S,true),y2=pm(S);
+  if(y!==y2||y&&!j||j&&!h)throw Error('lost physical query');
+  total++;slack+=g&&pc(S)%2===0;neigh+=h&&pc(S)%2===0;flow+=j&&pc(S)%2===0;ans+=y;
+ }
+ return [n,c.length,leaves.length,total,slack,neigh,flow,ans];
+}
+for(let r=1;r<=5;r++){
+ let E=[];for(let i=0;i<r;i++){let p=5*i;E.push([p,p+1],[p+1,p+2],[p,p+3],[p,p+4]);}
+ let a=experiment(5*r,E,'twins');if(a[6]!==2**r||a[7]!==2**r)throw Error('path count');console.log(a);
+}
+const mixed=[
+ [[0,1],[1,2],[2,3],[3,4],[4,5]],
+ [[0,1],[1,2],[2,3],[3,4],[0,4],[0,5],[2,6]],
+ [[0,1],[0,2],[1,3],[1,4],[2,5],[2,6],[3,7],[6,8]],
+ [[0,1],[1,2],[0,2],[0,3],[1,4],[2,5]],
+ [[0,1],[1,2],[2,3],[3,0],[0,4],[1,5],[2,6],[3,7]],
+ [[0,1],[0,2],[0,3],[1,4],[1,5],[2,6],[2,7],[3,8],[3,9]]
+];
+for(const E of mixed)console.log(experiment(1+Math.max(...E.flat()),E,'all'));
+~~~
+
+</details>
