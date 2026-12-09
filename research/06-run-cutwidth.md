@@ -3516,3 +3516,86 @@ console.log('mixed',testDegreeTwo(10,[[0,1],[1,2],[2,0],[0,3],[0,4],[2,5],[5,6],
 ~~~
 
 </details>
+
+## Hardness of exact counts in an always-feasible, unconditioned subfamily
+
+Leave **all three singleton variables** of the same five-row block free. With exterior bits fixed, selected internal edges form a matching. A row selected by an exterior bit is deleted. Every unmatched surviving row must have a singleton selected: a0 has two choices and b1 has one; all other rows must be matched. The four counts are 4, 3, 3, 1, giving the symmetric matrix M = [[4,3],[3,1]]. The short exhaustive check below also verifies the entries.
+
+Use one such block for each edge of a loop-free simple graph, sharing the exterior variables at each vertex. By the existing parsimonious passive compiler, the **unconditioned** physical target count is the sum over vertex assignments of the product of the M entries at the edges. This is a unit-weight count of physical selections for the actual target; there is no query fixing any recovered singleton. Omit isolated vertices from the compiler and restore their independent factor of two. Since all four entries of M are positive, feasibility on this family is trivial. Nevertheless the rank is two, so hardness for the projected partition function agrees with the [Bulatov–Grohe classification](https://www.cs.ox.ac.uk/publications/publication27-abstract.html).
+
+Here an explicit reduction only needs positive-length paths and rational interpolation. Let G have m edges. Replacing each edge by a k-edge path with private internal vertices realizes M^k, by summing those path bits. Write M^k = a_k M + b_k I, starting with (a_1,b_1)=(1,0) and using (a_(k+1),b_(k+1))=(5 a_k+b_k,5 a_k), since M²=5M+5I. All a_k are positive. The ratios b_k/a_k for k=1,...,m+1 are distinct: a repeat would make two different powers proportional, forcing (λ_-/λ_+)^(l-k)=1 for the eigenvalues λ_±=(5±3√5)/2; their ratio has absolute value strictly below one.
+
+Let P(x) be the partition function on G with edge matrix M+xI. It is a polynomial of degree at most m. The physical query at length k gives a_k^m P(b_k/a_k), with a separate factor for original isolated vertices if present. Recover P(-1) by exact interpolation. Crucially, M-I = 3[[1,1],[1,0]], so P(-1)/3^m is exactly the number of independent sets of G without those isolates. Query size uses O(m²) blocks at the largest k. The interpolation and integer bit sizes are polynomial. Thus exact unconditioned physical counting is #P-hard under polynomial-time Turing reductions even on this promised, always-feasible family; this says nothing about decision hardness or P versus NP. The contribution here is the explicit realization by these physical targets, not a new interpolation method or partition-function dichotomy.
+
+The checker evaluates 23 unconditioned physical targets across paths, a triangle, a star, a cycle with a leaf, and a disconnected graph with an isolated vertex. All five interpolated counts agree with independent-set enumeration. The largest query has 6,307 physical columns. The checker uses affine, with the optional seed list as in binary closure, and the original countAffine with no extra pins.
+
+<details>
+<summary>Exact interpolation from physical counts</summary>
+
+Reuse compileVeto from the preceding section, and bits, propagate, passive, affine, factors, scc, binary and countAffine.
+
+~~~js
+function freeSignature(){
+ const E=[[0,3],[1,3],[1,4],[2,3],[2,4],[0],[0],[4]];
+ return Array.from({length:4},(_,t)=>{
+  let w=0;
+  for(let m=0;m<2**E.length;m++){
+   const d=[0,t&1,t>>1,0,0];
+   E.forEach((I,i)=>{if((m>>i)&1)for(const v of I)d[v]++;});
+   if(d.every(x=>x===1))w++;
+  }
+  return w;
+ });
+}
+function stretch(n,E,k){
+ const T=[];
+ for(const [u,v] of E){
+  let a=u;
+  for(let j=1;j<k;j++){T.push([a,n]);a=n++;}
+  T.push([a,v]);
+ }
+ return {n,T};
+}
+function fromPhysical(n,E){
+ const m=E.length,S=[];let a=1n,b=0n,cols=0;
+ for(let k=1;k<=m+1;k++){
+  const G=stretch(n,E,k),p=compileVeto(G.n,G.T),out=countAffine(p.q);
+  if(out.value===null)throw Error('width exceeds checker budget');
+  cols=Math.max(cols,p.columns);S.push({a,b,z:out.value});
+  [a,b]=[5n*a+b,5n*a];
+ }
+ const abs=x=>x<0n?-x:x;
+ const gcd=(a,b)=>{a=abs(a);b=abs(b);while(b)[a,b]=[b,a%b];return a;};
+ let N=0n,D=1n;
+ for(const x of S){
+  let p=x.z,q=1n;
+  for(const y of S)if(y!==x){p*=-(y.a+y.b);q*=x.b*y.a-y.b*x.a;}
+  if(q===0n)throw Error('duplicate abscissa');
+  [N,D]=[N*q+D*p,D*q];const g=gcd(N,D);N/=g;D/=g;
+ }
+ D*=3n**BigInt(m);
+ if(N%D!==0n)throw Error('nonintegral interpolation');
+ const isolated=n-new Set(E.flat()).size;
+ return {value:(N/D)<<BigInt(isolated),queries:S.length,cols};
+}
+function bruteIndependent(n,E){
+ let count=0n;
+ for(let s=0;s<2**n;s++)if(E.every(([a,b])=>!((s>>a)&1)||!((s>>b)&1)))count++;
+ return count;
+}
+if(String(freeSignature())!=='4,3,3,1')throw Error('local signature');
+const cases=[
+ [3,[[0,1],[1,2]]],
+ [3,[[0,1],[1,2],[0,2]]],
+ [5,[[0,1],[0,2],[0,3],[0,4]]],
+ [5,[[0,1],[1,2],[2,3],[3,0],[3,4]]],
+ [6,[[0,1],[1,2],[0,2],[3,4]]]
+];
+for(const [n,E] of cases){
+ const result=fromPhysical(n,E),want=bruteIndependent(n,E);
+ if(result.value!==want)throw Error('independent sets');
+ console.log(n,E.length,result.queries,result.cols,String(result.value));
+}
+~~~
+
+</details>
