@@ -2103,3 +2103,113 @@ for(const m of [4,5,6,7,10,16,30,31,50]){
 ~~~
 
 </details>
+
+
+## An odd-component certificate missed by every modular linear test
+
+**A family.** Take three copies of $K_4$ with one edge subdivided in each copy. Join each new subdivision vertex to a single central vertex by a bridge. The resulting connected graph is cubic on 16 vertices. Introduce a Boolean variable per edge and one Exact-One clause per vertex. A satisfying assignment is precisely a perfect matching. Deleting the central vertex gives three odd components, each with a single bridge to the centre. Each must use that bridge in a perfect matching, which is impossible at a single centre.
+
+The linear equations nevertheless have an **integer** solution. Put signed weights $(1,1,-1)$ on the bridges. In a lobe whose bridge has weight 1, set its two subdivision edges to zero and choose two disjoint remaining edges of the original $K_4$ away from the deleted edge (one from each of its old endpoints to a different remaining vertex); all other weights are zero. In the lobe whose bridge has weight $-1$, set both subdivision edges to 1, put weight 1 on the edge between the two remaining vertices, and zero on the others. Each incident sum is 1. Thus reduction modulo any modulus, not just any prime, is consistent. The box relaxation over the rationals is also feasible, by putting $1/3$ on every edge.
+
+For arbitrarily large versions, replace any edge internal to a lobe by a copy of $K_4$ minus the edge $a b$, attaching the former endpoints to $a$ and $b$. This keeps the graph cubic and adds four vertices to that odd lobe. Any signed weight $t$ on the old edge extends: attach with weight $t$ at both ends, assign $1-t$ to the disjoint edges $a c,b d$, assign $t$ to $c d$, and leave the other two zero. The same three odd components persist after removing the centre.
+
+**Why local simplification alone still survives.** Choose the middle slot of each vertex clause to be a different edge. Such a choice exists for a connected cubic graph, for example use a spanning tree plus one extra edge, direct the resulting unique cycle consistently and choose one outgoing cycle edge per cycle vertex, and choose the parent edge for each vertex outside the cycle. Distinct slots therefore mark different variable blocks in the pinned compiler. As in the preceding cyclic-clause proof, a numerical window of length at most seven sees at most one clause centre; its projected support on arbitrary source assignments comes from a single one-hot expression at worst. Unary, parity and binary-SCC propagation cannot fix a source variable or identify two distinct ones. The full cap-seven pinned-layout theorem then says there is exactly one free class per edge and just the vertex constraints. Substituting these identities in the original integer rows allows either all the signed weights above or the fractional values $1/3$ to be lifted; each physical auxiliary wire is an affine literal or constant. In particular every modular linear test on these substituted equations is blind, even though the simplified graph makes the obstruction elementary.
+
+**Recognition on the remaining factors.** This is an application of the existing [two-occurrence matching reduction](01-alternating-target.md#compressing-the-two-occurrence-part-of-the-decision-core), not a new general matching algorithm. In each remaining truth table of arity $k\le4$, check whether its allowed tuples are exactly the $k$ one-bit flips of some baseline vector (the signs of the literals). If every remaining class appears in exactly two distinct factors of this form, form a graph with one vertex per factor. Same signs make an edge between the two factors, opposite signs make a private vertex adjacent to both instead. The vertex demands are all one. The standard perfect matching algorithm ([Edmonds](https://doi.org/10.4153/CJM-1965-045-4)) decides this recognized structural case in polynomial time; matching feasibility by itself does not count perfect matchings. A more direct rejection certificate here is the central vertex and its three odd components. In the reference check this certificate is found on the recovered factor graph, without reading the compiler syntax or using the source graph to identify the centre.
+
+The four checks with source sizes 16, 20, 28 and 40 vertices produce respectively 583, 727, 1,015 and 1,447 columns. The checker verifies a literal-by-literal lift of the signed integer solution through **every physical column equation**, extracts the odd-component certificate and confirms zero exact Boolean solutions by elimination.
+
+<details>
+<summary>Executable JavaScript check</summary>
+
+Use the previous propagation, compiler, binary and counting helper definitions, before their previous test loops, then append:
+
+~~~js
+function lobes(expand){
+ const E=[];let n=1;
+ for(let j=0;j<3;j++){
+  const [a,b,c,d,e]=[0,1,2,3,4].map(i=>n+i);n+=5;
+  const t=j===2?-1:1;
+  E.push([0,e,t],[a,e,t<0?1:0],[b,e,t<0?1:0],
+    [a,c,t>0?1:0],[b,d,t>0?1:0],[a,d,0],[b,c,0],[c,d,t<0?1:0]);
+ }
+ for(let i=0;i<expand;i++){
+  const ix=E.findIndex(([u,v])=>u&&v);
+  const [u,v,t]=E[ix],[a,b,c,d]=[0,1,2,3].map(i=>n+i);n+=4;
+  E.splice(ix,1,[u,a,t],[b,v,t],[a,c,1-t],[b,d,1-t],[a,d,0],[b,c,0],[c,d,t]);
+ }
+ return {n,E};
+}
+function exclusiveCentres(n,E){
+ const F=Array.from({length:n},()=>[]);
+ E.forEach(([u,v],i)=>{F[u].push(i);F[v].push(i);});
+ // Bipartite augmenting paths find separate edge labels for the middle slots.
+ const owner=new Map(),middle=[];
+ function take(u,seen){
+  for(const e of F[u])if(!seen.has(e)){
+   seen.add(e);const v=owner.get(e);
+   if(v===undefined||take(v,seen)){middle[u]=e;owner.set(e,u);return true;}
+  }
+  return false;
+ }
+ for(let i=0;i<n;i++)if(!take(i,new Set()))throw Error("no exclusive centre");
+ return F.map((r,i)=>{
+  if(r.length!==3)throw Error("not cubic");
+  const [a,b]=r.filter(x=>x!==middle[i]);
+  return [a,middle[i],b];
+ });
+}
+function recoverMatch(Q){
+ const F=factors(Q),use=new Map(),E=[];let n=F.length;
+ for(let j=0;j<F.length;j++){
+  const {V,A}=F[j],k=V.length;
+  const m=Array.from({length:2**k},(_,i)=>i).find(i=>A.size===k&&V.every((_,s)=>A.has(i^(1<<s))));
+  if(m===undefined)return null;
+  V.forEach((v,s)=>{if(!use.has(v))use.set(v,[]);use.get(v).push([j,(m>>s)&1]);});
+ }
+ if(Q.variables.some(v=>!use.has(v)))return null;
+ for(const z of use.values()){
+  if(z.length!==2)return null;
+  const [[u,a],[v,b]]=z;
+  if(a===b)E.push([u,v]);else{E.push([u,n],[v,n]);n++;}
+ }
+ return {n,E};
+}
+function oddAfter(n,E,x){
+ const L=Array.from({length:n},()=>[]);
+ for(const [u,v] of E)if(u!==x&&v!==x){L[u].push(v);L[v].push(u);}
+ const S=new Set([x]);let sizes=[];
+ for(let i=0;i<n;i++)if(!S.has(i)){
+  const Q=[i];S.add(i);
+  for(const v of Q)for(const w of L[v])if(!S.has(w)){S.add(w);Q.push(w);}
+  if(Q.length%2)sizes.push(Q.length);
+ }
+ return sizes.sort((a,b)=>a-b);
+}
+function liftSigned(F,E,c,b,Q){
+ const count=new Map();F.flat().forEach(v=>count.set(v,(count.get(v)||0)+1));
+ let a=0,M=new Map(),n=c.length;
+ for(const [v,k] of count){
+  const [r,d]=Q.rep[n+a+1], y=(1-2*d)*(1-E[v][2]-d);a+=k+18;
+  if(r<0||M.has(r)&&M.get(r)!==y)throw Error("bad representative");M.set(r,y);
+ }
+ const w=Q.rep.map(([r,d])=>r<0?d:d+(1-2*d)*M.get(r));
+ const s=Array(n).fill(0);
+ c.forEach((v,i)=>{s[v]+=w[i];s[c[(i+1)%n]]+=w[i];});
+ if(!s.every((v,i)=>v+(i?w[n+i-1]:0)-2*(i<n-1?w[n+i]:0)===b[i]))
+  throw Error("not a signed solution");
+}
+for(const k of [0,1,3,6]){
+ const {n,E}=lobes(k),F=exclusiveCentres(n,E);
+ if(!F.every(row=>row.reduce((p,i)=>p+E[i][2],0)===1))throw Error("signed source witness");
+ const {b,c}=passive(F),Q=binary(c,b,7),G=recoverMatch(Q);
+ if(Q.fail||Q.variables.length!==E.length||!G||G.n!==n)throw Error("local/graph mismatch");
+ liftSigned(F,E,c,b,Q);
+ const T=Array.from({length:n},(_,i)=>oddAfter(n,G.E,i)).find(r=>r.length===3);
+ if(!T||T.join()!==[5,5,5+4*k].join())throw Error("missing odd barrier");
+ if(countAffine(Q).value!==0n)throw Error("not refuted by exact count");
+ console.log(n,E.length,c.length,T);
+}
+~~~
+
+</details>
