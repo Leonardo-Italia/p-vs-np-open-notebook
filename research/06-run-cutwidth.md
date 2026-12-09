@@ -2292,3 +2292,91 @@ for(let r=1;r<=5;r++){
 ~~~
 
 </details>
+
+### Two-sided crossing obligations as a bounded circulation
+
+Keep the previous notation. The odd-shore filter can overlook a conflict at the other end of the crossing edges: two restored vertices may both need the very same surviving vertex of a shore. We can retain **individual ports on both sides** while also imposing the shore-level lower bounds.
+
+Let \(U_i=C_i\cap H\), let \(Z\) be as above, and let \(Z_0\) be the vertices of \(Z\) having no neighbor in \(G[Z]\). Make a network with nodes \(s,t\), one node per shore, all surviving shore vertices as left ports, and the vertices of \(Z\) as right ports:
+- \(s\to i\) has lower bound \(\ell_i\) and upper bound \(|U_i|\). Take either \(\ell_i=|U_i|\bmod2\) or the stronger \(\ell_i=|U_i|-2\nu(G[U_i])\).
+- \(i\to u\) for \(u\in U_i\), and \(u\to z\) for each surviving crossing edge, have capacity one and lower bound zero. Parallel crossing edges can be simplified for this test.
+- \(z\to t\) has capacity one, with lower bound one for \(z\in Z_0\) and zero otherwise. Close the circulation with \(t\to s\) of capacity \(|H|\).
+
+A perfect matching supplies a feasible integral circulation by sending one unit along the path for each crossing edge. Within shore \(i\), at most \(\nu(G[U_i])\) internal edges can be used, explaining the lower bound. Every \(z\in Z_0\) must use a crossing edge. Conversely, the circulation merely chooses disjoint crossing edges satisfying these displayed bounds; it does not ensure the remaining vertices can be matched internally. In particular \(\ell_i\) does not impose congruence on the *number* of crossing edges once that lower bound has been met. One max-flow calculation with lower bounds decides feasibility (the usual [Hoffman circulation](https://doi.org/10.1090/psapm/010/0114759) framework). The stronger lower bounds can be cached on unchanged \(U_i\); using parity instead does not require any matching computation inside a shore. This is a safe propagation filter, not an asymptotic speedup over exact matching for a single query.
+
+**Strict gains and limitation.** Any integral feasible circulation supplies a distinct neighbor in \(Z\) to each odd shore, so it implies the previous test. For the triangle-and-two-leaves family, all restored leaves are in \(Z_0\), the two candidate leaves of each triangle share one port, and each triangle needs at least one leaf. The circulation therefore requires exactly one restored leaf per triangle, attaining the true answer on all \(2^{2r}\) assignments. On the other hand, use two disjoint two-vertex shores and restore one leaf at each. There are six retained vertices, so total parity passes, and both compulsory crossing edges can be routed. The exact graph is two disjoint three-vertex paths and has no perfect matching. The circulation does not detect this residual shore parity obstruction.
+
+**Checks.** On the same 29,152 retained sets from the preceding section, exact feasibility holds in 9,218 cases. The previous neighbor filter leaves 26,565 candidates, the parity-lower-bound circulation leaves 18,995, and the deficiency-lower-bound version leaves 18,755. Neither circulation removed a feasible query. Independently counted all boundary sets for one to five triangles, obtaining exactly \(2^r\) survivors in both the circulation and exact test. These are soundness checks and filter comparisons, not timings or an end-to-end solver evaluation.
+
+<details><summary>Reproducible small-graph checks (JavaScript)</summary>
+
+Run these definitions and checks with the definitions of pc, exact, and cert from the preceding section.
+
+~~~js
+function blockflow(n,E,H0,X){
+ const A=Array(n).fill(0);for(const [a,b] of E){A[a]|=1<<b;A[b]|=1<<a;}
+ let C=[], left=H0&~X;
+ while(left){let block=left&-left,prev;
+  do{prev=block;for(let m=prev;m;m&=m-1)block|=A[31-Math.clz32(m&-m)]&left;}
+  while(prev!==block);C.push(block);left&=~block;
+ }
+ const M=new Map([[0,0]]);
+ function nu(S){if(M.has(S))return M.get(S);
+  let u=S&-S,i=31-Math.clz32(u),R=S^u,v=nu(R);
+  for(let m=A[i]&R;m;m&=m-1)v=Math.max(v,1+nu(R^(m&-m)));
+  M.set(S,v);return v;
+ }
+ return function(S,deficiency){
+  const k=C.length,s=n+k,t=s+1,p=s+2,q=s+3,d=q+1;
+  let R=Array.from({length:d},()=>Array(d).fill(0)),B=Array(d).fill(0);
+  function add(i,j,l,u){R[i][j]+=u-l;B[i]-=l;B[j]+=l;}
+  const Z=S&(~H0|X);
+  for(let j=0;j<k;j++){
+   let U=C[j]&S,b=pc(U);add(s,n+j,deficiency?b-2*nu(U):b%2,b);
+   for(let m=U;m;m&=m-1){let i=31-Math.clz32(m&-m);add(n+j,i,0,1);
+    for(let w=A[i]&Z;w;w&=w-1)add(i,31-Math.clz32(w&-w),0,1);}
+  }
+  for(let z=Z;z;z&=z-1){let i=31-Math.clz32(z&-z);add(i,t,+(0===(A[i]&Z)),1);}
+  add(t,s,0,n);let want=0;
+  for(let i=0;i<d;i++)if(B[i]>0){add(p,i,0,B[i]);want+=B[i];}
+   else if(B[i]<0)add(i,q,0,-B[i]);
+  while(want){
+   let P=Array(d).fill(-1),Q=[p];P[p]=p;
+   for(let j=0;j<Q.length&&P[q]<0;j++)for(let v=0;v<d;v++)
+    if(P[v]<0&&R[Q[j]][v]>0){P[v]=Q[j];Q.push(v);}
+   if(P[q]<0)return false;
+   let a=want;for(let v=q;v!==p;v=P[v])a=Math.min(a,R[P[v]][v]);
+   for(let v=q;v!==p;v=P[v]){R[P[v]][v]-=a;R[v][P[v]]+=a;}
+   want-=a;
+  }
+  return true;
+ };
+}
+let x=2357;
+const rnd=n=>{x=(Math.imul(x,1664525)+1013904223)|0;return (x>>>8)%n;};
+let cases=0,yes=0,old=0,par=0,def=0;
+for(let g=0;g<120;g++){
+ let n=4+rnd(7),m=(1<<n)-1,E=[];
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(rnd(4)<2)E.push([a,b]);
+ const pm=exact(n,E),H=rnd(m+1),X=rnd(m+1)&H, f=cert(n,E,H,X),b=blockflow(n,E,H,X);
+ for(let S=0;S<=m;S++){
+   let a=f(S)[1],p=b(S,false),d=b(S,true),y=pm(S);
+   if(y&&!d||d&&!p||p&&!a)throw Error('wrong implication');
+   cases++;yes+=y;old+=a;par+=p;def+=d;
+ }
+}
+console.log({cases,yes,old,par,def});
+for(let r=1;r<=5;r++){
+ let E=[],H=0,marks=[];
+ for(let i=0;i<r;i++){let p=5*i;H|=7<<p;marks.push(p+3,p+4);
+    E.push([p,p+1],[p+1,p+2],[p+2,p],[p,p+3],[p,p+4]);}
+ let b=blockflow(5*r,E,H,0),pm=exact(5*r,E),count=0;
+ for(let j=0;j<2**(2*r);j++){let S=H;marks.forEach((v,i)=>{if(j&(1<<i))S|=1<<v;});let a=b(S,false);
+  if(a!==pm(S))throw Error('family discrepancy');count+=a;}
+ console.log(r,count);
+}
+const e=[[0,1],[0,2],[3,4],[3,5]],h=27;
+if(!blockflow(6,e,h,0)(63,true)||exact(6,e)(63))throw Error('missing limitation');
+~~~
+
+</details>
