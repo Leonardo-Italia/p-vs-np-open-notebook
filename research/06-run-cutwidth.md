@@ -3728,3 +3728,107 @@ console.log({exact,stopped});
 ~~~
 
 </details>
+
+## Decision hardness even when three-use variables are far apart
+
+The preceding always-feasible family does not probe decision hardness. A different construction tests a tempting criterion: can merely separating the branching variables make the decision problem easy? In a positive Exact-One system with every variable used in at most three rows, call a variable three-use if it occurs in three rows. Measure distance by a hop between two variables in the same row (half their distance in the incidence graph).
+
+The equality cell uses four Exact-One rows
+`(x,a,b), (y,c,d), (a,c,e), (b,d,e)`.
+Its five private variables are the edges of K4 minus the edge between the rows holding x and y. With endpoint bits zero the internal graph has two perfect matchings. With both bits one the two endpoint rows are deleted and the e-edge is the only matching. With differing bits three rows remain, which cannot be matched. Thus its signature is (2,0,0,1), and it transmits either Boolean value with no external pins. The distance from x to y is three hops. Concatenating L cells transmits equality over distance 3L, using fresh internal variables throughout.
+
+Start from positive One-in-Three SAT ([Schaefer's original paper](https://doi.org/10.1145/800133.804350)). Give each occurrence its own leaf variable. For an original variable with k≥2 occurrences make a separate k-vertex backbone path. Connect each occurrence leaf to its corresponding backbone vertex. Replace every backbone edge and every leaf attachment by a chain of L equality cells. For k=1 no wire is needed. Original rows refer only to their own leaf copies. The only three-use variables are internal backbone vertices, and any walk from one to a distinct three-use variable must first traverse a whole wire, since wires have no side exits. Their distance is therefore at least 3L, even if an original row connects two leaves. All other variables occur at most twice. No two distinct rows share more than one variable, and every row still has three distinct variables.
+
+The transformed system is satisfiable exactly when the original system is, by forward extension and backward equality. Distinct middle variables for passive compilation exist by Hall's condition: any t rows have 3t incidences, and each incident variable accounts for at most three, giving at least t neighbors. The earlier passive compiler therefore turns these systems into physical targets preserving feasibility, without extra conditioning queries. Construction size is linear in the original occurrence count times L. In particular any fixed spacing, or even L equal to the original occurrence count, preserves a polynomial reduction. This is a hardness statement for that spacing promise on the compiled Exact-One incidence structure, not for spacing in an arbitrary numerical/scan representation, and not a lower bound against all algorithms that use locality.
+
+In nine checks, both the overlap property and spacing were checked again on the positive Exact-One rows recovered from actual physical instances after length-seven closure. Full contraction of the physical factors agreed with brute-force decision on the small source systems, including one unsatisfiable source at each length. At L=4 the tests reached 12,273 physical columns and minimum three-use distances of 12 or 25 hops. Exact counts vary with wire length because equality has two extensions at zero and one at one; only decision is preserved by the extension step.
+
+<details>
+<summary>Equality, source transformation, and physical recovery checks</summary>
+
+Reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary and countAffine.
+
+~~~js
+function separate(F,L){
+ let n=0,Y=new Map(),W=F.map(row=>row.map(v=>{
+  if(!Y.has(v))Y.set(v,[]);const x=n++;Y.get(v).push(x);return x;
+ }));
+ function link(x,y){
+  for(let k=0;k<L;k++){
+   const j=k+1===L?y:n++;
+   const a=n++,b=n++,c=n++,d=n++,e=n++;
+   W.push([x,a,b],[j,c,d],[a,c,e],[b,d,e]);
+   x=j;
+  }
+ }
+ for(const V of Y.values())if(V.length>1){
+  const A=V.map(()=>n++);
+  A.forEach((v,i)=>{link(v,V[i]);if(i)link(v,A[i-1]);});
+ }
+ return W;
+}
+function portDistance(F){
+ const occ=new Map(), pairs=new Set();
+ F.forEach((row,i)=>row.forEach(v=>{if(!occ.has(v))occ.set(v,[]);occ.get(v).push(i);}));
+ const hi=[...occ].filter(([,a])=>a.length===3).map(([v])=>v);
+ for(const [,a] of occ){
+  if(a.length>3)throw Error('occurrence');
+  for(let j=0;j<a.length;j++)for(let k=0;k<j;k++){
+   const p=a[k]+':'+a[j];if(pairs.has(p))throw Error('row overlap');pairs.add(p);
+  }
+ }
+ let distance=Infinity;
+ for(const v of hi){
+  const D=new Map([[v,0]]), Q=[v];
+  for(const w of Q)for(const i of occ.get(w))for(const x of F[i])if(!D.has(x)){
+   D.set(x,D.get(w)+1);Q.push(x);
+  }
+  for(const w of hi)if(v!==w&&D.has(w))distance=Math.min(distance,D.get(w));
+ }
+ return {distance,hi:hi.length};
+}
+function compileRows(F){
+ const used=new Map(),mid=[];
+ function take(i,S){for(const v of F[i])if(!S.has(v)){S.add(v);const k=used.get(v);
+  if(k===undefined||take(k,S)){used.set(v,i);mid[i]=v;return true;}
+ }return false;}
+ F.forEach((a,i)=>{if(!take(i,new Set()))throw Error('centres');});
+ return passive(F.map((a,i)=>{const [x,y]=a.filter(v=>v!==mid[i]);return [x,mid[i],y]}));
+}
+function directEO(F){
+ const n=1+Math.max(...F.flat());
+ for(let a=0;a<2**n;a++)if(F.every(V=>V.reduce((z,x)=>z+((a>>x)&1),0)===1))return true;
+ return false;
+}
+function testEquality(){
+ const T=[[0,2,3],[1,4,5],[2,4,6],[3,5,6]],A=[0,0,0,0];
+ for(let s=0;s<128;s++)if(T.every(V=>V.reduce((w,x)=>w+((s>>x)&1),0)===1))A[s&3]++;
+ if(String(A)!=='2,0,0,1')throw Error('equality signature');
+}
+testEquality();
+const examples=[
+ [[0,1,2],[0,2,3],[0,3,4],[0,4,5]],
+ [[0,1,2],[0,1,3],[0,2,3],[1,2,3]],
+ [[0,1,2],[0,2,3],[0,3,4],[0,4,5],[0,5,6]]
+];
+for(const F of examples)for(const L of [1,2,4]){
+ const G=separate(F,L),P=portDistance(G);
+ if(P.distance<3*L)throw Error('not separated');
+ const {b,c}=compileRows(G),q=binary(c,b,7);
+ if(q.fail)throw Error('unexpected closure refutation');
+ const A=factors(q),inc=new Map(),H=A.map(({V,A})=>{
+  const x=[...Array(8).keys()].find(m=>A.size===3&&V.every((v,p)=>A.has(m^(1<<p))));
+  if(V.length!==3||x===undefined)throw Error('nonternary');
+  V.forEach((v,p)=>{const d=(x>>p)&1;
+   if(inc.has(v)&&inc.get(v)!==d)throw Error('sign');inc.set(v,d);
+  });return V;
+ });
+ const Q=portDistance(H);
+ if(H.length!==G.length||Q.distance!==P.distance||Q.hi!==P.hi)throw Error('recovery');
+ const full=countAffine(q);
+ if(full.value===null||(full.value>0n)!==directEO(F))throw Error('sat');
+ console.log(F.length,L,G.length,c.length,P.hi,P.distance, String(full.value));
+}
+~~~
+
+</details>
