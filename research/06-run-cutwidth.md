@@ -2697,3 +2697,117 @@ for(let r of [3,4,7,10])for(let gate of [false,true]){
 ~~~
 
 </details>
+
+### Odd wheels survive all the current single-block and linear boundary tests
+
+The previous feedback rule uses equality or complement relations extracted from parity. Here is a different obstruction: **all** the one-bit marginal domains stay full, no boundary bits are fixed or identified by the joint parity system, there is an exact signed-integer solution, and there is a simultaneous point in every local matching polytope projected onto boundary bits. The Boolean problem is still infeasible.
+
+Start from a simple graph \(J\). Introduce \(p_{v,1},p_{v,2},p_{v,3}\) for each vertex \(v\), and one private \(s_{uv,i}\) for each edge and color. The positive Exact-One rows are
+\[
+  p_{v,1}+p_{v,2}+p_{v,3}=1,\qquad
+  p_{u,i}+p_{v,i}+s_{uv,i}=1.
+\]
+Boolean solutions correspond bijectively to three-colorings: the slack bits cannot be chosen freely once the colors are fixed. To put the test in the actual matching-block setting, replace each row with three copies of the known \(K_{2,3}\) block (the three marks on the larger side, private internal edge variables). Every boundary name then occurs at least three times, while all internal names occur twice. Thus the extracted matching components really are separate cyclic blocks with shared bits, not one ordinary matching problem. The gadget equivalence here implements the standard three-coloring constraint; see [Garey, Johnson and Stockmeyer](https://doi.org/10.1016/0304-3975(76)90059-1) for the classical complexity result. We do not need a hardness assumption for the separation below.
+
+**Why the filters pass.**
+1. Each block accepts exactly the three choices that delete one distinct mark. Both bit values occur at each mark, so singleton-domain propagation has no first move. The all-\(1/3\) boundary vector belongs to the convex hull of each exact block relation. Even adding *all* inequalities valid on a single projected block leaves that common fractional point. This does not claim that cross-block inequalities or conditioning cannot help.
+2. There is also a signed-integer solution: give every vertex color 1, set its other color variables to zero, and set each color-1 edge slack to \(-1\) and its other edge slacks to \(1\). These satisfy every displayed equality. Inside a \(K_{2,3}\) block with deletion values \((a,b,c)\), give the first unmarked vertex edge weights \((1,0,0)\), and the second weights \((-a,1-b,1-c)\). All five rows then sum to one. Hence every linear congruence of the physical equations survives after lifting through the recovered signed equalities.
+3. The joint parity system has exactly \(2|V(J)|\) free bits: use the first two color bits of each vertex independently, then derive its third bit and all edge slacks by XOR. The linear part of a vertex bit is one of the three distinct nonzero forms on that vertex; the linear part of a slack is the sum of the same form at two different vertices. These parts are all distinct for a simple graph, and none is zero. No bit is therefore fixed, equal, or complementary to another by this parity system. Each bipartite \(K_{2,3}\) balance is just one of the displayed Exact-One equations with unit coefficients, up to sign and baseline translation. With no substitutions or gcd greater than one there is no new parity row. Capacity or circulation checks on independent blocks do not couple their choices: even with no forced bits, each block has exact feasible completions.
+
+**Family and physical checks.** Take a wheel with rim length \(r\ge5\). Once the hub's color is chosen, the rim has only two available colors. Odd rims are therefore impossible; even rims have six colorings. These are counts of *boundary settings*, not physical matching counts; an accepted deletion in each \(K_{2,3}\) has two internal matchings. The construction uses only distinct ternary literals and internal middle occurrence names, so the pinned physical compiler and length-seven closure apply. For rim lengths \(5,6,7,8,11\) we recovered 108–234 blocks from 17,167–37,147 columns, checked parity ranks and absence of fixed/equal signatures from the recovered physical tables, verified the signed lift in every physical row, and independently counted 0/6 colorings for odd/even rims via the source constraints. No need to guess whether an original modulus or a better linear cut on a single block fixes this family: there are explicit integer and fractional witnesses. What is missing is genuinely joint structure, such as the two-color constraint around the rim after conditioning on the hub.
+
+<details><summary>Reproducible physical benchmark (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, and factors.
+
+~~~js
+function wheel(r){
+ const x=(v,c)=>3*v+c,S=3*(r+1),E=[];
+ for(let i=1;i<=r;i++){E.push([0,i],[i,i===r?1:i+1]);}
+ let F=Array.from({length:r+1},(_,v)=>[x(v,0),x(v,1),x(v,2)]);
+ E.forEach(([u,v],j)=>{for(let c=0;c<3;c++)F.push([x(u,c),x(v,c),S+3*j+c]);});
+ const z=Array.from({length:S+3*E.length},(_,v)=>v<S?(v%3===0?1:0):(v%3===0?-1:1));
+ return {F,z};
+}
+function encode(A,z0){
+ // K2,3 edges chosen so every clause middle is a distinct internal name.
+ let N=Math.max(...A.flat())+1,F=[],z1=z0.slice();
+ for(const a of A)for(let k=0;k<3;k++){
+  const [u,v,w,x,y,z]=Array.from({length:6},()=>N++);
+  F.push([w,u,v],[x,y,z],[a[0],x,u],[a[1],v,y],[a[2],z,w]);
+  z1.push(1,0,0,-z0[a[0]],1-z0[a[1]],1-z0[a[2]]);
+ }
+ return [F,z1];
+}
+function parity(F,m){
+ const R=F.map(row=>[row.reduce((p,[v])=>p^(1n<<BigInt(v)),0n),row.reduce((p,[,s])=>p^s,1)]);
+ let J=[],k=0;
+ for(let j=0;j<m;j++){let t=1n<<BigInt(j),i=R.findIndex(([a],i)=>i>=k&&(a&t)!==0n);
+  if(i<0)continue;[R[k],R[i]]=[R[i],R[k]];
+  for(let i=0;i<R.length;i++)if(i!==k&&(R[i][0]&t)!==0n){R[i][0]^=R[k][0];R[i][1]^=R[k][1];}
+  J.push(j);k++;
+ }
+ const U=Array.from({length:m},(_,i)=>1n<<BigInt(i));J.forEach((v,i)=>U[v]=R[i][0]^(1n<<BigInt(v)));
+ if(R.some(([a,b])=>!a&&b)||U.includes(0n)||new Set(U).size!==m)throw Error('spurious boundary parity restriction');
+ return k;
+}
+function recover(q){
+ const F=factors(q),inc=new Map(),G=F.map(()=>[]),ports=F.map(()=>[]);
+ F.forEach(({V,A},i)=>{const a=Array.from({length:2**V.length},(_,j)=>j).find(m=>A.size===V.length&&V.every((_,j)=>A.has(m^(1<<j))));
+  if(V.length!==3||a===undefined)throw Error('unexpected residual');
+  V.forEach((v,j)=>{if(!inc.has(v))inc.set(v,[]);inc.get(v).push([i,(a>>j)&1]);});
+ });
+ let boundary=0;
+ for(const a of inc.values()){
+  if(a.length===2){
+    const [[i,d],[j,e]]=a;if(d!==e)throw Error('unexpected subdivision');G[i].push(j);G[j].push(i);
+  }else if(a.length>=3){a.forEach(([i,d])=>ports[i].push([boundary,d]));boundary++;}
+  else throw Error('unexpected private slot');
+ }
+ let R=[],seen=new Set();
+ for(let i=0;i<F.length;i++)if(!seen.has(i)){
+  let Z=[i];seen.add(i);for(let u of Z)for(let v of G[u])if(!seen.has(v)){seen.add(v);Z.push(v);}
+  const A=Z.filter(v=>!ports[v].length),B=Z.filter(v=>ports[v].length===1);
+  if(Z.length!==5||A.length!==2||B.length!==3||!A.every(v=>G[v].length===3&&G[v].every(w=>B.includes(w)))||
+   !B.every(v=>G[v].length===2&&G[v].every(w=>A.includes(w))))throw Error('not K2,3');
+  let row=B.map(v=>ports[v][0]);if(new Set(row.map(([x])=>x)).size!==3)throw Error('repeated boundary');
+  R.push(row);
+ }
+ return [R,boundary];
+}
+function sourceCount(F,n){
+ const R=F.map(row=>row.reduce((p,v)=>p|(1n<<BigInt(v)),0n));
+ function walk(A,B){
+  let next=0n,k=4;
+  for(let r of R){let h=r&A;if(h){if(h&(h-1n))return 0;continue;}
+   let U=r&~B;if(!U)return 0;let j=0;
+   for(let p=U;p;p&=p-1n)j++;
+   if(j<k){k=j;next=U;}
+  }
+  if(!next)return 1;
+  let m=0;for(let u=next;u;u&=u-1n){const v=u&-u;m+=walk(A|v,B|(next^v));}
+  return m;
+ }
+ return walk(0n,0n);
+}
+for(let r of [5,6,7,8,11]){
+ let {F,z}=wheel(r),[H,Z]=encode(F,z);
+ if(!H.every(row=>row.reduce((p,v)=>p+Z[v],0)===1)||new Set(H.map(a=>a[1])).size!==H.length)throw Error('source witness');
+ const {b,c}=passive(H),q=binary(c,b,7);
+ if(q.fail||q.variables.length!==new Set(H.flat()).size)throw Error('compiler mismatch');
+ const counts=new Map();H.flat().forEach(v=>counts.set(v,(counts.get(v)||0)+1));
+ let off=0,memo=new Map(),n=c.length;
+ for(const [v,k] of counts){let [a,d]=q.rep[n+off+1];off+=k+18;
+  if(a<0||memo.has(a))throw Error('repeated or expired class');
+  memo.set(a,(1-2*d)*(1-Z[v]-d));
+ }
+ const W=q.rep.map(([a,d])=>a<0?d:d+(1-2*d)*memo.get(a));
+ const sums=Array(n).fill(0);c.forEach((v,i)=>{sums[v]+=W[i];sums[c[(i+1)%n]]+=W[i];});
+ if(!sums.every((v,i)=>v+(i?W[n+i-1]:0)-2*(i<n-1?W[n+i]:0)===b[i]))throw Error('physical signed lift');
+ let [R,m]=recover(q),rank=parity(R,m),sol=sourceCount(F,z.length);
+ if(R.length!==3*F.length||m!==z.length||rank!==m-2*(r+1)||sol!==(r%2?0:6))throw Error('family mismatch');
+ console.log(r,c.length,R.length,m,rank,m-rank,sol);
+}
+~~~
+
+</details>
