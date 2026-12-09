@@ -2469,3 +2469,112 @@ for(const E of mixed)console.log(experiment(1+Math.max(...E.flat()),E,'all'));
 ~~~
 
 </details>
+
+### Shared boundary parity can refute a network of individually feasible cyclic blocks
+
+Treat a representative with occurrences in at least three rows as a boundary bit; fold the twice-occurring representatives into the matching graph. If the two occurrences have opposite baseline signs, the edge becomes a two-edge path through a mandatory subdivision vertex, as in note 01. Compute connected components of this graph before any boundary deletion. For a component \(C\), let \(d_v\) indicate deletion of a marked vertex. If two chosen boundary literals demand the same vertex, reject; otherwise \(d_v\) is the sum of its chosen literals. Consequently every feasible joint setting must satisfy the following \(\mathbb F_2\) equation for each component:
+\[
+    \bigoplus_{\text{boundary occurrences }(j,\sigma)\text{ in }C}
+       (x_j\oplus \sigma)
+    = |V(C)|\pmod 2 .
+\]
+This counts subdivision vertices and each occurrence separately; a repeated boundary bit cancels algebraically only if it occurs an even number of times in that component. Use one elimination across all the components, not independent per-block assignments. Then test the resulting forced literals against local vertex capacity, parity, or exact matching when fully specified. This uses the inexpensive vertex-deletion constraints of the matching representation; it is not a new parity theorem or an exact test for arbitrary couplings.
+
+**A family separating isolated feasibility, parity alone, and their combination.** Let \(r\ge3\) and cycle the names \(x_0,\dots,x_{r-1}\). For each pair \((x_i,x_{i+1})\), use two copies of \(K_4-e\), with the two degree-two endpoints of \(e\) marked by the pair. The boundary condition of each block is exactly equality: a single deletion gives odd order, while zero or two deletions each allow a perfect matching. Duplicating the blocks makes every \(x_i\) occur at least four times, so none is accidentally turned into an internal edge. Add one \(K_{2,3}\) block with the three size-three-side vertices marked by \(x_0,x_1,x_2\). It accepts exactly one deletion since the two unmarked vertices require two surviving marks. Both kinds of block separately support both values of every incident bit. Thus a test of isolated feasibility, even a fixed point of singleton-domain propagation with the complete block relations, prunes nothing.
+
+The equality-block equations give \(x_i=x_{i+1}\) and the additional block gives \(x_0\oplus x_1\oplus x_2=1\). Together they force all bits true. **Parity itself is consistent.** The forced deletions then violate the additional block's capacity: it has two mandatory vertices and zero surviving neighbors. This yields a certificate without enumerating the \(2^r\) joint boundary settings, including for large cyclic networks. The control obtained by omitting the extra block has two boundary settings; the all-false setting gives two internal matchings per equality block and the all-true setting gives one, so the exact count is \(2^{2r}+1\). Stronger propagation that explicitly passes binary equality relations between blocks can also solve this family; the separation is from singleton propagation and scalar parity alone, not from all possible decompositions.
+
+**Physical check.** All rows are positive ternary. Middle occurrences can be chosen from distinct internal edges using a connected spanning unicyclic subgraph of each block. The binary/parity windows of length seven preserve all source classes and do not already reject any of the examples. After compilation, the test recovers rows and marks by occurrence multiplicity and uses their signed baseline bits (no source names passed to the test). For \(r=3,4,7,11\) the impossible inputs have 961, 1229, 2033, and 3105 columns. Checks included exhaustive *individual block* supports and an independent physical-factor count for \(r=3,4\), where the controls give 65 and 257 respectively and the versions with the added block give zero. On the full family the displayed parity-plus-capacity proof is deterministic, and the production-size argument does not require either enumeration used here as a check.
+
+<details><summary>Reproducible compiled family and support check (JavaScript)</summary>
+
+Use the prior definitions of passive, bits, propagate, affine (with its optional seeds), binary, factors, and countAffine.
+
+~~~js
+function make(r,gate){
+ const F=[], labels=(...a)=>a.join(':');
+ function block(tag,n,E,marks){
+  const A=Array.from({length:n},()=>[]),ED=Array.from({length:n},()=>[]);
+  E.forEach(([a,b],i)=>{let v=labels('e',tag,i);A[a].push(v);A[b].push(v);ED[a].push(v);ED[b].push(v);});
+  for(let [i,x] of marks)A[i].push(labels('x',x));
+  const owner=new Map(),middle=[];
+  function take(i,S){for(let v of ED[i])if(!S.has(v)){S.add(v);let j=owner.get(v);
+    if(j===undefined||take(j,S)){owner.set(v,i);middle[i]=v;return true;}}
+   return false;
+  }
+  for(let i=0;i<n;i++)if(!take(i,new Set())||A[i].length!==3)throw Error('block recipe');
+  A.forEach((v,i)=>{let [a,b]=v.filter(x=>x!==middle[i]);F.push([a,middle[i],b]);});
+ }
+ for(let i=0;i<r;i++)for(let d=0;d<2;d++)
+  block(labels(i,d),4,[[0,2],[0,3],[1,2],[1,3],[2,3]],[[0,i],[1,(i+1)%r]]);
+ if(gate)block('gate',5,[[0,2],[0,3],[0,4],[1,2],[1,3],[1,4]],[[2,0],[3,1],[4,2]]);
+ return F;
+}
+function parityCollision(q){
+ const F=factors(q),inc=new Map(),G=F.map(()=>[]),ports=F.map(()=>[]);
+ F.forEach(({V,A},i)=>{let k=V.length;
+  const m=Array.from({length:2**k},(_,j)=>j).find(j=>A.size===k&&V.every((_,s)=>A.has(j^(1<<s))));
+  if(k!==3||m===undefined)throw Error('table mismatch');
+  V.forEach((v,s)=>{if(!inc.has(v))inc.set(v,[]);inc.get(v).push([i,(m>>s)&1]);});
+ });
+ const B=[];
+ for(const a of inc.values()){
+  if(a.length===2){
+   const [[i,d],[j,e]]=a;G[i].push([j,d^e]);G[j].push([i,d^e]);
+  }else if(a.length>=3){
+   let j=B.length;B.push(a);a.forEach(([i,d])=>ports[i].push([j,d]));
+  }else throw Error('unexpected singleton');
+ }
+ const C=[],seen=new Set(),m=B.length,Q=[];
+ for(let i=0;i<F.length;i++)if(!seen.has(i)){
+  let Z=[i],sub=0,W=[],mask=0n,h=0;seen.add(i);
+  for(const u of Z){
+   for(const [v,s] of G[u]){sub+=s;if(!seen.has(v)){seen.add(v);Z.push(v);}}
+   for(const [v,d] of ports[u]){W.push([u,v,d]);mask^=1n<<BigInt(v);h^=d;}
+  }
+  const odd=(Z.length+sub/2)%2;Q.push([mask,h^odd]);C.push({Z,W});
+ }
+ let row=0;
+ for(let j=0;j<m;j++){let t=1n<<BigInt(j),z=Q.findIndex(([a],i)=>i>=row&&(a&t)!==0n);
+  if(z<0)continue;[Q[row],Q[z]]=[Q[z],Q[row]];const [a,b]=Q[row];
+  for(let i=0;i<Q.length;i++)if(i!==row&&(Q[i][0]&t)!==0n){Q[i][0]^=a;Q[i][1]^=b;}
+  row++;
+ }
+ const ix=Q.some(([a,b])=>!a&&b);
+ const fixed=new Map(Q.filter(([a])=>a!==0n&&(a&(a-1n))===0n));
+ // Pair exclusions are included for two boundary literals in one row; to
+ // expose those across an entire block in this example, verify full support.
+ const domains=C.map(({Z,W})=>{
+  const vars=[...new Set(Z.flatMap(i=>F[i].V))], pos=new Map(vars.map((v,i)=>[v,i]));
+  const names=[...new Set(W.map(([,j])=>j))], Av=new Set();
+  for(let a=0;a<2**vars.length;a++)if(Z.every(i=>F[i].A.has(F[i].V.reduce((p,v,j)=>p|(((a>>pos.get(v))&1)<<j),0)))){
+   let h=0;for(const [u,j,d] of W){const v=[...inc.keys()].find(v=>inc.get(v)===B[j]);h|=(((a>>pos.get(v))&1)<<names.indexOf(j));}Av.add(h);
+  }
+  return {names,Av,W};
+ });
+ const cheap=C.filter(({Z,W})=>{
+  const marks=new Set(W.map(([u])=>u));
+  if(W.some(([,j])=>!fixed.has(1n<<BigInt(j))))return false;
+  const gone=new Set(W.filter(([,j,d])=>(fixed.get(1n<<BigInt(j))^d)!==0).map(([v])=>v));
+  return Z.filter(u=>!marks.has(u)&&G[u].every(([v])=>marks.has(v))).length>marks.size-gone.size;
+ }).length;
+ const wrong=domains.filter(({names,Av})=>names.every(j=>fixed.has(1n<<BigInt(j)))&&!Av.has(names.reduce((p,j,k)=>p|(fixed.get(1n<<BigInt(j))<<k),0))).length;
+ for(const {names,Av,W} of domains){
+  const canon=[...Av].map(y=>W.reduce((n,[,j,d])=>n+(((y>>names.indexOf(j))&1)^d),0));
+  const expect=names.length===2?(Av.size===2&&canon.sort().join()==='0,2'):(names.length===3&&Av.size===3&&canon.join()==='1,1,1');
+  if(!expect||names.some((_,i)=>!(Array.from(Av).some(a=>(a&(1<<i))===0)&&Array.from(Av).some(a=>(a&(1<<i))!==0))))throw Error('block support');
+ }
+ if(cheap!==wrong)throw Error('simple capacity witness mismatch');
+ return [C.length,m,row,fixed.size,wrong,ix];
+}
+for(let r of [3,4,7,11])for(let gate of [false,true]){
+ let F=make(r,gate),{b,c}=passive(F),q=binary(c,b,7);
+ if(q.fail||q.variables.length!==new Set(F.flat()).size)throw Error('physical local check');
+ let got=parityCollision(q);
+ if(got.join()!==[2*r+Number(gate),r,r-1+Number(gate),gate?r:0,Number(gate),false].join())throw Error('unexpected reasoning '+got);
+ if(r<=4&&countAffine(q).value!==(gate?0n:(1n<<BigInt(2*r))+1n))throw Error('full count');
+ console.log(r,gate,c.length,got);
+}
+~~~
+
+</details>
