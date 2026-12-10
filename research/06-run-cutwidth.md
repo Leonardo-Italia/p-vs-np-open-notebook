@@ -4681,3 +4681,115 @@ for(const h of [2,3,5,8]){
 ~~~
 
 </details>
+
+
+## A large veto core at constant numerical-order run cutwidth
+
+The rank parameter above is not bounded by run cutwidth, even when **each target run has at most seven bits**. Here is an unconditioned single-cycle family. It separates the two upper bounds; it is not hardness at constant cutwidth.
+
+For h≥2 take a chain of h triangles on vertices x_0,...,x_h and y_0,...,y_(h−1), triangle i on (x_i,x_(i+1),y_i). For each of its 3h distinct edges ab, use a K2,3 positive Exact-One interface with terminals (a,b,z_ab), fresh z_ab. Its parity uniquely recovers z_ab, leaving one veto: a and b may not both be one. The residual normals are ordinary coordinate normals. Their sole direct-sum block has rank 2h+1: incident edges share a nonzero normal, and the graph is connected.
+
+In this example the whole family is also the unique maximum-deficiency core. For an edge set S the rank is the number of its incident vertices. Deleting a nonempty set R of edges loses |R| tests and isolates a set W of vertices in the remaining graph. If W is empty, the deficiency strictly decreases. If W is a nonempty proper subset, its original degree sum is at least 2|W| and an edge crosses its boundary by connectedness. Every edge incident to W was deleted. Edges inside W count twice and boundary edges once, so 2|R| is strictly larger than that degree sum. If all vertices are in W, all 3h edges were deleted and 3h>2h+1 for h≥2. Thus in every case deletion strictly decreases deficiency. Enumerating this core has an exponential bound in h while the numerical run scan below has a linear arithmetic bound apart from the standard setup.
+
+**Localizing the physical compiler.** For each triangle allocate one bit-order tile. Assign y_i, x_i and all private variables for its three K2,3 gadgets to tile i, and x_h to the last tile. Assign each of the 15 Exact-One rows to the tile of its gadget. Each variable has at most four occurrences. Start with the same two-position guard and anchored five-column row segments as before, but place each anchor and filler pair directly in the bit-order tile of its segment rather than in a global tail:
+
+- A variable uses a zero block of length occurrence count plus three, followed by a six-column carry-one pin, its singleton one anchor, a six-column carry-zero pin, its pair of one fillers, and another carry-zero pin. The zero block must rise, the one anchor must fall, and the fillers have carry zero at both ends.
+- A row uses a zero anchor, a carry-zero pin, one filler pair, and another carry-zero pin. The zero anchor and the pair are consequently flat with carry zero.
+- For the selection cycle, visit each tile in forward order, with its guarded variable segments first and its row segments next. Then traverse all of the carry-pin paths in reverse order of tiles, keeping their own six-column permutation. Close the cycle. All the pins are in a single subdivided selection edge. Each transmits its endpoint bit unchanged and has a unique internal witness, so the two-position guard and the row bijection apply with no external conditioning.
+
+Every original numerical boundary used by the guard and row arguments is now pinned (the first one has the external carry zero). The paired guard and row fillers have degree one; all anchors have degree zero. The guard forces either the first or the last switch slot and the five-column row then enforces positive Exact-One. The construction uses 822h+24 columns. The carry pins alternate their bits; neighboring patterns can extend an anchor or filler run to at most three, and the variable zero blocks do not merge with their adjacent pin bits. In particular no run is longer than seven.
+
+Each selection edge joins columns whose tile indices differ by at most two: the active path visits adjacent tiles, each row port is from its own or its next tile, and the pin path visits adjacent tiles on the way back. The two joins between these paths are local too. A numerical cut can therefore be crossed only by selection edges incident to a constant number of neighboring tiles of bounded size, plus at most one carry. This also bounds the ordinary run cutwidth in the supplied increasing numerical order, which uses only cuts between runs. Neither this bound nor the absence of long runs controls the core rank.
+
+For independent verification, a boundary witness is an independent set on the triangle chain. With endpoint membership fixed across a triangle, summing over y_i gives the two-state transfer `[[2,1],[1,0]]`: two choices if both endpoints are zero, one if exactly one endpoint is one, and none otherwise. Multiply over the chain with free ends and multiply by 2^(3h) for the independently chosen internal matchings. Four full physical contractions using the column equations agreed with this count, through 6,600 columns. Six generated instances up to 65,784 columns have measured numerical-order width 99, including cuts inside runs, and longest run seven. The last one's core rank is 161; it was not fully counted by the regression.
+
+<details>
+<summary>Localized compiler, physical checks, and rank check without core enumeration</summary>
+
+Reuse propagate, affine with optional seeds, factors, scc, binary and countAffine. Copy vetoCore from the preceding section, add a second parameter profileOnly=false, and insert the following line immediately before its definition of C:
+`if(profileOnly)return {core:Q,rank:Q.filter(i=>chosen[i]).length,matched};`
+
+~~~js
+const bits=(x,n)=>Array.from({length:n},(_,i)=>(x>>i)&1);
+function tile(h){
+ const B=1+2*h,rows=Array.from({length:h},()=>[]),V=Array.from({length:h},()=>[]);
+ let v=B;
+ const x=i=>i,y=i=>h+1+i;
+ function own(a,i){V[i].push(a);}
+ for(let i=0;i<h;i++){own(x(i),i);own(y(i),i);}own(x(h),h-1);
+ const veto=[];
+ for(let i=0;i<h;i++)for(const [a,b] of [[x(i),x(i+1)],[x(i),y(i)],[x(i+1),y(i)]]){
+  veto.push([[1n<<BigInt(a),1],[1n<<BigInt(b),1]]);
+  const z=v++;own(z,i);
+  const F=Array.from({length:5},()=>[]);
+  [a,b,z].forEach((w,j)=>F[j].push(w));
+  for(let j=0;j<3;j++)for(let k=3;k<5;k++){own(v,i);F[j].push(v);F[k].push(v++);}
+  rows[i].push(...F);
+ }
+ const occ=Array.from({length:v},()=>[]);
+ const out=rows.map(R=>R.map(()=>[]));
+ rows.forEach((R,i)=>R.forEach((T,j)=>T.forEach((a,k)=>occ[a].push([i,j,k]))));
+ const b=[],c=[],P=[];
+ const add=A=>A.map(a=>{let j=b.length;b.push(a);return j;});
+ for(let i=0;i<h;i++){
+  const p=[];P.push(p);
+  function pin(d){
+   const z=add(bits(d?21:42,6));
+   p.push(...[1,2,5,4,0,3].map(j=>z[j]));
+  }
+  for(const a of V[i]){
+   const w=add(Array(occ[a].length+3).fill(0));
+   occ[a].forEach(([l,j,k],r)=>out[l][j][k]=w[r+2]);
+   pin(1);const [z]=add([1]);pin(0);const [r,s]=add([1,1]);pin(0);
+   c.push(z,w[1],w[0],r,w.at(-1),s);
+  }
+  // The next layer's boundary-variable port numbers are not allocated yet.
+  for(let j=0;j<rows[i].length;j++){
+   const [z]=add([0]);pin(0);const [r,s]=add([1,1]);pin(0);
+   c.push(z,[i,j,0],r,[i,j,1],s,[i,j,2]);
+  }
+ }
+ const C=c.map(a=>Array.isArray(a)?out[a[0]][a[1]][a[2]]:a).concat(P.reverse().flat());
+ if(C.length!==b.length||new Set(C).size!==b.length||C.some(a=>!Number.isInteger(a)))throw Error('cycle');
+ return {b,c:C,veto};
+}
+function scan(c,b){
+ const D=new Int32Array(c.length+1);
+ for(let i=0;i<c.length;i++){
+  let a=c[i],z=c[(i+1)%c.length];if(a>z)[a,z]=[z,a];
+  D[a+1]++;D[z+1]--;
+ }
+ let j=0,w=0,u=0,L=1,l=1;
+ for(let i=1;i<c.length;i++){
+  j+=D[i];u=Math.max(u,j+1);
+  if(b[i]!==b[i-1]){w=Math.max(w,j+1);l=1;}else L=Math.max(L,++l);
+ }
+ return [w,u,L];
+}
+function expected(h){
+ let a=1n,b=1n;
+ for(let i=0;i<h;i++)[a,b]=[2n*a+b,a];
+ return (a+b)*(1n<<BigInt(3*h));
+}
+const pinWords=[[],[]],perm=[1,2,5,4,0,3];
+for(const d of [0,1])for(let x=0;x<128;x++)for(const a of [0,1])for(const b of [0,1]){
+ const e=bits(x,7);
+ if(a+perm.reduce((w,j,i)=>w+(e[i]+e[i+1])*(1<<j),0)===(d?21:42)+64*b)
+  pinWords[d].push([a,b,e.join('')].join(':'));
+}
+if(pinWords.map(v=>v.sort().join(',')).join('|')!=='0:0:0110000,0:0:1100111|1:1:0011000,1:1:1001111')throw Error('pins');
+for(const h of [2,3,5,8,24,80]){
+ const {b,c,veto,seams}=tile(h),width=scan(c,b);
+ if(width.join()!=='99,99,7'||c.length!==822*h+24)throw Error('length');
+ if(h<=8){
+  const q=binary(c,b,6),w=countAffine(q);
+  if(w.value!==expected(h))throw Error('physical triangle chain');
+ }
+ // The full canonical core has high rank: test its shape without enumerating it.
+ const o=vetoCore(veto,true);
+ if(o.core.length!==3*h||o.rank!==2*h+1)throw Error('core');
+ console.log(h,c.length,width,o.rank,h<=8?String(expected(h)):'not contracted');
+}
+~~~
+
+</details>
