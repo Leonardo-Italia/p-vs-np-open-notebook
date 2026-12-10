@@ -3832,3 +3832,152 @@ for(const F of examples)for(const L of [1,2,4]){
 ~~~
 
 </details>
+
+## A tractable boundary criterion: at most two shared bits per component
+
+Distance between branching variables is not the useful parameter by itself. Here is a different criterion for the Exact-One residual, allowing either polarity per literal. Assume each row uses distinct variables. Remove all variables occurring three or more times from the row incidence graph. Form components from the remaining incidences of size at most two. A component's boundary is the set of removed variables present in its rows, counting a shared variable only once even if it occurs in several of those rows. If **every component has at most two distinct boundary variables**, feasibility is polynomial in the residual size, with no bound on the number, distance, or degrees of shared variables.
+
+For each component and each assignment to its boundary, evaluate the shared literals. Reject immediately if any row already has two true literals. A row with exactly one true boundary literal is closed: every remaining literal there must be false. A row with none is open and needs exactly one true internal literal. Construct the following covering matching instance.
+
+- For an internal variable occurring once, attach an optional leaf to its row if open. The leaf edge is used exactly when its literal is true.
+- For a variable occurring twice with equal polarity, join the two rows if both are open. Using the edge makes both literals true; if either row is closed then both must be false.
+- For opposite polarities, introduce a required vertex for the variable, adjacent to each of its open rows. Matching it to a row chooses which of the two literals is true. If neither row is open, it cannot be covered.
+
+Require every open row and every opposite-polarity vertex to be covered. Every satisfying assignment induces such a matching, and conversely each matching specifies compatible internal truth values. Parallel edges cause no issue for decision. A covering matching is an ordinary perfect-matching query after making all optional leaves a clique and, if the total vertex count is odd, adding one more optional clique vertex. Indeed, unmatched vertices of a covering matching are all optional and even in number after the parity adjustment, so they can be paired. Conversely, delete the optional clique edges from a perfect matching. Use a standard polynomial matching algorithm, for example [Edmonds's maximum matching](https://www.cambridge.org/core/journals/canadian-journal-of-mathematics/article/paths-trees-and-flowers/08B492B72322C4130AE800C0610E0E21).
+
+Each unsupported boundary assignment produces a clause of at most two literals: require at least one boundary bit to differ from that assignment. Reject an unsupported empty boundary outright. Solve the resulting 2-CNF; internal witnesses then glue because different components share only the boundary variables. This does not imply polynomial counting, nor does it rely on bipartiteness, uniform polarity, or physical distances. With three boundary variables the clause size need not be two: a single positive Exact-One row on three shared bits gives a relation that cannot be expressed as 2-CNF on those bits, since its three satisfying patterns have coordinatewise majority 000. In fact to force every variable in a source positive Exact-One formula to be shared, add copies of (x,a,b) with fresh a,b until its occurrence count reaches three. Each new row imposes no restriction on x. Now every original row is a separate three-boundary component, so the criterion with an unrestricted three variables per component would include the original NP-hard decision problem.
+
+The checker compares 650 signed systems against direct truth assignment search (15,600 conditioned component queries, including 44 globally unsatisfiable systems). It also recovers the factors from six actual physical instances and invokes the matching reduction followed by 2-SAT; the largest has 1,655 physical columns. Its tiny matching oracle uses search for reproducibility, not as the polynomial matching algorithm in the proof.
+
+<details>
+<summary>Signed component and physical checks</summary>
+
+Reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary and countAffine. For physical tests also reuse compileRows from the previous section.
+
+~~~js
+// Literal [v,p] is active when raw bit v equals p.
+function boundarySystem(F){
+ const O=new Map();
+ F.forEach((L,i)=>L.forEach(([v,p])=>{if(!O.has(v))O.set(v,[]);O.get(v).push([i,p]);}));
+ const A=F.map(()=>[]),C=F.map(()=>[]),H=F.map(()=>[]);
+ for(const [v,I] of O)if(I.length>=3)I.forEach(([i])=>H[i].push(v));
+ else if(I.length===1)C[I[0][0]].push(I);
+ else {const [[a],[b]]=I;A[a].push(b);A[b].push(a);C[a].push(I);}
+ const V=[...O].filter(([,I])=>I.length>=3).map(([v])=>v), ids=new Map(V.map((v,i)=>[v,i]));
+ const G=Array.from({length:2*V.length},()=>new Set()),T=G.map(()=>new Set()),seen=new Set();let trials=0,all=true;
+ function imp(a,b){G[a].add(b);T[b].add(a);}
+ for(const i of F.keys())if(!seen.has(i)){
+  const L=[i];seen.add(i);
+  for(const a of L)for(const b of A[a])if(!seen.has(b)){seen.add(b);L.push(b);}
+  const B=[...new Set(L.flatMap(i=>H[i]))];
+  if(B.length>2)throw Error('not promised');
+  for(let m=0;m<2**B.length;m++){
+   trials++;
+   const S=new Map(B.map((v,k)=>[v,(m>>k)&1]));
+   if(blockMatch(F,L,L.flatMap(i=>C[i]),S))continue;
+   if(!B.length)all=false;
+   const D=B.map((v,k)=>2*ids.get(v)+((m>>k)&1));
+   if(D.length===1)imp(D[0],D[0]^1);
+   if(D.length===2){imp(D[0],D[1]^1);imp(D[1],D[0]^1);}
+  }
+ }
+ const K=scc(G,T);
+ return [all&&V.every((v,i)=>K[2*i]!==K[2*i+1]),trials];
+}
+function blockMatch(F,L,I,S){
+ const allowed=[],O=new Set();
+ const E=(a,b)=>allowed.push([a,b]);
+ for(const r of L){
+  const c=F[r].filter(([v,p])=>S.get(v)===p).length;
+  if(c>1)return false;
+  if(c===1)O.add(r);
+ }
+ let nv=F.length;
+ const W=new Set(L.filter(i=>!O.has(i)));
+ for(const A of I){
+  const [[r,p],[s,q]=[]]=A;
+  if(A.length===1){if(W.has(r)){const i=nv++;E(r,i);}continue;}
+  if(p===q){if(W.has(r)&&W.has(s))E(r,s);continue;}
+  const i=nv++;W.add(i);
+  if(W.has(r))E(r,i);if(W.has(s))E(s,i);
+ }
+ const adj=new Map([...W].map(v=>[v,[]]));
+ for(const [a,b] of allowed){adj.get(a)?.push(b);adj.get(b)?.push(a);}
+ // Only for the regression checker. Use general polynomial matching in production.
+ function search(){
+  if(!W.size)return true;
+  const alive=b=>W.has(b)||!adj.has(b);
+  let u=null,B=null;
+  for(const a of W){const J=adj.get(a).filter(alive);if(!J.length)return false;
+   if(B===null||J.length<B.length){u=a;B=J;if(B.length===1)break;}}
+  W.delete(u);
+  for(const b of B){const req=W.delete(b);if(search()){if(req)W.add(b);W.add(u);return true;}
+   if(req)W.add(b);}
+  W.add(u);return false;
+ }
+ return search();
+}
+function direct(F){
+ const V=[...new Set(F.flatMap(R=>R.map(([v])=>v)))],I=new Map(V.map((v,i)=>[v,i]));
+ const A=Array(V.length).fill(-1);
+ function visit(k){
+  if(F.some(R=>{const val=R.map(([v,p])=>A[I.get(v)]<0?-1:+(A[I.get(v)]===p));
+   const hits=val.filter(x=>x===1).length;return hits>1||hits===0&&!val.includes(-1);}))return false;
+  if(k===V.length)return true;
+  A[k]=0;if(visit(k+1))return true;A[k]=1;if(visit(k+1))return true;A[k]=-1;return false;
+ }
+ return visit(0);
+}
+let seed=96153;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return ((seed>>>8)>>>0)%n;}
+let tested=0,checks=0,no=0;
+for(let t=0;t<650;t++){
+ const choices=[[0,1],[1,2],[0,2],[0,1],[1,2],[0,2]],F=[];
+ for(let h=0;h<6;h++){
+  let a=3+3*h,b=a+1,c=a+2,[x,y]=choices[h];
+  if(t&1)F.push([[x,rng(2)],[a,rng(2)],[b,rng(2)]],[[y,rng(2)],[a,rng(2)],[c,rng(2)]]);
+  else F.push([[x,rng(2)],[y,rng(2)],[a,rng(2)]]);
+ }
+ const [got,k]=boundarySystem(F);
+ if(got!==direct(F))throw Error('signed comparison');
+ tested++;checks+=k;if(!got)no++;
+}
+console.log({tested,checks,no});
+function physicalRows(h,contradict){
+ const F=[];let nv=h;
+ const fresh=()=>nv++;
+ for(let i=0;i<h;i++){
+  const j=(i+1)%h,a=fresh(),b=fresh(),c=fresh(),d=fresh(),e=fresh();
+  F.push([i,a,b],[j,c,d],[a,c,e],[b,d,e]);
+ }
+ for(let i=0;i<h;i++){
+  if(i===0||contradict&&i===1){
+   const R=Array.from({length:5},()=>[]);
+   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)if(a!==0||b!==1){const v=fresh();R[a].push(v);R[b].push(v);}
+   for(const a of [0,1]){const v=fresh();R[a].push(v);R[4].push(v);}
+   R[4].push(i);F.push(...R);
+  } else F.push([i,(i+1)%h,fresh()]);
+ }
+ return F;
+}
+for(const h of [3,5,8])for(const x of [false,true]){
+ // Replace vetoes by unconstraining unary components for the satisfiable control.
+ let F=physicalRows(h,x);
+ if(x===false){
+  F=F.filter(R=>!R.slice(0,2).every(v=>v<h));
+  for(let i=1;i<h;i++)F.push([i,Math.max(...F.flat())+1,Math.max(...F.flat())+2]);
+ }
+ const {b,c}=compileRows(F),q=binary(c,b,7);
+ if(q.fail)throw Error('refuted before matching');
+ const R=factors(q).map(({V,A})=>{
+  const d=[...Array(8).keys()].find(m=>A.size===3&&V.every((v,p)=>A.has(m^(1<<p))));
+  if(V.length!==3||d===undefined)throw Error('nonternary');
+  return V.map((v,p)=>[v,1^((d>>p)&1)]);
+ });
+ const [sat,tests]=boundarySystem(R);
+ if(sat!==!x||(h<=5&&(countAffine(q).value>0n)!==sat))throw Error('physical');
+ console.log(h,x,c.length,tests,sat);
+}
+~~~
+
+</details>
