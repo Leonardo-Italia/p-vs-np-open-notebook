@@ -5741,3 +5741,120 @@ print({cases,finite,projected,physicalCases});
 ~~~
 
 </details>
+
+
+## Contracting anchor-free private intervals into the matching reduction
+
+The preceding matching criterion can be tested after eliminating **anchor-free** local choices, not just intervals bounded by fixed pins. Consider a proper interval of columns in cycle order such that every axis on which an interior column depends has *all* its changing columns inside the interval. Use disjoint such intervals; no fixed anchor is required. The complement sees the interval only through the two binary edge bits crossing its boundary. In particular, if the interval depends on at most one binary axis, its exact boundary relation $R\subseteq\{0,1\}^2$ can be computed in linear time: try the two left bits and both axis values, propagate $e_{i+1}=d_i-e_i$, and keep successful pairs, along with a witness for each. The same procedure costs $O(2^k L)$ for $k$ internal axes and length $L$. A word consisting entirely of an eliminable interval can instead be evaluated with the ordinary two-seed closure check. No running-time assumption about finding the intervals is necessary: the proposed disjoint intervals and their private axes can be checked by scanning the degree word and its axis labels.
+
+**Every binary boundary relation can be compiled into the same degree-constraint machinery** as in the preceding section, allowing free leaves.
+
+- Empty relation rejects; the full relation terminates both boundary edges in independent free leaves.
+- A singleton terminates each edge in a vertex of required degree zero or one, according to its bit. Two adjacent cells of the Boolean square fix one bit and leave the other free.
+- The two diagonal cells impose equality or complementarity. A vertex of required degree one enforces complementarity of two edges; putting two such vertices in series enforces equality.
+- For three cells, independently complement each external bit as needed to send the one forbidden pair to $00$. A complement uses a vertex of required degree one. Bring the resulting two edges to a vertex of required degree two, with one additional edge to a free leaf. Then $a+b+f=2$ for some $f\in\{0,1\}$ exactly when at least one of the two bits is on.
+
+Attach the resulting gadgets to the original boundary edges, each retaining its bit. Every solution of the reduced graph lifts by the stored interval witnesses; conversely, restricting an original solution to the surviving edges satisfies each exact relation, which has an extension to its own gadget. Use distinct wire edges (if necessary two degree-one subdivisions keep the same bit) when gluing gadgets. Nothing is assumed about the parity of the boundary relation; the free leaves are what allow three cells. This is a feasibility reduction, not a way to forget internal witness multiplicities in an exact count.
+
+Thus, after these contractions, the remaining axes may use the previous two-unit-change matching construction, with arbitrary interleaving outside the intervals. With at most $k$ private axes per interval the preprocessing costs $O(2^k N)$, followed by polynomial matching. In particular a genuine $0\leftrightarrow2$ switch can disappear from the decision instance **without an adjacent fixed pin,** provided its axis is wholly contained in such an interval.
+
+**Physical example with no fixed pin.** Repeat the numerical target block `001111`. Prescribe each block to begin and end at carry zero, to switch up at one of its first two columns, and to switch down at one of the next two. The last two columns stay at carry zero and have degree one. Call the up and down pairs $U_L,U_H$ and $D_L,D_H$, and the two remaining columns $g_1,g_2$. Traverse the cycle by the repeating block `U_L,g1,U_H,D_L,g2,D_H`. The two three-column intervals have respectively the two degree words `211/012` and `011/210`. Their signatures are respectively $\{01,11\}$ and $\{00,10\}$. Their right bits are fixed to one and zero, so the blocks can be joined cyclically. Both axes have non-unit changes and no column is a constant pin, yet the entire word reduces to these independent two-port relations.
+
+The checks below cover all 64 relation/boundary combinations, 176,756 original edge subsets across 1,100 words, and lift each admitted boundary assignment checked back to an original word. The physical example also checks integer sum at five sizes and verifies carries on 60,000 columns.
+
+<details>
+<summary>Boundary relations, witness lifting, and physical example</summary>
+
+~~~js
+function signature(D,vals){
+ const M=new Map();for(let x=0;x<vals;x++)for(let a=0;a<2;a++){
+  let b=a;
+  if(D.every(d=>{b=(Array.isArray(d)?d[x]:d)-b;return b===0||b===1;})){
+   if(!M.has(2*a+b))M.set(2*a+b,x);
+  }
+ }
+ return M;
+}
+function relation(S,a,b){
+ if(!S.length)return false;
+ if(S.length===4)return true;
+ if(S.length===1)return 2*a+b===S[0];
+ if(S.length===2){
+  const [i,j]=S;
+  if((i^j)===1)return a===(i>>1);
+  if((i^j)===2)return b===(i&1);
+  return ((a+b)&1)===(i===0?0:1);
+ }
+ const t=[0,1,2,3].find(i=>!S.includes(i));
+ const A=a^(t>>1),B=b^(t&1);
+ for(let f=0;f<=1;f++)if(A+B+f===2)return true;
+ return false;
+}
+let sets=0;
+for(let mask=0;mask<16;mask++){
+ const S=[0,1,2,3].filter(i=>mask>>i&1);
+ for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+  if(relation(S,a,b)!==S.includes(2*a+b))throw Error('gadget');
+  sets++;
+ }
+}
+let seed=20261210;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let words=0,subsets=0,long=0;
+for(let it=0;it<1100;it++){
+ const blocks=Array.from({length:1+rng(4)},()=>Array.from({length:1+rng(3)},()=>rng(3)?[rng(3),rng(3)]:rng(3)));
+ const D=blocks.flat(), maps=blocks.map(B=>signature(B,2)), N=D.length;
+ const offsets=blocks.map((_,j)=>blocks.slice(0,j).reduce((s,B)=>s+B.length,0));
+ for(let e=0;e<2**N;e++){
+  const bit=i=>e>>((i+N)%N)&1;
+  const B=blocks.every((T,j)=>[0,1].some(x=>T.every((d,i)=>(Array.isArray(d)?d[x]:d)===bit(offsets[j]+i-1)+bit(offsets[j]+i))));
+  const A=maps.every((m,j)=>m.has(2*bit(offsets[j]-1)+bit(offsets[(j+1)%blocks.length]-1)));
+  if(B&&!A)throw Error('boundary completeness');
+  if(A){
+   const J=offsets.map((o,j)=>maps[j].get(2*bit(o-1)+bit(offsets[(j+1)%blocks.length]-1)));
+   const edge=blocks.flatMap((T,j)=>{
+    let b=bit(offsets[j]-1);
+    return T.map(d=>b=(Array.isArray(d)?d[J[j]]:d)-b);
+   });
+   if(edge.some(b=>b!==0&&b!==1)||offsets.some(o=>edge[(o+N-1)%N]!==bit(o-1)))throw Error('lift');
+  }
+  subsets++;
+ }
+ words++;
+}
+function physical(k,checkSum=true){
+ const target=[],order=[],blocks=[];
+ for(let i=0;i<k;i++){
+  const a=6*i;
+  target.push(0,0,1,1,1,1);
+  order.push(a,a+4,a+1,a+2,a+5,a+3);
+  blocks.push([[2,0],1,[1,2]],[[0,2],1,[1,0]]);
+ }
+ const map=blocks.map(B=>signature(B,2));
+ if(map.some((M,j)=>M.size!==2||[...M.keys()].some(k=>(k&1)!==(j%2?0:1))))throw Error('anchor-free clause');
+ let b=0;
+ const d=Array(target.length).fill(-1),selected=[];
+ blocks.forEach((B,j)=>{
+  const out=j%2?0:1,x=map[j].get(2*b+out);
+  selected.push(x);
+  if(x===undefined)throw Error('lift missing');
+  B.forEach((raw,i)=>{const v=Array.isArray(raw)?raw[x]:raw;d[order[3*j+i]]=v;b=v-b;if(b!==0&&b!==1)throw Error('bad physical edge');});
+ });
+ let carry=0, sum=0n,kTarget=0n;
+ d.forEach((D,i)=>{
+  const c=(D+carry-target[i])/2;
+  if(c!==0&&c!==1)throw Error('invalid carry');
+  if(i%6===0&&c!==Number(!selected[2*Math.floor(i/6)]))throw Error('up slot');
+  if(i%6===2&&c!==selected[2*Math.floor(i/6)+1])throw Error('down slot');
+  if(checkSum){sum+=BigInt(D)<<BigInt(i);kTarget+=BigInt(target[i])<<BigInt(i);}
+  carry=c;
+ });
+ if(carry!==0||sum!==kTarget)throw Error('numerical sum');
+ return target.length;
+}
+for(const k of [1,2,5,21,80])physical(k);
+long=physical(10000,false);
+print({sets,words,subsets,long});
+~~~
+
+</details>
