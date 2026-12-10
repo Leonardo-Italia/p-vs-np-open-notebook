@@ -6397,3 +6397,185 @@ print({checked,positive});
 ~~~
 
 </details>
+
+
+## Linear arithmetic for crossing forests with at most two occurrences per axis
+
+When each active axis has at most two changing columns, the preceding centroid recursion can be replaced by a single tree contraction. The exponential parameter and centroid depth both disappear. A one-occurrence axis is summed at its own column, replacing its transition by the sum of the two allowed degree matrices. The remaining axes give chords joining the two occurrences around the cycle.
+
+Planarize the chords of one crossing component by replacing each crossing with a degree-four node. The planarized chord union is a tree when the crossing component is a tree: root the abstract crossing tree and insert the chords in parent-before-child order. A newly inserted chord meets the earlier union at exactly one interior point, subdivides an existing segment there, and adds two leaf branches. A triple intersection would give a triangle in the crossing graph and cannot occur. The resulting geometry is the embedded-tree part of a [Halin graph](https://doi.org/10.1002/jgt.3190090311), except that we also permit an isolated two-ended chord. No general treewidth algorithm is needed.
+
+For a component hull written from its first port to its last, let the first port be the root leaf in the planarized tree. A child subtree's descendant ports occupy a contiguous range in that component's port order. Indeed, deleting the parent edge separates two disjoint embedded trees, and alternating leaves from the two sides would force their respective connecting paths to intersect. The interval not containing the root's first port does not wrap across that port. Other components and fixed columns may lie between its ports; their already computed or constant matrices go into the gaps between consecutive ports in the same component, exactly as above.
+
+For each nonroot tree vertex store two $2\times2$ matrices, indexed by the Boolean value on its edge to its parent. At a port, the external wire bit selects the required degree, so the two matrices are the two local degree matrices. At a crossing, the parent bit fixes the bit on the opposite segment of its own chord. Sum over the bit of the other chord, which must be identical on its two child segments. For each of those two cases, multiply the three child matrices in their leaf order, inserting their intervening gap matrices. At the root leaf, sum over its chord value and multiply its local degree matrix, its gap to the first child port, and the child's matrix. This yields the exact two-boundary counts. Then use the usual bottom-up evaluation of nested crossing components and take the trace to close the outside cycle. Equality along every chord selects precisely one bit for the axis; the artificial crossings neither introduce multiplicity nor equate the two different axes.
+
+The tree structures can also be found without all-pairs crossing tests. With first/last positions as opening/closing events, keep a doubly linked list of open chords ordered by their opening position. On closing chord $a$, precisely the open chords after $a$ in that list cross it. This lists each crossing once. A disjoint-set cycle test can reject on the first forest violation. Along $a$, the order of its crossing nodes equals the order of the neighbor endpoints strictly between the two endpoints of $a$: in the cap on that side of $a$, any inversion would make two neighbors intersect, forming a crossing triangle. Scanning the occurrence positions and then the adjacency lists supplies these orders without a separate sort per chord. Component hulls appear in first-occurrence order on this same scan. There are $O(N)$ tree nodes and gaps, and constant work per tree node apart from integer arithmetic. This gives $O(N)$ arithmetic operations and space (in stored integers), with near-linear structural work for the disjoint-set implementation. Integer bit lengths are still accounted for separately. The argument does not apply when one axis has three or more changing ports, or when the crossing graph has cycles.
+
+The tests cover 2,073,624 masks on 2,399 mixed words, including single-port axes and nested components, plus explicit rejection of crossing cycles and a separate numerical meet-in-the-middle count on 32 physical words (five positive). A path of 20,000 chords and a star of 20,001 chords both count two exact configurations and take roughly 400,000 matrix multiplications each.
+
+<details>
+<summary>Chord sweep, weighted tree contraction, and independent small numerical checks</summary>
+
+Reuse `tree`, `mat`, `mul`, `exact` and `brute` from the nested-components section, stopping before its test driver.
+
+~~~js
+const I=[1n,0n,0n,1n],zero=()=>[0n,0n,0n,0n],plus=(A,B)=>B.forEach((v,i)=>A[i]+=v);
+function chordCount(W){
+ const n=W.length,A=new Map(),pos=[];
+ W.forEach((p,i)=>{if(!Array.isArray(p)||p[1]===p[2])return;
+  if(!A.has(p[0])){A.set(p[0],A.size);pos.push([]);}
+  pos[A.get(p[0])].push(i);
+ });
+ if(pos.some(p=>p.length>2))return null;
+ const nA=A.size,E=Array.from({length:n},()=>[]),adj=pos.map(()=>[]),along=pos.map(()=>[]);
+ const P=pos.map((_,i)=>i),S=P.map(()=>1),pr=P.map(()=>-1),ne=P.map(()=>-1);
+ function root(a){while(P[a]!==a){P[a]=P[P[a]];a=P[a];}return a;}
+ function union(a,b){
+  a=root(a);b=root(b);if(a===b)return false;
+  if(S[a]<S[b])[a,b]=[b,a];P[b]=a;S[a]+=S[b];return true;
+ }
+ const axis=i=>Array.isArray(W[i])&&W[i][1]!==W[i][2]?A.get(W[i][0]):-1;
+ let tail=-1,cross=0;
+ for(let i=0;i<n;i++){
+  const a=axis(i);if(a<0||pos[a].length!==2)continue;
+  if(i===pos[a][0]){pr[a]=tail;if(tail>=0)ne[tail]=a;tail=a;continue;}
+  for(let b=tail;b!==a;b=pr[b]){
+   if(!union(a,b))return null;
+   const node=E.length;E.push([]);cross++;
+   adj[a].push([b,node]);adj[b].push([a,node]);
+  }
+  if(pr[a]>=0)ne[pr[a]]=ne[a];
+  if(ne[a]>=0)pr[ne[a]]=pr[a];else tail=pr[a];
+ }
+ for(let i=0;i<n;i++){
+  const a=axis(i);if(a<0)continue;
+  for(const [b,z] of adj[a])if(pos[b][0]<i&&i<pos[b][1])along[b].push(z);
+ }
+ pos.forEach((p,a)=>{
+  if(p.length===2){
+   if(along[a].length!==adj[a].length)throw Error('crossing order');
+   const L=[p[0],...along[a],p[1]];
+   for(let j=1;j<L.length;j++){
+    const u=L[j-1],v=L[j];E[u].push([v,a]);E[v].push([u,a]);
+   }
+  }
+ });
+ const C=new Map();
+ for(let i=0;i<n;i++){
+  const a=axis(i);if(a<0||pos[a].length<2)continue;
+  const r=root(a);if(!C.has(r))C.set(r,{l:i,r:i,kids:[],ports:[]});
+  const q=C.get(r);q.r=i;q.ports.push(i);
+ }
+ const H=[...C.values()],R={l:0,r:n-1,kids:[]},st=[R];
+ for(const c of H){
+  while(st.length>1&&c.l>st.at(-1).r)st.pop();
+  if(c.r>st.at(-1).r)throw Error('hull');
+  st.at(-1).kids.push(c);st.push(c);
+ }
+ function constant(i){
+  const q=W[i];if(!Array.isArray(q)||q[1]===q[2])return mat[Array.isArray(q)?q[1]:q];
+  if(pos[axis(i)].length!==1)throw Error('unremoved chord');
+  const z=zero();plus(z,mat[q[1]]);plus(z,mat[q[2]]);return z;
+ }
+ let muls=0,nodes=0;
+ const times=(a,b)=>{muls++;return mul(a,b);};
+ for(const c of H.reverse()){
+  const gap=new Map(),rk=new Map(c.ports.map((p,j)=>[p,j]));
+  let M=I,last=null;
+  for(let i=c.l,j=0;i<=c.r;){
+   const b=c.kids[j];
+   if(b&&i===b.l){M=times(M,b.M);i=b.r+1;j++;continue;}
+   if(rk.has(i)){if(last!==null)gap.set(last,M);last=i;M=I;i++;}
+   else M=times(M,constant(i++));
+  }
+  const O=[c.l],par=new Map([[c.l,-1]]);
+  for(let i=0;i<O.length;i++)for(const [v,a] of E[O[i]])if(v!==par.get(O[i])){O.push(v);par.set(v,O[i]);}
+  const Q=new Map();
+  for(let i=O.length-1;i>0;i--){
+   const u=O[i];nodes++;
+   if(u<n){Q.set(u,{lo:u,hi:u,M:[mat[W[u][1]],mat[W[u][2]]]});continue;}
+   const inc=E[u].find(([v])=>v===par.get(u))[1];
+   const C=E[u].filter(([v])=>v!==par.get(u)).map(([v,a])=>({a,...Q.get(v)})).sort((a,b)=>a.lo-b.lo);
+   if(C.length!==3||C.some((x,i)=>i>0&&rk.get(C[i-1].hi)+1!==rk.get(x.lo)))throw Error('noncontiguous subtree');
+   const M=[zero(),zero()];
+   for(let y=0;y<2;y++)for(let z=0;z<2;z++){
+    let F=I;
+    C.forEach((w,k)=>{
+     if(k)F=times(F,gap.get(C[k-1].hi));
+     F=times(F,w.M[w.a===inc?y:z]);
+    });
+    plus(M[y],F);
+   }
+   Q.set(u,{lo:C[0].lo,hi:C[2].hi,M});
+  }
+  const child=Q.get(E[c.l][0][0]);
+  if(child.lo!==c.ports[1]||child.hi!==c.r)throw Error('root');
+  c.M=zero();
+  for(let y=0;y<2;y++)plus(c.M,times(times(mat[W[c.l][y+1]],gap.get(c.l)),child.M[y]));
+ }
+ let M=I;
+ for(let i=0,j=0;i<n;){
+  const c=R.kids[j];
+  if(c&&i===c.l){M=times(M,c.M);i=c.r+1;j++;}
+  else M=times(M,constant(i++));
+ }
+ return {count:M[0]+M[3],muls,nodes,cross};
+}
+let seed=2026121023;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+function pathWord(k){let a=[0];for(let i=1;i<k;i++)a.push(i,i-1);a.push(k-1);return a;}
+let words=0,masks=0,rejected=0;
+for(let it=0;it<2400;it++){
+ const n=3+rng(10),r=1+rng(7),C=Array(r).fill(0);
+ const W=Array.from({length:n},()=>{const a=rng(r);if(rng(4)===0||C[a]===2)return rng(3);
+  C[a]++;return [a,rng(3),rng(3)];});
+ const z=chordCount(W);if(!z){rejected++;continue;}
+ if(z.count!==brute(W)||z.count!==exact(W))throw Error('count');
+ masks+=2**n;words++;
+}
+const stress=chordCount(pathWord(20000).map(a=>[a,0,2]));
+if(!stress||stress.count!==2n||stress.cross!==19999)throw Error('stress');
+print({words,masks,rejected,stress:{...stress,count:String(stress.count)}});
+
+for(let k=3;k<=32;k++){
+ const W=Array.from({length:2*k},(_,j)=>[j%k,0,2]);
+ if(chordCount(W)!==null)throw Error('dense crossings');
+}
+const rays=Array.from({length:20000},(_,i)=>i+1),star=chordCount([0,...rays,0,...rays.reverse()].map(a=>[a,0,2]));
+if(!star||star.count!==2n||star.cross!==20000)throw Error('star');
+print({star:{...star,count:String(star.count)}});
+let checked=0,positive=0;
+
+for(let k=1;k<=4;k++)for(let trial=0;trial<8;trial++){
+ const N=6*k,T=[],X=[],lo=[],hi=[],g=[];
+ for(let i=0;i<k;i++){const p=6*i;
+  T.push(0,0,1,1,1,1);X.push([2*i,2,0],[2*i,1,2],[2*i+1,0,2],[2*i+1,1,0],1,1);
+  lo.push(p,p+2);hi.push(p+1,p+3);g.push(p+4,p+5);
+ }
+ const used=new Set(),ord=pathWord(2*k).map(a=>{const b=used.has(a);used.add(a);return (b!==Boolean(trial&1)?hi:lo)[a];});
+ for(const i of g)ord.splice(rng(ord.length+1),0,i);
+ const W=ord.map(i=>X[i]),q=chordCount(W);
+ if(!q||q.cross!==2*k-1)throw Error('wrong graph');
+ const pow=i=>1n<<BigInt(i);
+ const weight=ord.map((p,j)=>pow(p)+pow(ord[(j+1)%N]));
+ const S=T.reduce((s,t,i)=>t?s+pow(i):s,0n);
+ const A=new Map();
+ function sums(a,b,cb){for(let m=0;m<2**(b-a);m++){
+  let t=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)t+=weight[i];cb(t,m<<a);
+ }}
+ sums(0,N/2,(t,m)=>{if(!A.has(t))A.set(t,[]);A.get(t).push(m);});
+ let v=0n;
+ sums(N/2,N,(t,m)=>{for(const b of A.get(S-t)??[]){
+  const D=Array(N).fill(0);
+  for(let j=0;j<N;j++)if((m|b)>>j&1){D[ord[j]]++;D[ord[(j+1)%N]]++;}
+  let c=0,ok=true;
+  for(let i=0;i<N;i++){c=(D[i]+c-T[i])/2;if(c!==0&&c!==1||i%6===1&&c!==1||i%6>=3&&c!==0){ok=false;break;}}
+  if(ok)v++;
+ }});
+ if(v!==q.count)throw Error('integer subset sum');
+ checked++;positive+=Number(v>0n);
+}
+print({checked,positive});
+~~~
+
+</details>
