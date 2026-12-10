@@ -5858,3 +5858,148 @@ print({sets,words,subsets,long});
 ~~~
 
 </details>
+
+
+## A parity preprocessing test for a 2-SAT residual
+
+The matching promises are sufficient conditions, not the only way to exploit the degree word. In a prescribed **binary** product let $a,b$ be the incoming and outgoing edge bits at a column and $x$ its axis bit. Keep one Boolean variable per edge and per axis. The exact local constraints are:
+
+| Required degrees | Constraints |
+| --- | --- |
+| Constant $0$ or $2$ | Fix both edges to $0$ or to $1$, respectively. |
+| Constant $1$ | $a\oplus b=1$. |
+| $0\leftrightarrow2$ | $a=b=x$, or $a=b=\neg x$ if the low choice requires degree two. |
+| Unit change, low degree $\ell$ | $a\oplus b\oplus x=\ell\bmod 2$; additionally forbid $11$ for degrees $\{0,1\}$ or forbid $00$ for $\{1,2\}$. |
+
+The unit row follows because parity distinguishes the two degrees inside the permitted adjacent pair, and the extra clause excludes the remaining possible degree. Its parity equation in general cannot simply be dropped, nor is the local ternary relation necessarily 2-CNF: for degrees $(0,1)$ the satisfying triples $(a,b,x)$ include $000,101,011$, whose coordinatewise majority $001$ is not satisfying. Every 2-CNF relation, including projections with auxiliary variables, is closed under majority. This is the familiar bijunctive class, not a new general satisfiability theorem (see [Schaefer, 1978](https://www.khoury.northeastern.edu/home/lieber/courses/csg260/f06/materials/papers/max-sat/p216-schaefer.pdf)).
+
+Two useful consequences differ from the matching reduction:
+
+1. **Pure flips and single-use unit axes.** An axis may occur at arbitrarily many $0\leftrightarrow2$ ports if it has no unit ports. Another axis may occur at a single unit port and nowhere else. For the latter, ignore its parity equation during solving, then recover its value uniquely from the two edges. All other constraints are directly 2-CNF. The resulting formula is linear in the word size and can be solved by strongly connected components of the implication graph. This is a degree-word statement: an actual pair of switch positions by itself has both a flip and a unit port, so the pure promise is not automatic for physical columns. Exact two-bit relations from contracted intervals can also be added by forbidding the inadmissible pairs.
+2. **Collapse of mixed axes.** For an arbitrary product, propagate every unary and binary parity equation using signed equivalence classes (including the fixed zero). Substitute and cancel repeated representatives in each ternary equation. If it becomes unary or binary, feed it back; if it becomes inconsistent, reject. Iterate until no such equation remains. If the residual contains no ternary parity, solve the remaining clauses by 2-SAT and lift through the recorded equalities. Otherwise use any set of representatives meeting all the remaining triples: fixing those $h$ representatives leaves only unary and binary parity, so at most $2^h$ branches suffice. This is an upper bound from a supplied set, not a claim that finding the smallest set is easy. A repeated-scan version makes at most linearly many union-causing passes. Each branch again takes polynomial time. This test is sufficient, not necessary, for a 2-CNF representation.
+
+The mixed-axis cancellation occurs in actual binary switches: if a $0\leftrightarrow 2$ column is adjacent in cycle order to a unit column of the same axis, their shared edge equals $x$ or $\neg x$. Substitution cancels it with $x$ in the unit equation and fixes the other edge. Constant degree-one chains mediate the same cancellation, with their parity determining the sign. For a numerical check use repeated target blocks `001111`, with up and down pairs as in the previous example, but traverse `U_L,U_H,D_L,D_H,g1,g2`. Each axis is mixed before any simplification. In the lower-slot witness the three adjacent pairs of operations propagate starting bit one through degrees `210111` and return bit one. The binary equations collapse the ternary ones, and the selected edges also give the required integer sum. This verifies the parity mechanism on physical columns; it does not assert that this example evades all interval contractions.
+
+Below, 292,032 edge subsets from 2,000 mixed words establish the expected existential answers by direct enumeration; 54,328 of those edge masks are independently fixed and checked in the parity encoding. In 821 words the simplified system is consistent and has no residual ternary equation. Five physical instances check the adjacency cancellation and their exact numerical sums. The small test uses reachability for the 2-SAT decision, rather than a production SCC implementation.
+
+<details>
+<summary>Parity cancellation and exact numerical comparison</summary>
+
+~~~js
+function model(W){
+ const n=W.length,m=n+2+Math.max(-1,...W.flatMap(p=>Array.isArray(p)?[p[0]]:[]));
+ const X=[],B=[], add=(rhs,...v)=>X.push([rhs,v]);
+ for(let i=0;i<n;i++){
+  const a=i,b=(i+1)%n,p=W[i], [j,l,h]=Array.isArray(p)?p:[-1,p,p];
+  const x=n+1+j;
+  if(l===h){if(l===1)add(1,a,b);else{add(l/2,a,n);add(l/2,b,n);}continue;}
+  if(Math.abs(l-h)===2){add(l/2,a,x);add(l/2,b,x);continue;}
+  add(l&1,a,b,x);
+  const c=Math.min(l,h);
+  B.push([[a,c],[b,c]]);
+ }
+ return {n,m,X,B};
+}
+function simplify(M,assigned=[]){
+ const P=Array.from({length:M.m},(_,i)=>i),S=P.map(()=>1),W=P.map(()=>0);
+ function root(i){
+  if(P[i]!==i){const j=P[i];P[i]=root(j);W[i]^=W[j];}
+  return P[i];
+ }
+ function expr(v,rhs){
+  const A=new Set();
+  for(const i of v){const j=root(i);rhs^=W[i];if(A.has(j))A.delete(j);else A.add(j);}
+  const c=root(M.n);
+  if(A.delete(c))rhs^=W[M.n];
+  return [rhs,[...A]];
+ }
+ const E=M.X.concat(assigned.map(([x,b])=>[b,[x,M.n]]));let changed=true;
+ while(changed){
+  changed=false;
+  for(const [t,U] of E){
+   const [q,V]=expr(U,t);
+   if(!V.length&&q)return null;
+   if(V.length===1||V.length===2){
+    let u=V[0],v=V[1]??root(M.n), z=q^(V.length===1?W[M.n]:0);
+    if(S[u]>S[v])[u,v]=[v,u];
+    P[u]=v;W[u]=z;S[v]+=S[u];changed=true;
+   }
+  }
+ }
+ const T=E.map(([q,V])=>expr(V,q)).filter(([q,V])=>V.length===3);
+ const B=M.B.map(C=>C.map(([i,b])=>{const [q,V]=expr([i],b);return [V[0]??-1,q];}));
+ return {T,B,root,W,c:root(M.n)};
+}
+function sat(W,assigned=[]){
+ const M=model(W),R=simplify(M,assigned);
+ if(!R)return false;
+ if(R.T.length){
+  const v=R.T[0][1][0];
+  return sat(W,assigned.concat([[v,0]]))||sat(W,assigned.concat([[v,1]]));
+ }
+ const n=2*M.m, E=Array.from({length:n},()=>[]);
+ for(const C of R.B){
+  if(C.some(([i,q])=>i<0&&q===0))continue;
+  const V=C.filter(([i])=>i>=0).map(([i,q])=>2*i+q);
+  if(!V.length)return false;
+  const a=V[0],b=V[1]??a;
+  E[a^1].push(b);E[b^1].push(a);
+ }
+ function reaches(a,b){
+  const q=[a],s=new Set(q);
+  for(let i=0;i<q.length;i++)for(const j of E[q[i]])if(!s.has(j)){s.add(j);q.push(j);}
+  return s.has(b);
+ }
+ for(let a=0;a<n;a+=2)if(reaches(a,a+1)&&reaches(a+1,a))return false;
+ return true;
+}
+function direct(W,e){
+ const selected=new Map(),n=W.length;
+ return W.every((p,i)=>{
+  const d=(e>>i&1)+(e>>((i+1)%n)&1);
+  if(!Array.isArray(p))return p===d;
+  const [a,l,h]=p;if(l===h)return d===l;
+  if(l!==d&&h!==d)return false;
+  const x=Number(h===d);
+  if(selected.has(a)&&selected.get(a)!==x)return false;
+  selected.set(a,x);return true;
+ });
+}
+let seed=2026121019, words=0,masks=0,projections=0,unbranched=0;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+for(let k=0;k<2000;k++){
+ const n=3+rng(7), W=Array.from({length:n},()=>rng(3)?[rng(4),rng(3),rng(3)]:rng(3));
+ let feasible=false;
+ for(let e=0;e<2**n;e++){
+  const d=direct(W,e);feasible||=d;masks++;
+  if(k<380){if(sat(W,W.map((_,i)=>[i,e>>i&1]))!==d)throw Error('projection');projections++;}
+ }
+ const Q=simplify(model(W));
+ if(Q&&!Q.T.length)unbranched++;
+ if(sat(W)!==feasible)throw Error('existence');
+ words++;
+}
+function physical(k){
+ const W=[],order=[],target=[];
+ for(let i=0;i<k;i++){
+  const b=6*i;
+  W.push([2*i,2,0],[2*i,1,2],[2*i+1,0,2],[2*i+1,1,0],1,1);
+  order.push(b,b+1,b+2,b+3,b+4,b+5);
+  target.push(0,0,1,1,1,1);
+ }
+ const Q=simplify(model(W));
+ if(!Q||Q.T.length||!sat(W))throw Error('adjacent mixed axes should collapse');
+ let b=1,s=0n,w=0n,d=[];
+ for(let j=0;j<W.length;j++){
+  const i=order[j],p=W[i],v=Array.isArray(p)?p[1]:p;
+  d[i]=v;s+=BigInt(v)<<BigInt(i);w+=BigInt(target[i])<<BigInt(i);
+  b=v-b;if(b<0||b>1)throw Error('physical witness');
+ }
+ if(b!==1||s!==w)throw Error('numerical witness');
+ return W.length;
+}
+const checks=[1,2,3,7,25].map(physical);
+print({words,masks,projections,unbranched,checks});
+~~~
+
+</details>
