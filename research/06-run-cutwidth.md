@@ -5637,3 +5637,107 @@ print({tested,pos,maxN,sides,stress:F.N});
 ~~~
 
 </details>
+
+
+## A matching algorithm for binary choices with at most two exposed unit changes
+
+A prescribed binary product is tractable under the following checkable promise on its **degree word**, not just on the lengths of its numerical runs:
+
+1. Optionally remove fixed-anchor intervals whose interior depends on one axis only, and evaluate both values of that axis locally. A fixed anchor is a column of constant degree zero or two; it sets both neighboring edge bits. Keep the remaining bits adjacent to interval endpoints fixed to those boundary values. Intersect the permitted values if multiple removed intervals apply to one axis. Empty domains reject; a forced axis is substituted everywhere. A wholly constant interval can likewise be checked and removed. An interval whose endpoint anchors are the same column is allowed if it leaves no cycle edge outside it.
+2. In the remaining graph, each free axis changes at most two column degrees. At every such column the two degrees differ by one.
+
+The private switch block of the preceding compiler meets step 1 (both values pass). As a consequence, the compiler's instances with each variable appearing in at most two clause positions satisfy the promise. The argument below also handles interleaved positions, both signs, pins of either degree, and intervals with no fixed anchor. It does not impose an Exact-One relation on individual gaps.
+
+For each remaining column $v$ write $d_v(x)$ for its required degree, subtracting already fixed selected edge bits when applicable. Put $f_v=\max_x d_v(x)$. At a changing column introduce precisely one auxiliary incidence whose selected bit must be $z_v=f_v-d_v(x)$. It is a Boolean literal of the axis variable. For two ports of the same axis with identical literals, put one edge between the ports, so their two auxiliary incidences have the same bit. For complementary literals, connect the ports through a new vertex of required degree one, so exactly one incidence is selected. For a single port use one edge to an unrestricted leaf. Parallel copies of an original edge are allowed and remain separately marked. At constant columns put $f_v=d_v$ without an auxiliary incidence. Reject any forced residual negative degree and any demand exceeding available incidences. Nonnegative admissible demands suffice for applying the construction; if just one value of an axis yields an out-of-range residual degree, substitute the other first. Zero exposed ports require no gadget.
+
+These degree demands are now ordinary exact graph degree constraints except that the new leaves are free. Every feasible original edge subset determines the literal at every exposed port, so the extension to auxiliary edges is unique. Conversely, an auxiliary solution gives consistent literals, hence a slot choice for every axis that has a port; choose any surviving slot for an unseen axis. Reinsert the unique fillings of the discarded intervals at their anchored boundaries. This is a feasibility and witness result, not a polynomial exact-count claim.
+
+For completeness, adapt the classical [Tutte factor-to-matching construction](https://doi.org/10.4153/CJM-1954-033-3): use one port per incidence, join the two ports for each graph edge, and at each vertex of exact demand $f$ join its ports to $\deg-f$ new dummy vertices. Require saturation of its incidence ports and its dummies. The incidence port of an unrestricted leaf need not be saturated. A matching saturating the required vertices is equivalent to the demands, by interpreting the edges matched between endpoint ports as selected. It can be found by maximum-weight matching with each edge weighted by the number of its required endpoints. For a cycle with these gadgets all degrees are bounded by three and the expanded graph is linear in the word length. Thus the step from two such exposures to the general hard three-use construction cannot be inferred merely from the presence of varied pin colours or from straddling several anchors. As an immediate parameterized variant, branch on the $k$ axes violating step 2 after step 1, and apply the algorithm to each remaining word in $2^k\operatorname{poly}(N)$ time.
+
+The first check below enumerates 112,728 original edge subsets across 800 mixed degree words, comparing the reduced graph's projections, including uniqueness of extensions in 838 feasible cases. The second uses the preceding physical compiler and confirms the effect of removing its private anchored intervals against 400 original numerical slot tuples. These are exhaustive small-instance comparisons of the reduction, not performance benchmarks for a matching implementation.
+
+<details>
+<summary>Exhaustive gadget and physical checks</summary>
+
+Reuse `compile`, `physical` and `all` from the preceding section, through the definition of `all` (omit its test driver).
+
+~~~js
+function reduce(D){
+ const f=D.map(p=>typeof p==='number'?p:Math.max(p[1],p[2])),N=D.length;
+ const edges=D.map((_,i)=>[i,(i+1)%N,0]),ports=new Map();
+ D.forEach((p,i)=>{if(typeof p==='number')return;
+  const [a,l,h]=p;if(Math.abs(l-h)!==1)throw Error('non-unit change');
+  if(!ports.has(a))ports.set(a,[]);ports.get(a).push([i,Number(l>h)]);
+ });
+ for(const [[v,s],w] of ports.values()){
+  if(!w){edges.push([v,f.length,1]);f.push(-1);continue;}
+  if(s===w[1])edges.push([v,w[0],1]);
+  else{edges.push([v,f.length,1],[w[0],f.length,1]);f.push(1);}
+ }
+ return {f,edges};
+}
+function degrees(R,mask){
+ const d=R.f.map(()=>0);R.edges.forEach(([u,v],j)=>{if(mask>>j&1){d[u]++;d[v]++;}});
+ return d;
+}
+function factors(R,cb){
+ for(let mask=0;mask<2**R.edges.length;mask++) {
+  const d=degrees(R,mask);
+  if(d.every((x,j)=>R.f[j]<0||x===R.f[j]))cb(mask,d);
+ }
+}
+function allowed(D,d){
+ const seen=new Map();
+ return D.every((p,i)=>{
+  if(typeof p==='number')return p===d[i];
+  const a=p[0],bit=p.indexOf(d[i],1)-1;
+  if(bit<0||seen.has(a)&&seen.get(a)!==bit)return false;
+  seen.set(a,bit);return true;
+ });
+}
+let cases=0, finite=0, projected=0;
+for(let trial=0;trial<800;trial++){
+ const N=3+rng(7), cnt=Array(4).fill(0);
+ const D=Array.from({length:N},()=>{
+  const a=rng(4);
+  if(rng(3)===0||cnt[a]===2)return rng(3);
+  cnt[a]++;const l=rng(2),r=rng(2);return [a,l+r,l+(r^1)];
+ });
+ const R=reduce(D),seen=new Set();
+ factors(R,(mask,d)=>{
+  const p=mask&((1<<N)-1);
+  if(!allowed(D,degrees({f:D,edges:R.edges.slice(0,N)},p))||seen.has(p))throw Error('projection');
+  seen.add(p);
+ });
+ for(let mask=0;mask<2**N;mask++){
+  if(allowed(D,degrees({f:D,edges:R.edges.slice(0,N)},mask))!==seen.has(mask))throw Error('cycle subset');
+  finite++;
+ }
+ projected+=seen.size;cases++;
+}
+let physicalCases=0;
+for(let j=0;j<20;j++){
+ const n=3+rng(4),rows=1+rng(Math.floor(n*2/3)), bag=Array.from({length:2*n},(_,i)=>i%n);
+ for(let i=bag.length-1;i>0;i--){const k=rng(i+1);[bag[i],bag[k]]=[bag[k],bag[i]];}
+ const C=Array.from({length:rows},(_,i)=>bag.slice(3*i,3*i+3)),F=compile(n,C);
+ const owner=new Map();
+ F.V.forEach(({L,H},i)=>{for(let p=L+1;p<H-1;p++)owner.set(p,i);});
+ const D=F.perm.flatMap((p,i)=>{
+  if(i<6*n)return i%6===0?[0]:[]; // retain the bounding anchors
+  if(owner.has(p))return [[owner.get(p),1,0]];
+  return [F.T[p]];
+ });
+ const R=reduce(D);
+ if(!R.f.every(x=>x>=-1&&x<=2))throw Error('demand');
+ all(n,x=>{
+  const T=D.map(p=>Array.isArray(p)?p[1+x[p[0]]]:p);
+  let b=0;
+  const valid=T.every(v=>{b=v-b;return b===0||b===1;})&&b===0;
+  if(Number(valid)!==physical(F,x))throw Error('physical reduction');
+  physicalCases++;
+ });
+}
+print({cases,finite,projected,physicalCases});
+~~~
+
+</details>
