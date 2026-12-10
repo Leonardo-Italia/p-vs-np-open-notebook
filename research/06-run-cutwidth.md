@@ -5383,3 +5383,131 @@ console.log({checked,squares,fail,physical,choices,feasibleChoices});
 ~~~
 
 </details>
+
+
+## A logarithmic search for the first conflicting gap
+
+The quadratic universality scan above can be replaced by a near-linear test, even with actual switch columns, free closing seed and an arbitrary number of axes. The algorithm returns a failed tuple, or certifies that the whole product passes. Its running time is O(N log(N+1) + N log(d+1) + r) on sorted candidate lists of maximum size d, with O(N+r) extra space for r axes. It does not construct the quadratic list of forbidden boxes.
+
+Duplicate the traversal word so that a forward gap starting in the first copy and ending within a full turn is an ordinary interval. Position indices in this doubled word are absolute; in particular, parity includes the wrap if the original length is odd. Preprocess the pin phases and their lower ranks. Call a position global if its pin is already active at the all-minimum tuple; also include fixed non-unit degrees. Store the nearest global position in each direction. For each variable axis separately, index its positions by traversal location. A min segment tree on their activation ranks finds the nearest position after or before a given location with rank at most a given threshold. The query keeps the segment tree's left or right order and skips subtrees whose minimum is too high. It decomposes an initial or final interval into O(log N) subtrees, finds the first eligible subtree, then descends once. The total size of all these trees is linear.
+
+Fix a possible first endpoint p and a phase of p of lower rank t. If a conflicting pair uses at most one axis, it is enough to check *single-axis settings*. In the same-axis case choose the endpoint whose phase has larger lower rank, and put that axis at the larger lower rank; both endpoint phases still hold. Set all other axes to their minima. Monotonicity preserves the gap. If one or both endpoints are fixed pins the same argument applies, with no restriction from a fixed phase. Thus for every endpoint phase at its lower rank, inspect both nearest active positions under its single-axis setting. Each search only needs the nearest global position and nearest active position on the endpoint's axis. Include the same physical endpoint in the other copy, to allow a sole pin's full-turn gap.
+
+For distinct endpoint axes, the least enabling tuple simply selects the two phase lower ranks independently. For a first phase p, let U be the earliest among its next same-axis pin active at t, its next global pin, and the end of one turn excluding its own duplicate. A possible second phase q must be in the interval (p,U]. A q on a different axis cannot itself be the first blocking same-axis pin, so the weak upper bound is harmless. A q at the next global pin is allowed. For each second phase q, precompute V(q), the previous pin on its own axis active at the phase's lower rank (minus infinity for fixed pins). The absence of interior pins on q's axis is exactly V(q)<p when q is on a different axis. Earlier positions outside the doubled word cannot affect this test.
+
+A directed gap conflicts exactly when the two phase colors `pin bit xor (absolute position mod 2)` are equal. Hence for p the remaining query is: among second phases of its color with locations in (p,U], find one of a different axis with smallest V(q). Use a segment tree on each color's phase locations, keeping in each node its two smallest V(q) records from distinct axes. These two records suffice under range merging and exclusion of one specified axis. If an eligible record has V(q)<p, the two phase ranks give a witness. This also handles two variable axes when one endpoint is already active at rank zero. The odd-length no-pin case is checked separately at the all-minimum tuple, as before. All checks together exhaust the conflicting-gap descriptions from the preceding section.
+
+The implementation agrees with both-seed enumeration on 237,265 candidate tuples and with direct numerical subset search on 140 cycles. It also agrees with the quadratic scan on 100 larger words. On a universally feasible paired word of 16,384 positions and 8,192 axes, it certifies the full product without enumeration; changing one pin then yields a verified failing tuple. This only certifies a rectangle or gives a counterexample, not a way to find an accepting tuple in a mixed rectangle.
+
+<details>
+<summary>Nearest active pins and colored interval minima</summary>
+
+For the earlier random and physical tests, replace calls to firstBad by fastBad and retain firstBad as the quadratic comparator. The additional tests after this implementation reuse feasible and the seeded rng from the previous section.
+
+~~~js
+function lb(A,x){let l=0,r=A.length;while(l<r){const m=(l+r)>>1;if(A[m]<x)l=m+1;else r=m;}return l;}
+function phases(D,W){
+ return W.map(col=>{
+  if(col===1)return null;
+  if(typeof col==='number')return {a:-1,first:0,P:[[0,Infinity,col/2]]};
+  const [a,t,B]=col,A=D[a],first=lb(A,t),same=A[first]===t,P=[];
+  if(same)P.push([first,first,1-B]);
+  const j=first+Number(same);if(j<A.length)P.push([j,A.length-1,B]);
+  return P.length?{a,first,P}:null;
+ });
+}
+function lineIndex(A,T){
+ let n=1;while(n<A.length)n*=2;
+ const M=Array(2*n).fill(Infinity);
+ T.forEach((v,i)=>M[n+i]=v);
+ for(let i=n-1;i;i--)M[i]=Math.min(M[2*i],M[2*i+1]);
+ function go(i,l,r,a,b,h,back){
+  if(r<=a||b<=l||M[i]>h)return -1;
+  if(r-l===1)return l;
+  const j=(l+r)>>1;
+  if(back){const q=go(2*i+1,j,r,a,b,h,back);return q<0?go(2*i,l,j,a,b,h,back):q;}
+  const q=go(2*i,l,j,a,b,h,back);return q<0?go(2*i+1,j,r,a,b,h,back):q;
+ }
+ return {
+  next(i,h){const x=go(1,0,n,lb(A,i+1),A.length,h,false);return x<0?Infinity:A[x];},
+  prev(i,h){const x=go(1,0,n,0,lb(A,i),h,true);return x<0?-Infinity:A[x];}
+ };
+}
+function merge(A,B){
+ const W=[...A,...B].sort((a,b)=>a.prev-b.prev),R=[];
+ for(const a of W){if(!R.some(b=>a.a===b.a))R.push(a);if(R.length===2)break;}
+ return R;
+}
+function colorIndex(A){
+ const P=A.map(q=>q.i);let n=1;while(n<A.length)n*=2;
+ const T=Array.from({length:2*n},()=>[]);
+ A.forEach((q,i)=>T[n+i]=[q]);for(let i=n-1;i;i--)T[i]=merge(T[2*i],T[2*i+1]);
+ return (a,b,exclude)=>{
+  let R=[];
+  for(let l=n+lb(P,a),r=n+lb(P,b+1);l<r;l>>=1,r>>=1){
+   if(l&1)R=merge(R,T[l++]);if(r&1)R=merge(R,T[--r]);
+  }
+  return R.find(q=>q.a!==exclude);
+ };
+}
+function fastBad(D,W){
+ const L=W.length,base=phases(D,W),C=base.concat(base),next=Array(2*L),prev=Array(2*L),A=new Map();
+ let p=-Infinity,q=Infinity;
+ for(let i=0;i<C.length;i++){
+  prev[i]=p;next[C.length-1-i]=q;
+  if(C[i]?.first===0)p=i;
+  if(C[C.length-1-i]?.first===0)q=C.length-1-i;
+  const z=C[i];
+  if(z&&z.a>=0){
+   if(!A.has(z.a))A.set(z.a,[[],[]]);const [U,V]=A.get(z.a);
+   U.push(i);V.push(z.first);
+  }
+ }
+ if(L%2&&p===-Infinity)return D.map(v=>v[0]);
+ const E=new Map([...A].map(([a,[U,V]])=>[a,lineIndex(U,V)]));
+ const K=[[],[]],out=(a,t,b=-1,u=0)=>{
+  const v=D.map(R=>R[0]);if(a>=0)v[a]=D[a][t];if(b>=0)v[b]=D[b][u];return v;
+ };
+ const bad=(i,j,a,b)=>(a^(i&1))===(b^(j&1));
+ for(let i=0;i<C.length;i++){
+  const z=C[i];if(!z)continue;
+  for(const [t,,b] of z.P){
+   const h=E.get(z.a)?.prev(i,t)??-Infinity;
+   K[b^(i&1)].push({i,a:z.a,t,prev:h});
+  }
+ }
+ const query=K.map(colorIndex);
+ const value=(j,a,t)=>C[j].P.find(([u,v])=>u<=(C[j].a===a?t:0)&&(C[j].a===a?t:0)<=v)[2];
+ for(let i=0;i<L;i++){
+  const z=C[i];if(!z)continue;
+  for(const [t,,b] of z.P){
+   const H=E.get(z.a),a=i+L;
+   const n=Math.min(next[i],H?.next(i,t)??Infinity);
+   const p=Math.max(prev[a],H?.prev(a,t)??-Infinity);
+   if(n<=i+L&&bad(i,n,b,value(n,z.a,t)))return out(z.a,t);
+   if(p>=i&&bad(p,a,value(p,z.a,t),b))return out(z.a,t);
+   const cap=Math.min(n,i+L-1);
+   const w=query[b^(i&1)](i+1,cap,z.a);
+   if(w&&w.prev<i)return out(z.a,t,w.a,w.t);
+  }
+ }
+ return null;
+}
+
+for(let trial=0;trial<100;trial++){
+ const r=1+rng(30),D=Array.from({length:r},()=>[0,2,4,7,9]);
+ const W=Array.from({length:50+rng(230)},()=>rng(20)===0?rng(3):[rng(r),1+rng(10),rng(2)]);
+ const slow=firstBad(D,W),fast=fastBad(D,W);
+ if(Boolean(slow)!==Boolean(fast)||fast&&feasible(W,fast))throw Error('large comparison');
+}
+for(const r of [12,512,8192]){
+ const D=Array.from({length:r},()=>[0,2]),W=[];
+ for(let a=0;a<r;a++)W.push([a,1,0],[a,1,0]);
+ if(fastBad(D,W))throw Error('universal paired word');
+ W[W.length-1]=[r-1,1,1];
+ const t=fastBad(D,W);
+ if(!t||feasible(W,t))throw Error('single modified pin');
+}
+~~~
+
+</details>
