@@ -4156,3 +4156,68 @@ console.log({cases,refs,identities});
 ~~~
 
 </details>
+
+## Two ways projected signatures can hide a genuinely higher-order interaction
+
+Summing out private optional deletions preserves a product over the exchange components found **before** projection, since the sums distribute. However, the visible support and the visible weights can then have different finest partitions. Nor can one generally certify that the weights split by looking only at small changes around one feasible reference.
+
+**Hidden optional terminal, three observed bits.** Take K4 on visible vertices 0,1,2 and hidden optional vertex 3. Give visible-visible edges weight 3, and edges to 3 weight 1. Add a disjoint required edge of weight 3 to fix the normalization. Sum over whether 3 is deleted. For each visible setting, parity determines which choice of the hidden bit can contribute. With no visible deletion the three perfect matchings each weigh 3 before the disjoint factor. With one visible deletion the surviving two visible vertices are matched by an edge of weight 3. With two deletions only the edge from the remaining visible vertex to 3 survives, of weight 1. With three deletions only the disjoint edge remains. The projected weight per particular setting of Hamming weight 0,1,2,3 is therefore (27,9,3,3).
+
+For comparison take three disjoint weight-3 edges, each with a visible terminal and its optional hidden mate. Summing out the three mates gives the factorized signature (27,9,3,1) by Hamming weight. The two examples have identical, full visible support and agree on every query at Hamming distance at most two from the all-kept setting. Nevertheless the first does not factor across *any* nontrivial partition of the three visible bits: such a partition would impose the already determined product weight 1 at the all-deleted setting. Integer edge weights here can also be interpreted as parallel unit edges. This is a counterexample to a local test that uses only the visible weights; it does not refute exchange-graph recognition with the hidden vertices present.
+
+**One bit controlling two terminal deletions, arbitrary observed arity.** Let the graph be a cycle on 2k vertices, k≥2, with each successive disjoint pair (2i,2i+1) controlled by one observed bit. Either both rows are kept or both are deleted. Compare the path obtained by removing the wraparound edge. If at least one pair is deleted, either graph reduces to an even collection of paths (possibly empty), each with exactly one perfect matching. If no pair is deleted, the path has one perfect matching and the cycle has two. Both signatures have full support. Relative to the all-deleted reference, the tables agree at *every* setting other than the one flipping all k bits. Thus no fixed Hamming radius around a single reference can certify a weighted product in this repeated-port class. This is not a query lower bound for algorithms free to choose distant references. It also explains why distinct terminal vertices with one occurrence per observed bit were required in the earlier pair proof.
+
+The cycle example is already a positive Exact-One system with all literals of degree two: at every row use the two incident cycle edges and that row's pair bit. Distinct middle variables exist (use the outgoing edge of every row as its middle), and the passive compiler gives a unit-weight physical instance with total 2^k+1. The checker verifies full projected tables for five cycle sizes and compares those totals with unconditioned physical contraction, up to 727 columns. It separately verifies both hidden-terminal tables by exact weighted matching.
+
+<details>
+<summary>Exact table and physical checks</summary>
+
+Reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary, countAffine and compileRows.
+
+~~~js
+function projectedCount(n,E,deleteSets,H){
+ const A=Array.from({length:n},()=>[]);
+ for(const [a,b,w] of E){A[a].push([b,BigInt(w)]);A[b].push([a,BigInt(w)]);}
+ const memo=new Map([[0,1n]]);
+ function C(S){
+  if(memo.has(S))return memo.get(S);
+  const a=S&-S,i=31-Math.clz32(a),R=S^a;
+  let v=0n;for(const [b,w] of A[i])if(R&(1<<b))v+=w*C(R^(1<<b));
+  memo.set(S,v);return v;
+ }
+ return Array.from({length:2**deleteSets.length},(_,s)=>{
+  const P=deleteSets.reduce((mask,list,i)=>((s>>i)&1)?list.reduce((d,j)=>d|(1<<j),mask):mask,0);
+  let count=0n;
+  for(let t=0;t<2**H.length;t++){
+   const D=H.reduce((d,i,k)=>d|(((t>>k)&1)<<i),P);
+   count+=C(((1<<n)-1)^D);
+  }
+  return count;
+ });
+}
+const k4=[[0,1,3],[0,2,3],[1,2,3],[0,3,1],[1,3,1],[2,3,1],[4,5,3]];
+const pairs=[[0,3,3],[1,4,3],[2,5,3]];
+const A=projectedCount(6,k4,[[0],[1],[2]],[3]);
+const B=projectedCount(6,pairs,[[0],[1],[2]],[3,4,5]);
+if(String(A)!=='27,9,9,3,9,3,3,3'||String(B)!=='27,9,9,3,9,3,3,1')throw Error('hidden comparison');
+function cycleRows(k){
+ const F=Array.from({length:2*k},()=>[]);
+ for(let i=0;i<2*k;i++){
+  F[i].push(k+i);F[(i+1)%(2*k)].push(k+i);
+ }
+ for(let i=0;i<2*k;i++)F[i].push(i>>1);
+ return F;
+}
+for(const k of [3,4,5,8,10]){
+ const n=2*k,E=Array.from({length:n},(_,i)=>[i,(i+1)%n,1]);
+ const P=Array.from({length:k},(_,i)=>[2*i,2*i+1]);
+ const X=projectedCount(n,E,P,[]),Y=projectedCount(n,E.slice(0,-1),P,[]);
+ if(X[0]!==2n||Y[0]!==1n||X.slice(1).some((z,i)=>z!==1n||Y[i+1]!==1n))throw Error('cycle table');
+ const F=cycleRows(k),{b,c}=compileRows(F),q=binary(c,b,7),res=countAffine(q);
+ if(res.value!==1n+(1n<<BigInt(k)))throw Error('physical multiplicity');
+ console.log(k,X.length,c.length,String(res.value));
+}
+console.log(String(A),String(B));
+~~~
+
+</details>
