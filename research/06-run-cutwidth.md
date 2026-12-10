@@ -4418,3 +4418,132 @@ for(const [n,E] of tests){
 ~~~
 
 </details>
+
+## Splitting nonaffine boundary tests after global parity elimination
+
+A matching component with at most three distinct terminals, each on one row, and no free private deletions has support contained in a single parity class. An empty table is impossible; a table of size one, two or four is affine. The remaining case, a three-element subset of a four-element parity class, is its parity equation plus one forbidden pattern on any two coordinates. This works in the raw bits as well, by adjusting the parity and forbidden values for the literal signs. Compute the local tables by matching. Retain the affine equations from all the tables, including the affine parts of the nonaffine ones.
+
+Solve the affine system over GF(2). When it is consistent, each forbidden pattern asks for two affine linear forms on the free bits to take specified values simultaneously. Move the constants into the required values. A conflicting constant or contradictory equal forms make a test unreachable, and a test true on all assignments refutes the instance. Merge duplicate forms within each remaining test. The tests now have one or two distinct nonzero normals.
+
+Let r be the rank of the union of all test normals and d the number of free bits of the original affine system. Choose a basis of this span from the normals and represent each normal in that basis. Make a graph on the basis positions: for each test, connect all positions present in the union of the supports of its one or two represented normals. Every test depends on just one connected component. Every pattern on the r basis evaluations is realized by exactly 2^(d−r) original free assignments, so the exact **boundary assignment** count is that factor times the product of the local test counts. In particular decision and witness recovery take polynomial work plus enumeration of the basis components separately, at worst a polynomial factor times the sum of 2^k over their dimensions k. Weighted counts of internal matching witnesses are not implied by this statement.
+
+The partition of tests is independent of basis choice in the following precise sense. It is the finest partition into test groups whose normal spans form a direct sum. The graph produces such a partition by disjoint basis coordinates. Conversely, for any direct-sum partition of the tests, each chosen basis normal belongs to one span. The subset of basis normals in each span must itself span that part, by uniqueness of the decomposition. Thus every normal's representation stays entirely within the basis positions of its own group, and graph connectivity cannot cross those groups. This does not claim the finest possible semantic factorization after removing arbitrary logically redundant tests.
+
+For a linked example, for each i use an exact-one triple (x_i,y_i,z_i) and a full parity triple x_i xor t xor w_i=1, with the same t everywhere. The raw component network is connected. After elimination, the nonaffine part is just one veto per disjoint pair (x_i,y_i). Rank 2h separates into h components of dimension two, giving 2·3^h boundary assignments for h triples of each type. Physically, a K2,3 gadget with its three ports on the larger side realizes exact-one with two completions, and a triangle with one port per row realizes the full odd parity relation with one completion. These yield actual compiled targets with physical counts 2^h times the computed boundary counts.
+
+The checker compares 700 random affine/veto systems against full enumeration, verifies four physical counts through 2,491 columns, and checks the linked family up to residual rank 160. It extracts the component width without enumerating the full 160-bit span.
+
+<details>
+<summary>Quotient decomposition and physical regression</summary>
+
+Reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary, countAffine and compileRows.
+
+~~~js
+const low=x=>x&-x;
+function parity(x){let j=0;for(;x;x&=x-1n)j^=1;return j;}
+function solveVeto(n,eq,B){
+ const R=new Map();
+ for(let [a,b] of eq){
+  while(a&&R.has(low(a))){const [x,y]=R.get(low(a));a^=x;b^=y;}
+  if(!a){if(b)return {count:0n};}
+  else R.set(low(a),[a,b]);
+ }
+ const piv=[...R.keys()].sort((a,b)=>a<b?-1:1);
+ function normal(a,b){for(const p of piv)if(a&p){const [x,y]=R.get(p);a^=x;b^=y;}return [a,b];}
+ const N=[];
+ for(const T of B){
+  const O=new Map();let impossible=false;
+  for(let [a,b] of T){
+   [a,b]=normal(a,b);
+   if(!a){if(b)impossible=true;continue;}
+   if(O.has(a)&&O.get(a)!==b)impossible=true;
+   O.set(a,b);
+  }
+  if(impossible)continue;
+  if(!O.size)return {count:0n};
+  N.push([...O]);
+ }
+ const J=new Map();let rank=0;
+ function reduce(a){
+  let p=0n;
+  while(a&&J.has(low(a))){const [x,q]=J.get(low(a));a^=x;p^=q;}
+  return [a,p];
+ }
+ for(const T of N)for(const [a] of T){
+  const [x,p]=reduce(a);
+  if(x)J.set(low(x),[x,p^(1n<<BigInt(rank++))]);
+ }
+ const parts=Array.from({length:rank},(_,i)=>i),ids=new Map(parts.map(i=>[1n<<BigInt(i),i]));
+ function root(i){return parts[i]===i?i:(parts[i]=root(parts[i]));}
+ const C=N.map(T=>{
+  const W=T.map(([a,b])=>{const [x,p]=reduce(a);if(x||!p)throw Error('span');return [p,b];});
+  let M=W.reduce((m,[v])=>m|v,0n);
+  const a=ids.get(low(M));
+  for(let P=M;P;P&=P-1n){const b=ids.get(low(P));parts[root(b)]=root(a);}
+  return W;
+ });
+ const E=new Map();
+ for(const arr of C){
+  const i=root(ids.get(low(arr[0][0])));
+  if(!E.has(i))E.set(i,{C:[],V:[]});
+  E.get(i).C.push(arr);
+ }
+ for(const i of ids.values())E.get(root(i)).V.push(1n<<BigInt(i));
+ let count=1n<<BigInt(n-R.size-rank),width=0;
+ for(const {C,V} of E.values()){
+  width=Math.max(width,V.length);
+  let c=0n;
+  for(let t=0n;t<1n<<BigInt(V.length);t++){
+   const x=V.reduce((m,v,i)=>t&(1n<<BigInt(i))?m|v:m,0n);
+   if(C.every(W=>W.some(([v,b])=>parity(x&v)!==b)))c++;
+  }
+  count*=c;
+ }
+ return {count,rank,width};
+}
+function brute(n,E,B){
+ let z=0n;
+ for(let x=0n;x<1n<<BigInt(n);x++)
+ if(E.every(([p,b])=>parity(p&x)===b)&&B.every(W=>W.some(([v,b])=>parity(x&v)!==b)))z++;
+ return z;
+}
+let seed=687022;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return ((seed>>>8)>>>0)%n;}
+for(let k=0;k<700;k++){
+ const n=2+rng(8),r=()=>BigInt(rng(1<<n)),b=()=>rng(2);
+ const E=Array.from({length:rng(7)},()=>[r(),b()]);
+ const V=Array.from({length:rng(11)},()=>[[r(),b()],[r(),b()]]);
+ if(solveVeto(n,E,V).count!==brute(n,E,V))throw Error('brute');
+}
+const bit=i=>1n<<BigInt(i);
+function linked(h){
+ let p=4*h+1;const F=[],E=[],B=[];
+ function tri(x,y,z,defect){
+  E.push([bit(x)^bit(y)^bit(z),1]);
+  if(defect){
+   const J=Array.from({length:5},()=>[]);
+   for(let a=0;a<3;a++)for(let b=3;b<5;b++){J[a].push(p);J[b].push(p++);}
+   [x,y,z].forEach((v,i)=>J[i].push(v));F.push(...J);
+   B.push([[bit(x),1],[bit(y),1]]);
+  }else{
+   const a=p++,b=p++,c=p++;F.push([x,a,b],[y,a,c],[z,b,c]);
+  }
+ }
+ for(let i=0;i<h;i++){
+  const x=4*i,y=x+1,z=x+2,w=x+3;
+  tri(x,y,z,true);tri(x,4*h,w,false);
+ }
+ return {F,E,B,n:4*h+1};
+}
+for(const h of [2,3,5,8,24,80]){
+ const {F,E,B,n}=linked(h),out=solveVeto(n,E,B);
+ if(out.count!==2n*3n**BigInt(h)||out.rank!==2*h||out.width!==2)throw Error('linked width');
+ if(h<=8){
+  const {b,c}=compileRows(F),q=binary(c,b,7),w=countAffine(q);
+  if(w.value!==out.count*(1n<<BigInt(h)))throw Error('physical linked count');
+  console.log(h,out.rank,out.width,c.length,String(out.count),String(w.value));
+ }else console.log(h,out.rank,out.width,String(out.count));
+}
+~~~
+
+</details>
