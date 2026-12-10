@@ -6236,3 +6236,164 @@ print({rot,masks,words,gapChildren:c,expanded:Q.expanded,pre:Q.pre,count:String(
 ~~~
 
 </details>
+
+
+## A large crossing component can still be counted if its crossing graph is a tree
+
+The previous bound would enumerate every axis in a connected crossing component. That can be exponential even when the crossing graph is a path. There is a different exact-count algorithm for a **crossing forest**, including weighted two-port matrices already obtained by interval contractions. It conditions on a centroid axis, not on all axes of its crossing component.
+
+Consider a linear local word with any fixed $2\times2$ integer matrices between the active degree columns. Keep the four boundary counts, not just the trace. For a connected active component $C$ of the crossing graph, choose a tree centroid $v$: after deletion each component has at most $|C|/2$ axes. Such a vertex exists by walking toward any component heavier than half until none remains; a linear subtree-size pass also finds it. This is the classical centroid decomposition (see [Della Giustina, Prezza and Venturini](https://iris.unive.it/handle/10278/3729821)). Do the following for each of the two values of $v$.
+
+1. Replace every occurrence of $v$ by its constant degree matrix for this value. Crossings between any remaining two axes are unaffected: the alternating witnesses only refer to their own occurrences.
+2. The remaining graph components therefore have pairwise noncrossing unions and form a laminar hull tree in the current linearization. Process the hulls from inside out. In each hull substitute the already computed child hulls by their boundary matrices. All remaining active columns of the hull belong to one smaller connected component, and the other tokens are constant matrices. Recursively count that word.
+3. Multiply the matrices and constants outside the maximal hulls in their original order. Sum the resulting four counts for the two choices of $v$.
+
+The same hull procedure starts the algorithm if the original crossing graph is disconnected. Terminate on the empty active word by multiplying its constants; at the top take the trace to enforce cycle closure. Each step is an exact summation over the conditioned axis and all internal edges. A child summary can be nested inside a sibling's span, and replacing it by a weighted matrix is essential: treating the components as independent scalar multiplicative factors would discard boundary information. An assignment of selected edges fixes every genuinely varying axis, so the top result counts edge subsets, not axis labels that can be chosen freely.
+
+Let $s$ be the largest original crossing component. The conceptual centroid recursion (one copy, ignoring the binary choices) has at most the number of active axes in nodes, and depth at most $1+\lfloor\log_2 s\rfloor$. At fixed depth $j$, the input to each conceptual node is copied at most $2^j$ times. In one copy of the conceptual level, each original token goes into at most one recursive word; every nested hull summary inserted as a token is charged to the hull that produced it. Such a token, if passed further down, goes into at most one word per level. Thus the sum of input lengths at one conceptual level is $O(N)$ even if many hulls are nested. Sorting hull endpoints and handling graph adjacency costs at most $O(N\log(N+1))$ for that level before the $2^j$ multiplier. Summing over levels gives $O(Ns\log(N+1))$ operations once the graph is given, instead of $O(N2^s)$. An elementary construction of the graph takes $O(N^2)$ time: merge the occurrences of each axis pair and stop once their two-label projection contains four runs. Alternatively the same recursion applies to supplied bounded-size balanced separators, with a larger polynomial exponent for fixed separator size. No general polynomial-time claim is made for decompositions without such separators.
+
+For an unbounded-size example in the degree-word model, the two-occurrence sequence beginning `0,1,0,2,1,3,2,...` and ending in the last axis has a path as its crossing graph. If every occurrence has a $0\leftrightarrow2$ degree requirement with the same orientation, adjacent degree bits force a common choice throughout the word, giving exactly two edge subsets. The example separates this exact algorithm's guarantee from enumerating all axes of the component; the common-choice special case itself is even simpler.
+
+The tests compare exact counts on 990,872 edge masks across 1,292 randomly generated forest words, explicitly reject eight nonforests, and check a 1,024-axis path component with search depth eleven. Thirty-two physical words, whose numerical carries switch up and down as above, have path crossing graphs on their changing columns; an independent meet-in-the-middle search on the actual integer sums, then a carry filter, confirms every count, including five positive cases.
+
+<details>
+<summary>Centroid recursion with exact weighted interfaces and numerical tests</summary>
+
+Reuse `tree`, `mat`, `mul`, `exact` and `brute` from the nested-components section, stopping before its test driver.
+
+~~~js
+function graph(W){
+ const O=new Map();
+ W.forEach((v,i)=>{if(!Array.isArray(v)||v[1]===v[2])return;const a=v[0];if(!O.has(a))O.set(a,[]);O.get(a).push(i);});
+ const K=[...O.keys()],G=new Map(K.map(a=>[a,[]]));
+ for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){
+  const U=O.get(K[i]),V=O.get(K[j]);if(U.length<2||V.length<2)continue;
+  let p=0,q=0,prev=-1,r=0;
+  while(p<U.length||q<V.length){
+   const b=q===V.length||p<U.length&&U[p]<V[q]?0:1;
+   if(b===0)p++;else q++;
+   if(b!==prev){r++;prev=b;}
+   if(r===4){G.get(K[i]).push(K[j]);G.get(K[j]).push(K[i]);break;}
+  }
+ }
+ return G;
+}
+const one=[1n,0n,0n,1n];
+function forestCount(W,G=graph(W)){
+ const parts=(K,pivot)=>{
+  const left=new Set(K);left.delete(pivot);const P=[];
+  while(left.size){
+   const a=left.values().next().value,V=[a];left.delete(a);
+   for(let j=0;j<V.length;j++)for(const b of G.get(V[j]))if(left.delete(b))V.push(b);
+   P.push(V);
+  }
+  return P;
+ };
+ function centroid(K){
+  const A=new Set(K),P=new Map([[K[0],null]]),O=[K[0]],M=new Map();
+  for(let i=0;i<O.length;i++)for(const a of G.get(O[i]))if(A.has(a)&&!P.has(a)){P.set(a,O[i]);O.push(a);}
+  for(let i=O.length-1;i>=0;i--){
+   const a=O[i];let s=1,k=0;
+   for(const b of G.get(a))if(P.get(b)===a){const t=M.get(b);s+=t;k=Math.max(k,t);}
+   M.set(a,s);if(Math.max(k,K.length-s)*2<=K.length)return a;
+  }
+  throw Error('no centroid');
+ }
+ let calls=0,depth=0,entries=0;
+ function combine(U,P,h){
+  const C=P.map(K=>({K,l:U.length,r:-1,kids:[]})),R=new Map();
+  C.forEach((c,j)=>c.K.forEach(a=>R.set(a,j)));
+  U.forEach((z,i)=>{if(!z.M){const p=C[R.get(z.q[0])];p.l=Math.min(p.l,i);p.r=i;}});
+  C.sort((a,b)=>a.l-b.l);
+  const root={l:0,r:U.length-1,kids:[]},S=[root];
+  for(const c of C){
+   while(S.length>1&&c.l>S.at(-1).r)S.pop();
+   if(c.r>S.at(-1).r||c.r<c.l)throw Error('invalid hull');
+   S.at(-1).kids.push(c);S.push(c);
+  }
+  for(const c of [...C].reverse()){
+   const V=[];
+   for(let i=c.l,j=0;i<=c.r;){
+    const b=c.kids[j];if(b&&i===b.l){V.push({M:b.M});i=b.r+1;j++;}
+    else V.push(U[i++]);
+   }
+   c.M=solve(V,c.K,h);
+  }
+  let M=one;
+  for(let i=0,j=0;i<U.length;){
+   const b=root.kids[j];
+   if(b&&i===b.l){M=mul(M,b.M);i=b.r+1;j++;}
+   else M=mul(M,U[i++].M);
+  }
+  return M;
+ }
+ function solve(U,K,h){
+  calls++;entries+=U.length;depth=Math.max(depth,h);
+  const a=centroid(K),P=parts(K,a),M=[0n,0n,0n,0n];
+  for(let x=0;x<2;x++){
+   const V=U.map(z=>z.q?.[0]===a?{M:mat[z.q[x+1]]}:z);
+   const v=combine(V,P,h+1);v.forEach((b,j)=>M[j]+=b);
+  }
+  return M;
+ }
+ const keys=[...G.keys()],P=parts(keys,-1);
+ if(P.some(K=>K.reduce((s,a)=>s+G.get(a).length,0)!==2*(K.length-1)))return null;
+ const U=W.map(q=>!Array.isArray(q)||q[1]===q[2]?{M:mat[Array.isArray(q)?q[1]:q]}:{q});
+ const M=combine(U,P,1);
+ return {count:M[0]+M[3],calls,depth,entries};
+}
+function pathWord(k){let a=[0];for(let i=1;i<k;i++)a.push(i,i-1);a.push(k-1);return a;}
+let seed=2026121022;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let finite=0,sets=0,rejected=0;
+for(let it=0;it<1300;it++){
+ const n=3+rng(10),r=1+rng(6),W=Array.from({length:n},()=>rng(4)?[rng(r),rng(3),rng(3)]:rng(3));
+ const z=forestCount(W);
+ if(!z){rejected++;continue;}
+ if(z.count!==brute(W)||z.count!==exact(W))throw Error('forest count');
+ sets+=2**n;finite++;
+}
+for(let n=1;n<9;n++){
+ const W=pathWord(n).map(a=>[a,0,2]),G=graph(W);
+ if([...G].some(([a,S])=>S.sort((x,y)=>x-y).join(',')!==[a-1,a+1].filter(j=>j>=0&&j<n).join(',')))throw Error('path');
+ if(forestCount(W,G).count!==2n)throw Error('path count');
+}
+const n=1024,W=pathWord(n).map(a=>[a,0,2]),G=graph(W);
+const stress=forestCount(W,G);
+if(stress.count!==2n||stress.depth!==11)throw Error('path stress');
+print({finite,sets,rejected,stress:{...stress,count:String(stress.count)}});
+
+let checked=0,positive=0;
+for(let k=1;k<=4;k++)for(let trial=0;trial<8;trial++){
+ const N=6*k,T=[],X=[],lo=[],hi=[],g=[];
+ for(let i=0;i<k;i++){const p=6*i;
+  T.push(0,0,1,1,1,1);X.push([2*i,2,0],[2*i,1,2],[2*i+1,0,2],[2*i+1,1,0],1,1);
+  lo.push(p,p+2);hi.push(p+1,p+3);g.push(p+4,p+5);
+ }
+ const used=new Set(),ord=pathWord(2*k).map(a=>{const b=used.has(a);used.add(a);return (b!==Boolean(trial&1)?hi:lo)[a];});
+ for(const i of g)ord.splice(rng(ord.length+1),0,i);
+ const W=ord.map(i=>X[i]),q=forestCount(W);
+ if(!q||graph(W).size!==2*k)throw Error('wrong graph');
+ const pow=i=>1n<<BigInt(i);
+ const weight=ord.map((p,j)=>pow(p)+pow(ord[(j+1)%N]));
+ const S=T.reduce((s,t,i)=>t?s+pow(i):s,0n);
+ const A=new Map();
+ function sums(a,b,cb){for(let m=0;m<2**(b-a);m++){
+  let t=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)t+=weight[i];cb(t,m<<a);
+ }}
+ sums(0,N/2,(t,m)=>{if(!A.has(t))A.set(t,[]);A.get(t).push(m);});
+ let v=0n;
+ sums(N/2,N,(t,m)=>{for(const b of A.get(S-t)??[]){
+  const D=Array(N).fill(0);
+  for(let j=0;j<N;j++)if((m|b)>>j&1){D[ord[j]]++;D[ord[(j+1)%N]]++;}
+  let c=0,ok=true;
+  for(let i=0;i<N;i++){c=(D[i]+c-T[i])/2;if(c!==0&&c!==1||i%6===1&&c!==1||i%6>=3&&c!==0){ok=false;break;}}
+  if(ok)v++;
+ }});
+ if(v!==q.count)throw Error('integer subset sum');
+ checked++;positive+=Number(v>0n);
+}
+print({checked,positive});
+~~~
+
+</details>
