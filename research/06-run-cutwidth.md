@@ -6003,3 +6003,151 @@ print({words,masks,projections,unbranched,checks});
 ~~~
 
 </details>
+
+
+## Finding the private intervals and counting through nested components
+
+The earlier two-port method used supplied private intervals. A fixed traversal seam admits a canonical hierarchy, which also gives an exact-count parameter rather than just a feasibility rule. Use the cycle word written as a line, labeling each genuinely varying degree column by its axis and leaving constant columns unlabeled. Ignore axes that have no varying column; this counts **edge subsets**, not nominal choices of inactive axes. For an active axis $a$ let $I_a$ be the interval from its first to its last occurrence in that linearization. Define the directed graph $a\to b$ when at least one occurrence of $b$ belongs to $I_a$.
+
+For a strongly connected component $S$, write $J_S$ for the hull of its axis intervals. Its constituent intervals cover the hull without gaps: along each arc the two underlying intervals intersect, and paths inside $S$ connect the union. If two distinct hulls partially overlap without containment, each contains an endpoint of the other, hence an occurrence of an axis from the other component. The covering property then gives arcs both ways, a contradiction. Their endpoints cannot coincide, as a labeled column has just one axis. Therefore the hulls are laminar. If $J_T$ lies inside $J_S$, there is an arc from $S$ to $T$, and no occurrence of $S$ is inside $J_T$ or there would also be an arc back. Every label appearing in $J_S$ belongs to $S$ or to a descendant with its entire hull in $J_S$: a containing ancestor that has an occurrence there would force a return arc. Consequently each $J_S$ is private, the inclusion tree orders all contractions, and the leaves are exactly the minimal nonempty private intervals after trimming unlabeled ends. Indeed, any private interval containing an occurrence of $a$ must contain all axes reachable from $a$, hence contains the hull of at least one sink component.
+
+**Sparse construction.** The explicit arc graph can be quadratic. On the column array, build a segment tree with arcs from parents to children and from a labeled leaf to its axis. Connect each axis vertex to the $O(\log(N+1))$ segment nodes partitioning its span. Replacing an axis-to-axis arc by these downward paths preserves reachability between axis vertices in both directions. Compute strongly connected components, retain only their axes, and sort hulls by their left endpoints to build the nesting tree with a stack. The construction and standard linear graph search (e.g. [Tarjan, 1972](https://doi.org/10.1137/0201010)) together take $O(N\log(N+1))$ time and space. This statement concerns the chosen seam; it does not optimize the seam.
+
+**Count without expanding child intervals.** A constant degree $d$ is a $2\times2$ matrix with entry $(a,b)$ equal to one precisely when $a+b=d$. For each component fix a tuple of values of its own axes. Multiply these transition matrices in cycle order within the component hull, replacing every direct child interval by its already computed exact $2\times2$ count matrix. Then sum the resulting matrices over the component's tuples. At a virtual root with no axes compose its children and remaining constant columns, and take the trace to close the cycle. Each internal edge assignment is counted once: the boundary bits are summed exactly where segments meet, and the degrees of the selected edges determine each active axis value because it changes at least one column. No Boolean support substitution or normalization is used here. If $s$ is the maximum number of active axes in one strongly connected component, this uses $O(N2^s)$ arithmetic operations after construction: each original uncontracted column and each child matrix is visited only in one local sequence before tuple enumeration. Integer bit lengths are polynomial in $N$ since the counted configurations consist of binary edges and binary axes. Deep nesting alone is not expensive; the even word $a_1\cdots a_m a_m\cdots a_1$ has $m$ spans across its middle but singleton components, whereas $a_1\cdots a_m a_1\cdots a_m$ has one component of size $m$. Neither fact alone says that all large components are hard.
+
+The tests compare exact counts on 647,984 possible subsets in 1,400 mixed words, including constant columns and unbalanced port counts. At 24,000 columns the nested pure-flip example counts exactly two edge sets with singleton components; rearranging the same columns across the seam interval creates one component with 12,000 axes. Twelve physical cases use an independent integer meet-in-the-middle subset-sum search filtered on the prescribed carries and test every rotation of the degree word. These are checks of the representation and algorithm, not a resolution of P vs NP.
+
+<details>
+<summary>Sparse component tree, exact counting, and independent numerical subsets</summary>
+
+~~~js
+function tree(W){
+ const n=W.length,A=new Map(),L=[],H=[];
+ for(let i=0;i<n;i++)if(Array.isArray(W[i])&&W[i][1]!==W[i][2]){
+  const a=W[i][0];if(!A.has(a)){A.set(a,A.size);L.push(i);H.push(i);}else H[A.get(a)]=i;
+ }
+ const k=A.size;let m=1;while(m<n)m*=2;
+ const E=Array.from({length:2*m+k},()=>[]),T=E.map(()=>[]),add=(i,j)=>(E[i].push(j),T[j].push(i));
+ for(let j=1;j<m;j++){add(j,2*j);add(j,2*j+1);}
+ for(let i=0;i<n;i++)if(Array.isArray(W[i])&&W[i][1]!==W[i][2])add(m+i,2*m+A.get(W[i][0]));
+ for(let i=0;i<k;i++)for(let l=L[i]+m,r=H[i]+1+m;l<r;l>>=1,r>>=1){
+  if(l&1)add(2*m+i,l++);if(r&1)add(2*m+i,--r);
+ }
+ const nV=E.length,seen=new Uint8Array(nV),order=[],C=new Int32Array(nV).fill(-1);
+ for(let v=0;v<nV;v++)if(!seen[v]){
+  const q=[v],idx=[0];seen[v]=1;
+  while(q.length){const p=q.at(-1),i=idx.length-1;
+   if(idx[i]===E[p].length){order.push(q.pop());idx.pop();}
+   else {const w=E[p][idx[i]++];if(!seen[w]){seen[w]=1;q.push(w);idx.push(0);}}
+  }
+ }
+ let count=0;while(order.length){const v=order.pop();if(C[v]>=0)continue;
+  const q=[v];C[v]=count;while(q.length){for(const w of T[q.pop()])if(C[w]<0){C[w]=count;q.push(w);}}count++;
+ }
+ const S=new Map();
+ for(const [a,i] of A){const u=C[i+2*m];
+  if(!S.has(u))S.set(u,{lo:L[i],hi:H[i],axes:[],child:[]});
+  const p=S.get(u);p.axes.push(a);p.lo=Math.min(p.lo,L[i]);p.hi=Math.max(p.hi,H[i]);
+ }
+ const all=[...S.values()].sort((a,b)=>a.lo-b.lo),root={lo:0,hi:n-1,axes:[],child:[]}, stack=[root];
+ for(const p of all){
+  while(stack.length>1&&p.lo>stack.at(-1).hi)stack.pop();
+  if(p.hi>stack.at(-1).hi)throw Error('nonlaminar');
+  stack.at(-1).child.push(p);stack.push(p);
+ }
+ return {all,root};
+}
+const mat=[[1n,0n,0n,0n],[0n,1n,1n,0n],[0n,0n,0n,1n]];
+const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]];
+function exact(W,limit=15){
+ const {all,root}=tree(W);
+ for(const p of [root,...all].reverse()){
+  if(p.axes.length>limit)return null;
+  const where=new Map(p.axes.map((a,i)=>[a,i])),seq=[];
+  for(let i=p.lo,j=0;i<=p.hi;){
+   const b=p.child[j];
+   if(b&&i===b.lo){seq.push({cached:b.M});i=b.hi+1;j++;continue;}
+   const q=W[i++];if(!Array.isArray(q)||q[1]===q[2])seq.push({cached:mat[Array.isArray(q)?q[1]:q]});
+   else{if(!where.has(q[0]))throw Error('unowned occurrence');seq.push({u:where.get(q[0]),p:q});}
+  }
+  p.M=[0n,0n,0n,0n];
+  for(let a=0;a<2**p.axes.length;a++){
+   let M=[1n,0n,0n,1n];
+   for(const z of seq)M=mul(M,z.cached??mat[z.p[1+(a>>z.u&1)]]);
+   M.forEach((v,j)=>p.M[j]+=v);
+  }
+ }
+ return root.M[0]+root.M[3];
+}
+function brute(W){
+ const n=W.length;let count=0n;
+ for(let e=0;e<2**n;e++){
+  const S=new Map();
+  if(W.every((p,i)=>{
+   const d=(e>>i&1)+(e>>((i+1)%n)&1);
+   if(!Array.isArray(p)||p[1]===p[2])return d===(Array.isArray(p)?p[1]:p);
+   const [a,l,h]=p,x=Number(d===h);
+   if(d!==l&&d!==h||S.has(a)&&S.get(a)!==x)return false;
+   S.set(a,x);return true;
+  }))count++;
+ }
+ return count;
+}
+let seed=12102026;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let masks=0,words=0;
+for(let it=0;it<1400;it++){
+ const n=3+rng(9),r=1+rng(6),W=Array.from({length:n},()=>rng(4)?[rng(r),rng(3),rng(3)]:rng(3));
+ if(exact(W)!==brute(W))throw Error('exact count');
+ const {all}=tree(W);
+ for(const p of all){
+  const outside=new Set(W.map((q,i)=>i<p.lo||i>p.hi?Array.isArray(q)&&q[1]!==q[2]?q[0]:-1:-1));
+  if(p.axes.some(a=>outside.has(a)))throw Error('private hull');
+ }
+ masks+=2**n;words++;
+}
+const m=12000,nest=[],cross=[];
+for(let i=0;i<m;i++){nest.push([i,0,2]);cross.push([i,0,2]);}
+for(let i=m-1;i>=0;i--)nest.push([i,0,2]);
+for(let i=0;i<m;i++)cross.push([i,0,2]);
+if(exact(nest,1)!==2n||exact(cross,1)!==null||tree(cross).all[0].axes.length!==m)throw Error('stress');
+print({masks,words,nestedColumns:nest.length,crossingSCC:tree(cross).all[0].axes.length});
+function numericCheck(k,layout){
+ const N=6*k,T=[],X=[],lo=[],hi=[],G=[];
+ for(let i=0;i<k;i++){
+  const p=6*i;T.push(0,0,1,1,1,1);
+  X.push([2*i,2,0],[2*i,1,2],[2*i+1,0,2],[2*i+1,1,0],1,1);
+  lo.push(p,p+2);hi.push(p+1,p+3);G.push(p+4,p+5);
+ }
+ const O=layout===0?[...lo,...hi.reverse(),...G]:layout===1?[...lo,...hi,...G]:Array.from({length:N},(_,i)=>i);
+ const powers=T.map((_,i)=>1n<<BigInt(i)),target=T.reduce((s,t,i)=>t?s+powers[i]:s,0n);
+ const weights=O.map((p,j)=>powers[p]+powers[O[(j+1)%N]]);
+ const L=new Map();
+ function sums(a,b,cb){
+  for(let m=0;m<2**(b-a);m++){
+   let s=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)s+=weights[i];cb(s,m<<a);
+  }
+ }
+ sums(0,N/2,(s,m)=>{if(!L.has(s))L.set(s,[]);L.get(s).push(m);});
+ let count=0n;
+ sums(N/2,N,(s,m)=>{for(const t of L.get(target-s)??[]){
+  const D=Array(N).fill(0);
+  for(let j=0;j<N;j++)if((t|m)>>j&1){D[O[j]]++;D[O[(j+1)%N]]++;}
+  let c=0,ok=true;
+  for(let i=0;i<N;i++){
+   c=(D[i]+c-T[i])/2;
+   if(c!==0&&c!==1||i%6===1&&c!==1||i%6>=3&&c!==0){ok=false;break;}
+  }
+  if(ok)count++;
+ }});
+ const W=O.map(i=>X[i]);
+ if(exact(W)!==count)throw Error('integer subset sum');
+ for(let s=1;s<N;s++)if(exact(W.slice(s).concat(W.slice(0,s)))!==count)throw Error('seam invariance');
+ return Number(count);
+}
+const physical=[];
+for(let k=1;k<=4;k++)for(let layout=0;layout<3;layout++)physical.push(numericCheck(k,layout));
+print({physical});
+~~~
+
+</details>
