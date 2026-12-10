@@ -5254,3 +5254,132 @@ console.log({tuples,closures,forbids,freeSeedStates:C.length});
 ~~~
 
 </details>
+
+
+## The obstruction survives at the actual switch columns
+
+The passive proof suggested trying the exceptional degree at a switch slot. It does not rescue an isolated interior hole **within one carry profile**. The polarity of a pin changes at that slot, but its presence is still monotone. Keeping the endpoint values as variables makes the path equation separable even when they change.
+
+At bit slot i in a changing zero run, the degree for switch s is 1 if s<i, 2 if s=i, and 0 if s>i. In a changing one run the degrees are the complements 1, 0, and 2. Thus the column is an active pin precisely for s≥i. It has at most two nonempty phases on any sorted candidate list: the singleton s=i with one pin value, and the suffix s>i with the other. A fixed non-unit degree is a single always-active phase.
+
+**Exact description of failure.** For two cyclically ordered positions p,q, also allowing a full turn with p=q, choose one phase at each endpoint. Keep this pair if the prescribed endpoint bits disagree across the degree-one gap. The tuples witnessing this conflict form one Cartesian box: intersect the endpoint phase intervals and the requirements s<i for every changing-run column i inside the gap. A fixed pin in the gap makes the box empty. Each box has lower bounds above the candidate minima on at most two coordinates, those of the endpoints; all remaining requirements are upper bounds. If the word length is odd, add the box where no pin is active at all. The union of these boxes is exactly the failed set by the consecutive-pin criterion, even with both possible closing seeds.
+
+This gives at most four boxes per ordered pair, plus the no-pin case. In the quadratic scan it is not necessary to store the boxes: maintain the minimum activation thresholds already passed, check the at most four pairs of endpoint phases, and use their least compatible candidate ranks to test for a nonempty gap. This again takes O(N²) work after binary-search preprocessing and uses linear space. A failed product always has a counterexample differing from the all-minimum tuple on at most two axes, now even if the word includes every switch column of a physical cycle.
+
+**Upward-square obstruction with varying pin values.** At a failed tuple v with a pin, fix a consecutive conflicting pair p,q. These endpoints stay pins on the whole upward orthant, even if a change in switch position flips their values. If there are m columns strictly between the two positions, every feasible tuple w in the orthant satisfies
+`(-1)^m b_p(w) + sum_(j=1..m) (-1)^(m-j) d_j(w) - b_q(w) = 0`,
+where b_p and b_q are the endpoint pin values and the d_j are the intervening degrees. This equality is required even if there are additional pins inside the path. Each term is unary in the switch tuple or constant, including the endpoint terms. It fails at v. For changes in two disjoint sets of coordinates, the left side at the joint change is the sum of its values at the two separate changes minus its value at v. Thus all three upgraded tuples cannot be feasible. If a failed tuple has no pin, it is in an odd-length word, in which case the all-minimum tuple fails too. It follows that neither active columns nor free choice of seed allow a two-axis matrix with exactly one rejected interior cell on a product of candidate slots.
+
+This does not say which cells of a mixed product pass, does not exclude arbitrary relations after projections or nonmonotone encodings, and does not apply to a union of different carry profiles without further work. It rules out the direct encoding of a missing edge by a single interior hole even when the real switch events are used and all tests share the same selection cycle in one profile.
+
+The scan finds precisely the failed products among 2,200 random words, checked against both seeds on 237,265 tuples and 640,102 upward squares. On 140 physical single cycles, direct enumeration of edge subsets confirms all 726 candidate tuples in the chosen switching profiles and the reported failed-product witnesses.
+
+<details>
+<summary>Endpoint phase scan and independent numerical verification</summary>
+
+~~~js
+function degree(col,v){
+ if(typeof col==='number')return col;
+ const [a,t,B]=col,s=v[a];let d=s<t?1:s===t?2:0;
+ return B?2-d:d;
+}
+function feasible(W,v){
+ for(let seed=0;seed<2;seed++){
+  let b=seed,ok=true;
+  for(const col of W){b=degree(col,v)-b;if(b!==0&&b!==1){ok=false;break;}}
+  if(ok&&b===seed)return true;
+ }
+ return false;
+}
+function lower(A,t){
+ let lo=0,hi=A.length;
+ while(lo<hi){const j=(lo+hi)>>1;if(A[j]<t)lo=j+1;else hi=j;}
+ return lo;
+}
+function firstBad(D,W){
+ const L=W.length,r=D.length,H=Array(r),epoch=new Int32Array(r);
+ const cap=(a,i)=>epoch[a]===i+1?H[a]:Infinity;
+ const C=W.map(col=>{
+  if(col===1)return null;
+  if(typeof col==='number')return {a:-1,first:0,P:[[0,Infinity,col/2]]};
+  const [a,t,B]=col,A=D[a],first=lower(A,t),same=A[first]===t,P=[];
+  if(same)P.push([first,first,1-B]);
+  const j=first+Number(same);if(j<A.length)P.push([j,A.length-1,B]);
+  return P.length?{a,first,P}:null;
+ });
+ if(L%2&&!C.some(p=>p&&p.first===0))return D.map(A=>A[0]);
+ for(let i=0;i<L;i++){
+  const p=C[i];if(!p)continue;
+  for(let dist=1;dist<=L;dist++){
+   const q=C[(i+dist)%L];if(!q)continue;
+   for(const [x,X,b] of p.P)for(const [y,Y,c] of q.P){
+    if((b^((dist-1)&1))===c)continue;
+    const {a}=p,k=q.a,s=a===k?Math.max(x,y):x,t=a===k?Math.max(x,y):y;
+    if(s>X||t>Y||a>=0&&s>=cap(a,i)||k>=0&&t>=cap(k,i))continue;
+    const v=D.map(A=>A[0]);if(a>=0)v[a]=D[a][s];if(k>=0)v[k]=D[k][t];
+    return v;
+   }
+   if(q.first===0)break;
+   H[q.a]=Math.min(cap(q.a,i),q.first);epoch[q.a]=i+1;
+  }
+ }
+ return null;
+}
+let seed=778403;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>8)%n;}
+function each(D,v,F){
+ if(v.length===D.length){F(v);return;}
+ for(const a of D[v.length])each(D,[...v,a],F);
+}
+let checked=0,squares=0,fail=0;
+for(let trial=0;trial<2200;trial++){
+ const r=1+rng(4),D=Array.from({length:r},()=>Array.from({length:6},(_,i)=>i).filter(i=>!i||rng(3)));
+ const W=Array.from({length:1+rng(26)},()=>rng(3)===0?rng(3):[rng(r),rng(7),rng(2)]);
+ const u=firstBad(D,W);let bad=false;
+ each(D,[],v=>{
+  checked++;
+  if(feasible(W,v))return;bad=true;
+  if(!W.some(c=>degree(c,v)!==1))return;
+  for(let a=0;a<r;a++)if(v[a]<D[a].at(-1))for(let b=0;b<a;b++)if(v[b]<D[b].at(-1)){
+   const x=v.slice(),y=v.slice(),z=v.slice();
+   x[a]=z[a]=D[a].at(-1);y[b]=z[b]=D[b].at(-1);squares++;
+   if(feasible(W,x)&&feasible(W,y)&&feasible(W,z))throw Error('upward repair square with active slots');
+  }
+ });
+ if(bad!==Boolean(u)||u&&(feasible(W,u)||u.filter((v,a)=>v!==D[a][0]).length>2))throw Error('failed witness');
+ if(u)fail++;
+}
+let physical=0,choices=0,feasibleChoices=0;
+for(let k=0;k<140;k++){
+ const R=2+2*rng(3),D=[],P=[];
+ for(let a=0;a<R;a++){
+  const d=1+rng(R===2?5:2);
+  D.push(Array.from({length:d},(_,t)=>t).filter(t=>!t||rng(3)));
+  for(let t=0;t<d;t++)P.push([a,t,a%2]);
+ }
+ if(P.length===2){P.push([1,1,1]);D[1].push(1);}
+ const N=P.length,C=Array.from({length:N},(_,i)=>i);
+ for(let i=N-1;i>1;i--){const j=1+rng(i);[C[j],C[i]]=[C[i],C[j]];}
+ const W=C.map(i=>P[i]),T=new Set(),target=P.reduce((s,[a,t,b],i)=>s+(b<<i),0);
+ for(let mask=0;mask<1<<N;mask++){
+  let s=0;const g=Array(N).fill(0);
+  C.forEach((v,i)=>{const u=C[(i+1)%N];if((mask>>i)&1){s+=(1<<v)+(1<<u);g[v]++;g[u]++;}});
+  if(s!==target)continue;
+  const V=Array(R).fill(-1);
+  P.forEach(([a,t,b],i)=>{if(g[i]===(b?0:2))V[a]=t;});
+  if(V.every(v=>v>=0))T.add(V.join(','));
+ }
+ let expected=false;
+ each(D,[],v=>{
+  const ok=T.has(v.join(','));choices++;
+  if(ok)feasibleChoices++;else expected=true;
+  if(ok!==feasible(W,v))throw Error('physical enumeration');
+ });
+ const u=firstBad(D,W);
+ if(expected!==Boolean(u)||u&&T.has(u.join(',')))throw Error('physical witness');
+ physical++;
+}
+console.log({checked,squares,fail,physical,choices,feasibleChoices});
+~~~
+
+</details>
