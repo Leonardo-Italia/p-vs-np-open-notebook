@@ -3992,14 +3992,38 @@ Two overlapping feasible pairs give an explicit obstruction: the coordinatewise 
 
 For the converse, use the alternating-path argument for [matching delta-matroids](https://www.sciencedirect.com/science/article/pii/0166218X9290272C). Take a matching on H-D and one on H-E for another supported E. Their symmetric difference decomposes into alternating cycles and alternating paths, with the path endpoints exactly the terminals in D symmetric-difference E. Switching a single path therefore toggles its two terminals from D and gives another matching witness. If the feasible pairs from D are disjoint, this shows that **every** supported E differs from D by a union of those pairs. To see that **every union** occurs, inductively start from a feasible union A and compare its matching to that of D with just the next pair toggled. The two endpoints of the next pair are in the symmetric difference. Switching the path at either endpoint gives a supported setting, which was just proved to differ from D by a union of the prescribed pairs. The other endpoint of this path must therefore be the mate in the same pair. This adds exactly the desired pair to A. This proof works for any feasible reference, so the test is not a heuristic depending on the starting matching.
 
-A fixed bit is a unary clause, and a pair contributes just equality or disequality relative to D. Thus such components can be glued by 2-SAT even when their interfaces contain arbitrarily many shared variables. They can also be mixed with the preceding two-boundary components that have private singleton variables. This concerns the existence of matchings, not their number: even in a pair cube, the numbers of witnesses for different settings need not agree or factor.
+A fixed bit is a unary clause, and a pair contributes just equality or disequality relative to D. Thus such components can be glued by 2-SAT even when their interfaces contain arbitrarily many shared variables. They can also be mixed with the preceding two-boundary components that have private singleton variables. The weights need not be constant, but in this case they do factor. Give each edge a fixed positive weight and let W(D) sum the products of edge weights over matchings on H-D. For a cube union A not containing the pair p, compare a matching at D toggled by A with a matching at D toggled by just p. Switch the alternating path at one endpoint of p **between the two matchings**. The second endpoint must be its mate by the support theorem. The new pair of matchings belongs to the setting D toggled by A and p, and to D itself. This is a bijection: the union and symmetric difference of the two matchings are unchanged, so the same path switching is its inverse. Each edge occurs with unchanged total multiplicity, so the weight product is also unchanged. Hence
+`W(D xor A) W(D xor p)=W(D xor A xor p) W(D)`.
+Induction gives one scalar W(D) and one ratio W(D xor p)/W(D) per pair for the entire table. This is a structural factorization, not a way to compute those exact weights in polynomial time on arbitrary graphs.
 
-The verification enumerates every labeled graph and every terminal set on five vertices (32,768 graph/terminal cases), compares the test from all 68,864 feasible references against full majority closure and exact support reconstruction, and checks a connected eight-terminal example. The subset matching oracle in the small checker is exponential; in the algorithm above it is replaced by polynomial matching.
+The verification enumerates every labeled graph and every terminal set on five vertices (32,768 graph/terminal cases), compares the test from all 68,864 feasible references against full majority closure and exact support reconstruction, and checks a connected eight-terminal example. It also checks 14,055 weighted identities by exact integer arithmetic with nonuniform edge weights. The subset matching oracle in the small checker is exponential; in the algorithm above it is replaced by polynomial matching.
 
 <details>
 <summary>Exhaustive characterization check</summary>
 
 ~~~js
+function weights(n,E){
+ const A=Array.from({length:n},()=>[]);
+ for(const [a,b] of E){const w=1n+BigInt((a+2)*(b+3)%7);A[a].push([b,w]);A[b].push([a,w]);}
+ const C=new Map([[0,1n]]);
+ function count(S){
+  if(C.has(S))return C.get(S);
+  const a=S&-S,i=31-Math.clz32(a),R=S^a;
+  let z=0n;for(const [v,w] of A[i])if(R&(1<<v))z+=w*count(R^(1<<v));
+  C.set(S,z);return z;
+ }
+ return D=>count(((1<<n)-1)^D);
+}
+function weightCube(D,P,count){
+ let checks=0;
+ for(let s=1;s<2**P.length;s++){
+  let X=D,prod=1n,k=0n;
+  for(let i=0;i<P.length;i++)if((s>>i)&1){X^=P[i];prod*=count(D^P[i]);k++;}
+  if(count(X)*count(D)**(k-1n)!==prod)throw Error('weight factorization');
+  checks++;
+ }
+ return checks;
+}
 function oracle(n,E) {
  const N=Array(n).fill(0);
  for(const [a,b] of E){N[a]|=1<<b;N[b]|=1<<a;}
@@ -4032,11 +4056,11 @@ function options(T,allowed){
  }
  return V;
 }
-let tests=0,fromBaseline=0,nonCube=0;
+let tests=0,fromBaseline=0,nonCube=0,weighted=0;
 const n=5,all=[];
 for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)all.push([i,j]);
 for(let g=0;g<2**all.length;g++){
- const allowed=oracle(n,all.filter((_,k)=>(g>>k)&1));
+ const E=all.filter((_,k)=>(g>>k)&1),allowed=oracle(n,E),count=weights(n,E);
  for(let b=0;b<2**n;b++){
   tests++;
   const T=Array.from({length:n},(_,i)=>i).filter(i=>(b>>i)&1);
@@ -4049,6 +4073,7 @@ for(let g=0;g<2**all.length;g++){
    const ans=analyze(T,D,allowed);
    if(ans.isPairCube!==majority)throw Error('characterization');
    if(!majority)continue;
+   weighted+=weightCube(D,ans.P,count);
    let predicted=[D];for(const p of ans.P)predicted=predicted.concat(predicted.map(q=>q^p));
    if(predicted.length!==V.length||!predicted.every(x=>W.has(x)))throw Error('cube');
   }
@@ -4059,7 +4084,8 @@ for(let h=0;h<k;h++)E.push([2*h,2*h+1],[2*h,2*k],[2*h+1,2*k]);
 E.push([2*k,2*k+1]);
 const allowed=oracle(2*k+2,E),P=analyze(T,0,allowed);
 if(!P.isPairCube||P.P.length!==k||options(T,allowed).length!==2**k)throw Error('connected');
-console.log({tests,fromBaseline,nonCube,connectedTerminals:T.length});
+weighted+=weightCube(0,P.P,weights(2*k+2,E));
+console.log({tests,fromBaseline,nonCube,weighted,connectedTerminals:T.length});
 ~~~
 
 </details>
