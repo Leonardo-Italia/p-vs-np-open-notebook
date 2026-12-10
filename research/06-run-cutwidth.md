@@ -5153,3 +5153,104 @@ console.log({physical});
 ~~~
 
 </details>
+
+
+## Passive incompatibilities survive a freely chosen closing bit
+
+Can the passive isolated-hole obstruction be bypassed by choosing either closing bit separately for each switch tuple? Not in the monotone passive model. Here a column is a constant degree, or it is degree one until a threshold on one axis activates its permanent degree-zero or degree-two pin. The activation intervals are suffixes, as they are for actual passive columns of rising zero and falling one runs ordered by switch slot. A column which never pins is allowed. The word is closed, with the same bit at the two ends but no prescribed value. Actual switch columns, whose special degrees can disappear again, are not passive.
+
+A pin of degree 2b fixes both of its adjacent edge bits to b. Between consecutive active pins, every column has degree one and flips the bit. Thus a tuple with at least one active pin is feasible exactly when every consecutive pin pair agrees after the intervening flips, including the wraparound pair. A sole pin is paired with itself around the full loop. With no pins the even-length word is feasible and the odd-length word is not.
+
+**A failed tuple needs at most two nonminimum coordinates.** Take consecutive conflicting active pins in any failed tuple. Lower every coordinate to its minimum except as needed to retain these two endpoint pins. Since activation is monotone, no new interior pin becomes active, so the same gap still conflicts. The endpoints require at most two coordinates above their minima, set to the least levels activating them. If failure was due to an odd word with no pins, the all-minimum tuple already fails. This gives a direct O(N²) test after threshold preprocessing without enumerating the product: for each possible first pin, scan possible second pins in cyclic order up to one full turn. When checking a candidate pair, the least enabling tuple activates an intervening pin exactly if there is an always-active intervening pin or if either endpoint axis reaches the minimum activation threshold of the intervening columns on that axis. Maintain those minima incrementally as the second endpoint advances. A pair with no active interior pin and incompatible endpoint bits yields the least enabling tuple as a witness. Sorted candidate lists allow threshold preprocessing by binary searches; columns whose activation threshold is beyond the list are never active. Storage is linear in the word and the number of axes. Timestamped arrays allow the minima to be logically reset between scans.
+
+**An upward repair cannot be independent in two axes.** Suppose a failed tuple v has an active pin, and independently increase one or the other of two distinct coordinates. If both single increases make the closed word feasible, their joint increase does not. Fix a conflicting consecutive pin pair at v. Both pins remain active in all four tuples, hence the intervening path must take the same fixed input to the same fixed output in each feasible tuple. With this input fixed, its formal output is a constant plus unary functions of the switch coordinates, obtained by alternating the sum of degrees along the path. It disagrees with the required output at v. The two single changes each restore the required value. By separability their effects add under the joint change, so the joint formal output differs from the required value. This argument allows active pins inside the path after the increases, works across the seam, and does not rely on the parity of the full length.
+
+In particular, on two independently chosen switch axes there cannot be exactly one rejected interior cell with the other cells accepted. If that cell has a pin, apply the upward-square argument. If it has no pins, failure requires odd length and the all-minimum cell would also be rejected. Thus even a closed passive word with free seed cannot implement a single interior-pair veto, and a conjunction of such tests cannot either. This remains a restriction on one candidate construction for arbitrary compatibility, not a result about all fixed-profile cycles or their computational hardness.
+
+The checker compares the scan with both seeds on 62,186 tuples from 2,000 random passive words, verifies 120,310 upward squares, and explores 137,499 reachable two-seed state vectors for all words on a two-axis three-slot alphabet. These are degree-word checks; they do not assert that every such word can be extended to a physical layout with the required switch slots outside the word.
+
+<details>
+<summary>Quadratic scan, independent closure checks, and exhaustive small alphabet</summary>
+
+~~~js
+function brute(W,v){
+ for(let seed=0;seed<2;seed++){
+  let b=seed,ok=true;
+  for(const [a,t,p] of W){
+   const d=a<0||v[a]>=t?2*p:1;
+   b=d-b;if(b!==0&&b!==1){ok=false;break;}
+  }
+  if(ok&&b===seed)return true;
+ }
+ return false;
+}
+function forbidden(W,dom){
+ // [axis, activation index, pin value]; axis -1 is an always-active pin.
+ // An always-inactive degree-one column uses threshold >= domain size.
+ const n=W.length,r=dom.length,H=Array(r),epoch=new Int32Array(r);
+ const cap=(a,i)=>epoch[a]===i+1?H[a]:Infinity;
+ if(n%2&&!W.some(([a,t])=>a<0||t===0))return Array(r).fill(0);
+ for(let i=0;i<n;i++){
+  const [a,t,x]=W[i];if(a>=0&&t>=dom[a])continue;
+  let fixed=false;
+  for(let dist=1;dist<=n&&!fixed;dist++){
+   const [b,u,y]=W[(i+dist)%n];
+   if((b<0||u<dom[b])&&(x^((dist-1)&1))!==y){
+    const L=a<0?0:Math.max(t,a===b?u:0);
+    const R=b<0?0:Math.max(u,a===b?t:0);
+    if((a<0||L<cap(a,i))&&(b<0||R<cap(b,i))){
+     const v=Array(r).fill(0);
+     if(a>=0)v[a]=L;if(b>=0)v[b]=R;
+     return v;
+    }
+   }
+   if(b<0||u===0)fixed=true;else {H[b]=Math.min(cap(b,i),u);epoch[b]=i+1;}
+  }
+ }
+ return null;
+}
+
+let rngSeed=784456;
+function rng(n){rngSeed=(Math.imul(rngSeed,1664525)+1013904223)|0;return(rngSeed>>>8)%n;}
+let tuples=0,closures=0,forbids=0;
+for(let k=0;k<2000;k++){
+ const r=1+rng(4),D=Array.from({length:r},()=>1+rng(5));
+ const W=Array.from({length:1+rng(30)},()=>{const a=rng(r+1)-1;return [a,a<0?0:rng(D[a]+1),rng(2)];});
+ const u=forbidden(W,D);let exists=false,sparse=false;
+ function walk(v){
+  if(v.length<r){for(let j=0;j<D[v.length];j++)walk([...v,j]);return;}
+  tuples++;
+  if(brute(W,v))return;
+  exists=true;if(v.filter(Boolean).length<=2)sparse=true;
+  if(!W.some(([a,t])=>a<0||v[a]>=t))return;
+  for(let i=0;i<r;i++)if(v[i]+1<D[i])for(let j=0;j<i;j++)if(v[j]+1<D[j]){
+   const x=v.slice(),y=v.slice(),z=v.slice();
+   x[i]=z[i]=D[i]-1;y[j]=z[j]=D[j]-1;closures++;
+   if(brute(W,x)&&brute(W,y)&&brute(W,z))throw Error('upward repair square');
+  }
+ }
+ walk([]);
+ if(exists!==Boolean(u)||exists!==sparse||u&&(brute(W,u)||u.some((a,i)=>a>=D[i])||u.filter(Boolean).length>2))
+  throw Error('witness');
+ if(u)forbids++;
+}
+const tuples3=Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3]);
+const A=[...Array.from({length:3},(_,x)=>tuples3.map(()=>x))];
+for(const a of [0,1])for(const t of [1,2])for(const p of [0,1])
+ A.push(tuples3.map(v=>v[a]>=t?2*p:1));
+function advance(w,d){
+ return Array.from(w,(x,i)=>x==='2'||Math.abs(d[i]-Number(x)-0.5)>0.5?'2':String(d[i]-Number(x))).join('');
+}
+const C=['0'.repeat(9)+'1'.repeat(9)],S=new Set(C);
+for(const w of C){
+ const pass=tuples3.map((_,i)=>w[i]==='0'||w[i+9]==='1');
+ if(pass.filter(x=>!x).length===1&&!pass[4])throw Error('free-seed hole');
+ for(const d of A){
+  const u=advance(w.slice(0,9),d)+advance(w.slice(9),d);
+  if(!S.has(u)){S.add(u);C.push(u);}
+ }
+}
+console.log({tuples,closures,forbids,freeSeedStates:C.length});
+~~~
+
+</details>
