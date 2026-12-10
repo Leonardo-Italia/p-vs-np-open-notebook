@@ -4089,3 +4089,70 @@ console.log({tests,fromBaseline,nonCube,weighted,connectedTerminals:T.length});
 ~~~
 
 </details>
+
+## Splitting a general matching interface into independent weighted components
+
+The pair test gives a stronger decomposition even when feasible pair toggles overlap. For fixed feasible D, form a graph on the terminals with edge uv exactly when toggling {u,v} from D is feasible. Let its connected components be C_1,...,C_h. They are the finest parts on which the matching signature factors, including both its support and its weights. This is a matching-specific proof with a weighted lift of the fundamental-graph decomposition from even delta-matroids (see [Geelen's thesis, Theorem 3.10, attributed there to Bouchet](https://www.math.uwaterloo.ca/~jfgeelen/Publications/th.pdf)).
+
+1. For any feasible setting E, compare witnesses at D and E. Every alternating path between them toggles a feasible pair at D. The two endpoints are in the same C_i. Therefore each C_i meets D symmetric-difference E in an even number of terminals.
+2. Now compare witnesses at any two feasible settings E,F. Any alternating path still has its endpoints in one component: if it crossed components, switching it in just the witness at E would give a feasible setting violating the even-parity condition from step 1 on two components. Consequently we can swap the whole projection on a chosen C_i between E and F by exchanging all matching paths with endpoints there. Starting at D, this combines arbitrary feasible component projections. No choice of matched cycles is needed.
+3. Swapping the paths between the two witnesses is an involution that preserves the product of their edge weights. For a setting D xor S with disjoint component changes S_i, compare a witness with changes already installed outside C_i against one with only S_i installed. By step 2 the operation gives a witness with all those changes and one at D. It is reversible on every pair of witnesses at the new settings. Thus for arbitrary fixed positive edge weights the exact signature is
+`W(D xor S) = W(D) product_i [ W(D xor S_i) / W(D) ]`.
+If a local factor vanishes, a global witness is impossible by step 2; if none vanishes, the combination is feasible.
+4. Any product partition with a feasible pair edge crossing it would allow combining one flipped terminal with the other projection left at D, violating global parity. Thus every product partition keeps every connected component intact. Since the components themselves factor, their partition is canonical and independent of the feasible reference.
+
+Only one covering-matching query for D and O(|T|²) perfect-matching queries are needed to identify the partition, not to tabulate arbitrary local weights. Each separate support table then needs at most 2^(|C_i|−1) matching calls, because odd perturbations are excluded. This is useful when the largest exchange component is small even if the original row component has many terminals. If all exchange components have size at most two, the previous 2-CNF criterion follows. If larger components occur, no general efficient gluing or exact weighted counting is asserted.
+
+The check below uses the previous exact weighted oracle. Across all graph/terminal choices on five vertices and 200 additional graphs on eight or nine vertices, it compares 1,936,800 values of the product formula (including unsupported assignments) and checks that all 74,466 feasible references give the same partition. The checker enumerates references and settings to validate the formula; the recognition algorithm itself does not.
+
+<details>
+<summary>Exact weighted decomposition and reference-independence check</summary>
+
+Reuse weights from the preceding section.
+
+~~~js
+function factorCheck(T,W){
+ const D=T.reduce((m,t)=>m|(1<<t),0),sub=[];
+ for(let s=D;;s=(s-1)&D){sub.push(s);if(!s)break;}
+ const V=sub.filter(x=>W(x)>0n);
+ if(!V.length)return [0,0];
+ let checked=0;const keys=new Set();
+ for(const B of V){
+  const adj=T.map(()=>[]);
+  for(let i=0;i<T.length;i++)for(let j=0;j<i;j++)
+   if(W(B^(1<<T[i])^(1<<T[j]))){adj[i].push(j);adj[j].push(i);}
+  const rem=new Set(T.keys()),parts=[];
+  for(const a of T.keys())if(rem.delete(a)){
+   let L=[a],m=0;
+   for(const v of L){m|=1<<T[v];for(const u of adj[v])if(rem.delete(u))L.push(u);}
+   parts.push(m);
+  }
+  keys.add(parts.join(','));
+  for(const x of sub){
+   let rhs=1n;for(const m of parts)rhs*=W(B^((B^x)&m));
+   const lhs=W(x)*(parts.length?W(B)**BigInt(parts.length-1):1n);
+   if(parts.length&&lhs!==rhs)throw Error('weighted split');
+   checked++;
+  }
+ }
+ if(keys.size!==1)throw Error('reference dependence');
+ return [V.length,checked];
+}
+let cases=0,refs=0,identities=0,seed=3771;
+function rand(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return ((seed>>>8)>>>0)%n;}
+function run(n,T,E) {
+ const [r,k]=factorCheck(T,weights(n,E));cases++;refs+=r;identities+=k;
+}
+const E=[];
+for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)E.push([i,j]);
+for(let g=0;g<2**E.length;g++)for(let b=0;b<32;b++)
+ run(5,[0,1,2,3,4].filter(i=>(b>>i)&1),E.filter((_,k)=>(g>>k)&1));
+for(let t=0;t<200;t++){
+ const n=8+rand(2),T=Array.from({length:n},(_,i)=>i).filter(()=>rand(4)>0),E=[];
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(rand(5)<2)E.push([a,b]);
+ run(n,T,E);
+}
+console.log({cases,refs,identities});
+~~~
+
+</details>
