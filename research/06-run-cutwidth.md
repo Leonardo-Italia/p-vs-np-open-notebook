@@ -5006,3 +5006,150 @@ for(const [n,E] of tests){
 ~~~
 
 </details>
+
+
+## Certifying complete switch rectangles without scanning their cells
+
+Fix a carry profile and a traversal word: at each column use its constant degree, or the degree determined by one changing run's switch. On each changing run choose a nonempty sorted set of candidate switch slots. Consider the Cartesian product of these sets. Fix both the entering selection bit and the required exiting bit; a full cycle with a fixed closing seed is included. We can decide whether **every tuple** extends through the word, and return a concrete failed tuple when it does not, without visiting the cells of the product. This is a test of universality for the given product, not an algorithm for finding a feasible tuple in a mixed product.
+
+Let d_j(v) be the degree at traversal step j given switch tuple v, sigma the entry bit, and
+`S_t(v)=sum_{j=1..t} (-1)^j d_j(v)`.
+The formally propagated edge is `(-1)^t (sigma+S_t(v))`, even if an earlier edge was nonbinary. At even t, the allowed interval for S_t is `[-sigma,1-sigma]`; at odd t it is `[-1-sigma,-sigma]`. At the exit require the corresponding single value `(-1)^N end - sigma`, where N is the word length. Thus all tuples are valid exactly when the minimum and maximum of each S_t over the product lie in its prescribed interval.
+
+Each S_t is a constant plus one unary function of the slot on each changing run, since each column reads at most one switch. Its extrema are therefore obtained by independently choosing the extremizer on each run. Maintain the minimum and maximum of each unary function under range additions. For a rising zero run at bit slot i, its degree as a function of the selected switch s is 1 if s<i, 2 if s=i, 0 otherwise. One prefix addition and one point addition on the sorted candidate list update the signed function. For a falling one run complement the degree, adding a constant 2 and reversing the updates' signs before weighting by traversal parity. Constant-degree columns change just the scalar. A segment tree per run gives O(D+N log(d+1)) work and O(D) auxiliary space for D total candidate slots and maximum candidate-list length d, not including storage for the input word. Accumulate the sum of extrema incrementally so changing one axis does not require checking every other one. On the first failed prefix (or a failed exit) descend each tree toward its chosen min or max to recover a violating tuple, with O(D) additional work as a loose bound. Passing every step gives a unique transfer with the prescribed entry bit, so a universal fixed-seed rectangle contributes exactly its number of cells.
+
+**An obstruction to compiling arbitrary compatibility with passive ports.** Call a word passive on the product if every nonconstant column is away from the candidate switch slots and reads only one threshold: its degrees are 0 and 1, or 1 and 2, and the set of its candidates that pin an input (degree 0 or 2) is an initial or final interval. Then an even smaller universality certificate works: fix the other coordinates at all minima or all maxima, and vary each coordinate through all candidates. These two stars have at most `2(1+sum_i (|D_i|-1))` tuples.
+
+To prove this, examine the first failure over the full product. Before that step the propagated binary bit is a sum of unary integer functions plus a constant. Its range length equals the sum of their range lengths, and is at most one; consequently it depends on at most one coordinate. If the next degree is constant or depends on that same coordinate, some whole coordinate slice fails, so a star detects it. If the bit and degree depend on different axes, failure occurs where the incoming bit disagrees with a pin, which is a product of a nonempty unary set on the input axis and a nonempty threshold interval containing an endpoint on the degree axis. One of the two stars, varying the input axis, hits that product. If the first failure is at the required exit, the exiting bit still depends on at most one coordinate, and a star again detects it.
+
+Consequently no such passive word with common entry and exit can reject exactly one interior pair of candidate switches while accepting every other pair. A conjunction of independently anchored passive tests cannot do it either: every rejected pair has to be rejected by at least one test, and every test must accept all desired pairs. This blocks the direct approach of giving each missing edge of an arbitrary compatibility matrix its own passive test on the two switch runs. It is not a barrier to constructions that use the actual switch columns, free or shared boundary states, auxiliary axes with projected choices, or domains that are not Cartesian.
+
+The checks compare the first rejected step and its witness over 67,766 explicit tuples. A finite-state exploration covers all passive words over the specified two three-slot axes and degree alphabet by reaching 9,206 prefix states across the two seeds, and checks 27,618 exit predicates (including free exit). Separate direct numerical subset enumeration verifies 200 fixed-seed products on 100 actual two-run cycles.
+
+<details>
+<summary>Range updates, first-failure witnesses, and exact tests</summary>
+
+~~~js
+function tree(n){
+ const M=new Int32Array(4*n),X=new Int32Array(4*n),D=new Int32Array(4*n);
+ function go(q,l,r,a,b,d){
+  if(b<=l||r<=a)return;
+  if(a<=l&&r<=b){M[q]+=d;X[q]+=d;D[q]+=d;return;}
+  const j=(l+r)>>1;
+  go(2*q,l,j,a,b,d);go(2*q+1,j,r,a,b,d);
+  M[q]=D[q]+Math.min(M[2*q],M[2*q+1]);
+  X[q]=D[q]+Math.max(X[2*q],X[2*q+1]);
+ }
+ function extremum(max){
+  const A=max?X:M;
+  let l=0,r=n,q=1;
+  while(r-l>1){
+   const j=(l+r)>>1;let a=A[2*q],b=A[2*q+1];
+   if(max?a>=b:a<=b){r=j;q*=2;}else{l=j;q=2*q+1;}
+  }
+  return l;
+ }
+ return {get min(){return M[1];},get max(){return X[1];},add:(a,b,d)=>go(1,0,n,a,b,d),extremum};
+}
+function lower(A,s){
+ let l=0,r=A.length;
+ while(l<r){const i=(l+r)>>1;if(A[i]<s)l=i+1;else r=i;}
+ return l;
+}
+function universal(dom,W,seed,end){
+ // A column is either a fixed degree or [axis,bit-slot,target bit].
+ const T=dom.map(A=>tree(A.length));let lo=0,hi=0,c=0;
+ function fail(t,a,b){
+  if(c+lo>=a&&c+hi<=b)return null;
+  const max=c+lo>=a;
+  return {t,witness:dom.map((A,i)=>A[T[i].extremum(max)])};
+ }
+ for(let t=1;t<=W.length;t++){
+  let sign=t%2?-1:1;
+  const col=W[t-1];
+  if(typeof col==='number')c+=sign*col;
+  else{
+   const [i,s,B]=col,A=dom[i],F=T[i],j=lower(A,s);
+   if(B){c+=2*sign;sign=-sign;}
+   lo-=F.min;hi-=F.max;
+   F.add(0,j,sign);if(A[j]===s)F.add(j,j+1,2*sign);
+   lo+=F.min;hi+=F.max;
+  }
+  const bad=t%2?fail(t,-1-seed,-seed):fail(t,-seed,1-seed);
+  if(bad)return bad;
+ }
+ const g=(W.length%2?-end:end)-seed;
+ return fail(W.length+1,g,g);
+}
+function reject(W,v,seed,end){
+ let x=seed;
+ for(const [j,col] of W.entries()){
+  let d=col;
+  if(typeof col!=='number'){const [a,s,b]=col;d=v[a]<s?1:v[a]===s?2:0;if(b)d=2-d;}
+  x=d-x;if(x!==0&&x!==1)return j+1;
+ }
+ return x===end?0:W.length+1;
+}
+let seed=761299;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>8)%n;}
+let bad=0,checks=0;
+for(let trial=0;trial<1600;trial++){
+ const A=1+rng(4),D=Array.from({length:A},()=>[0,2,4,6,8].filter(()=>rng(3)!==0));
+ D.forEach(R=>{if(!R.length)R.push(0);});
+ const W=Array.from({length:rng(22)},()=>rng(3)===0?rng(3):[rng(A),rng(10),rng(2)]);
+ const s=rng(2),t=rng(2),u=universal(D,W,s,t);let first=W.length+2;
+ function walk(v){
+  if(v.length===A){const k=reject(W,v,s,t);checks++;if(k)first=Math.min(first,k);return;}
+  for(const a of D[v.length])walk([...v,a]);
+ }
+ walk([]);
+ if((u?.t??W.length+2)!==first||u&&reject(W,u.witness,s,t)!==first)throw Error('range check');
+ if(u)bad++;
+}
+let states=0,comparisons=0;
+const C=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]];
+const A=[...Array.from({length:3},(_,x)=>C.map(()=>x))];
+for(const i of [0,1])for(const j of [0,1])for(const B of [0,1])
+ A.push(C.map(v=>v[i]<=j?1:B?2:0));
+for(const s of [0,1]){
+ const Q=[String(s).repeat(9)],S=new Set(Q);
+ for(const w of Q){
+  states++;
+  for(const d of A){
+   const u=Array.from(w,(x,i)=>x==='2'||Math.abs(d[i]-Number(x)-0.5)>0.5?'2':String(d[i]-Number(x))).join('');
+   if(!S.has(u)){S.add(u);Q.push(u);}
+  }
+  for(const e of [0,1,2]){
+   const ok=Array.from(w,x=>x!=='2'&&(e===2||Number(x)===e));comparisons++;
+   if(ok.filter(x=>!x).length===1&&!ok[4])throw Error('isolated interior hole');
+   if(ok.every((x,i)=>i===4||x)!==ok.every(Boolean))throw Error('star certificate');
+  }
+ }
+}
+console.log({bad,checks,states,comparisons});
+let physical=0;
+for(let trial=0;trial<100;trial++){
+ const p=2+rng(4),q=1+rng(5),n=p+q;
+ const c=Array.from({length:n},(_,i)=>i);
+ for(let i=n-1;i>0;i--){let j=rng(i+1);[c[i],c[j]]=[c[j],c[i]];}
+ const W=c.map(i=>i<p?[0,i,0]:[1,i-p,1]),D=[p,q].map(k=>Array.from({length:k},(_,i)=>i).filter(i=>!i||rng(2)));
+ const b=Array.from({length:n},(_,i)=>i<p?0:1),target=b.reduce((s,v,i)=>s+(v<<i),0);
+ const sets=[new Set(),new Set()];
+ for(let m=0;m<1<<n;m++){
+  let sum=0;const g=Array(n).fill(0);
+  c.forEach((v,i)=>{const u=c[(i+1)%n];if((m>>i)&1){sum+=(1<<v)+(1<<u);g[v]++;g[u]++;}});
+  if(sum!==target)continue;
+  const j=g.slice(0,p).indexOf(2),k=g.slice(p).indexOf(0);
+  if(j<0||k<0)continue;
+  sets[(m>>(n-1))&1].add(j+','+k);
+ }
+ for(let s=0;s<2;s++){
+  const R=universal(D,W,s,s),expected=D[0].every(j=>D[1].every(k=>sets[s].has(j+','+k)));
+  if((R===null)!==expected||R&&sets[s].has(R.witness.join(',')))throw Error('direct physical orbit');
+  physical++;
+ }
+}
+console.log({physical});
+~~~
+
+</details>
