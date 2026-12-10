@@ -6579,3 +6579,185 @@ print({checked,positive});
 ~~~
 
 </details>
+
+
+## Linear arithmetic for forests of crossing events with multi-port axes
+
+The two-port restriction can be replaced by a condition on **crossing events**, counting parallel crossings separately. Choose a seam and draw each axis as a path of chords joining its consecutive changing columns in the resulting linear order; do not close this path. Its open chords do not cross each other. Split each port into a junction of that axis path and a short stub to the actual degree column on the cycle boundary. The junction requires all incident wire bits to be equal, so every port still reads the same axis choice. Single-port axes can be summed into a local matrix as before.
+
+Form a multigraph on the axes with one edge for **each** crossing of chord segments on different axis paths. If this multigraph is a forest, the planarized union of the paths and stubs is a forest as well. To see the exact obstruction, start with the disjoint path trees and subdivide at all crossing locations on each path. Identify the two vertices corresponding to each crossing. Joining two different components does not create a cycle; any identification inside an already connected component raises cycle rank by one. Thus the cycle rank of the planarized wire graph is exactly that of the crossing-event multigraph. This argument uses simple crossings; concurrent intersections can be separated by a generic geometrical perturbation preserving the crossing pairs. In the forest case no interior triple intersection is possible between distinct axes in the first place.
+
+The linear contraction above now works unchanged at degree columns and crossings. A path junction has at most three incident wires, all carrying the parent bit while its child matrices are composed in port order. Only the degree-column stubs are boundary leaves. Subtree port contiguity and the nested-hull argument still apply because those proofs only need disjoint embedded trees. The number of path segments, stubs, crossings and gaps is linear in the number of columns. Run the existing closing-event sweep on **segments** instead of axes, closing before opening if two segments meet at an axis junction. Use their axis labels in the disjoint-set cycle test, so parallel crossings correctly cause rejection. Since in the accepted case the crossings along a segment are with mutually noncrossing segments, their order again follows from the sequence of their endpoints on one side. This gives linear arithmetic work and near-linear structural work, with no bound on ports per axis. The larger polynomial centroid algorithm still covers a forest of *distinct crossing pairs* even if the event multiplicity condition fails.
+
+For example, the alternating port order `ababab` has a single edge in its simple crossing graph, but the two open paths have three crossings: for positions numbered 0 through 5, they are $(02,13),(24,13),(24,35)$. Parallel edges give cycle rank two, at every seam on this example. Thus the previous general forest result cannot simply be implemented by the new linear contraction without checking multiplicities. More generally, if $k$ axes meet every non-tree edge of a chosen spanning forest of the crossing-event multigraph, fix those axes and use the linear algorithm on each of the $2^k$ cases. The unconditioned wire forest remains after deleting those axis paths, and fixing a deleted axis supplies its degree matrices locally. Choosing one endpoint per non-tree edge guarantees $k$ no larger than the cycle rank, though it may be smaller. This is a fixed-seam parameter; unlike the simple crossing closure, changing the seam can change which segments were drawn.
+
+The mixed-word checks compare 1,820,312 edge subsets across 2,337 accepted cases, 736 containing an axis with at least three ports. The synthetic stress word has 50,000 changing columns on 10,000 five-port axes, with 9,999 crossings and exactly two edge subsets. An independent meet-in-the-middle search on physical weights validates 21 accepted numerical instances whose up and down runs have three changing columns per axis, including 15 positive counts. The remaining 27 sampled numerical layouts were outside the event-forest promise and were not claimed to be infeasible.
+
+<details>
+<summary>Path sweep, junction contractions and physical multi-port checks</summary>
+
+Reuse `tree`, `mat`, `mul`, `exact` and `brute` from the nested-components section, stopping before its test driver.
+
+~~~js
+const I=[1n,0n,0n,1n],zero=()=>[0n,0n,0n,0n],plus=(A,B)=>B.forEach((v,i)=>A[i]+=v);
+function pathCount(W){
+ const n=W.length,A=new Map(),pos=[];
+ W.forEach((p,i)=>{if(!Array.isArray(p)||p[1]===p[2])return;
+  if(!A.has(p[0])){A.set(p[0],A.size);pos.push([]);}
+  pos[A.get(p[0])].push(i);
+ });
+ const nA=A.size,E=Array.from({length:2*n},()=>[]),links=[],open=new Int32Array(n).fill(-1),close=new Int32Array(n).fill(-1);
+ pos.forEach((v,a)=>{for(let j=1;j<v.length;j++){open[v[j-1]]=links.length;close[v[j]]=links.length;links.push([v[j-1],v[j],a]);}});
+ const adj=links.map(()=>[]),along=links.map(()=>[]),P=pos.map((_,i)=>i),S=P.map(()=>1),pr=links.map(()=>-1),ne=links.map(()=>-1);
+ function root(a){while(P[a]!==a){P[a]=P[P[a]];a=P[a];}return a;}
+ function union(a,b){
+  a=root(a);b=root(b);if(a===b)return false;
+  if(S[a]<S[b])[a,b]=[b,a];P[b]=a;S[a]+=S[b];return true;
+ }
+ const axis=i=>Array.isArray(W[i])&&W[i][1]!==W[i][2]?A.get(W[i][0]):-1;
+ let tail=-1,cross=0;
+ for(let i=0;i<n;i++){
+  const a=close[i];
+  if(a>=0){
+   for(let b=tail;b!==a;b=pr[b]){
+    if(!union(links[a][2],links[b][2]))return null;
+    const node=E.length;E.push([]);cross++;
+    adj[a].push([b,node]);adj[b].push([a,node]);
+   }
+   if(pr[a]>=0)ne[pr[a]]=ne[a];
+   if(ne[a]>=0)pr[ne[a]]=pr[a];else tail=pr[a];
+  }
+  const b=open[i];
+  if(b>=0){pr[b]=tail;if(tail>=0)ne[tail]=b;tail=b;}
+ }
+ for(let i=0;i<n;i++)for(const a of [close[i],open[i]])if(a>=0){
+  for(const [b,z] of adj[a])if(links[b][0]<i&&i<links[b][1])along[b].push(z);
+ }
+ links.forEach(([l,r,a],j)=>{
+  if(along[j].length!==adj[j].length)throw Error('crossing order');
+  const L=[n+l,...along[j],n+r];
+  for(let k=1;k<L.length;k++){
+   const u=L[k-1],v=L[k];E[u].push([v,a]);E[v].push([u,a]);
+  }
+ });
+ pos.forEach((p,a)=>{if(p.length>1)for(const i of p){E[i].push([n+i,a]);E[n+i].push([i,a]);}});
+ const C=new Map();
+ for(let i=0;i<n;i++){
+  const a=axis(i);if(a<0||pos[a].length<2)continue;
+  const r=root(a);if(!C.has(r))C.set(r,{l:i,r:i,kids:[],ports:[]});
+  const q=C.get(r);q.r=i;q.ports.push(i);
+ }
+ const H=[...C.values()],R={l:0,r:n-1,kids:[]},st=[R];
+ for(const c of H){
+  while(st.length>1&&c.l>st.at(-1).r)st.pop();
+  if(c.r>st.at(-1).r)throw Error('hull');
+  st.at(-1).kids.push(c);st.push(c);
+ }
+ function constant(i){
+  const q=W[i];if(!Array.isArray(q)||q[1]===q[2])return mat[Array.isArray(q)?q[1]:q];
+  if(pos[axis(i)].length!==1)throw Error('unremoved chord');
+  const z=zero();plus(z,mat[q[1]]);plus(z,mat[q[2]]);return z;
+ }
+ let muls=0,nodes=0;
+ const times=(a,b)=>{muls++;return mul(a,b);};
+ for(const c of H.reverse()){
+  const gap=new Map(),rk=new Map(c.ports.map((p,j)=>[p,j]));
+  let M=I,last=null;
+  for(let i=c.l,j=0;i<=c.r;){
+   const b=c.kids[j];
+   if(b&&i===b.l){M=times(M,b.M);i=b.r+1;j++;continue;}
+   if(rk.has(i)){if(last!==null)gap.set(last,M);last=i;M=I;i++;}
+   else M=times(M,constant(i++));
+  }
+  const O=[c.l],par=new Map([[c.l,-1]]);
+  for(let i=0;i<O.length;i++)for(const [v,a] of E[O[i]])if(v!==par.get(O[i])){O.push(v);par.set(v,O[i]);}
+  const Q=new Map();
+  for(let i=O.length-1;i>0;i--){
+   const u=O[i];nodes++;
+   if(u<n){Q.set(u,{lo:u,hi:u,M:[mat[W[u][1]],mat[W[u][2]]]});continue;}
+   const inc=E[u].find(([v])=>v===par.get(u))[1];
+   const C=E[u].filter(([v])=>v!==par.get(u)).map(([v,a])=>({a,...Q.get(v)})).sort((a,b)=>a.lo-b.lo);
+   if((u>=2*n&&C.length!==3||u<2*n&&(C.length<1||C.length>2))||C.some((x,i)=>i>0&&rk.get(C[i-1].hi)+1!==rk.get(x.lo)))throw Error('noncontiguous subtree');
+   const M=[zero(),zero()];
+   for(let y=0;y<2;y++)for(let z=0;z<(u>=2*n?2:1);z++){
+    let F=I;
+    C.forEach((w,k)=>{
+     if(k)F=times(F,gap.get(C[k-1].hi));
+     F=times(F,w.M[w.a===inc?y:z]);
+    });
+    plus(M[y],F);
+   }
+   Q.set(u,{lo:C[0].lo,hi:C.at(-1).hi,M});
+  }
+  const child=Q.get(E[c.l][0][0]);
+  if(child.lo!==c.ports[1]||child.hi!==c.r)throw Error('root');
+  c.M=zero();
+  for(let y=0;y<2;y++)plus(c.M,times(times(mat[W[c.l][y+1]],gap.get(c.l)),child.M[y]));
+ }
+ let M=I;
+ for(let i=0,j=0;i<n;){
+  const c=R.kids[j];
+  if(c&&i===c.l){M=times(M,c.M);i=c.r+1;j++;}
+  else M=times(M,constant(i++));
+ }
+ return {count:M[0]+M[3],muls,nodes,cross};
+}
+
+let seed=2026121100;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+function pathWord(k){let a=[0];for(let i=1;i<k;i++)a.push(i,i-1);a.push(k-1);return a;}
+let words=0,masks=0,rejected=0,multi=0;
+for(let it=0;it<2400;it++){
+ const n=3+rng(10),r=1+rng(7);
+ const W=Array.from({length:n},()=>rng(4)?[rng(r),rng(3),rng(3)]:rng(3));
+ const z=pathCount(W);if(!z){rejected++;continue;}
+ if(z.count!==brute(W)||z.count!==exact(W))throw Error('count');
+ const f=new Map();for(const q of W)if(Array.isArray(q)&&q[1]!==q[2])f.set(q[0],(f.get(q[0])??0)+1);
+ if([...f.values()].some(x=>x>2))multi++;
+ masks+=2**n;words++;
+}
+const N=10000,used=new Set();
+const large=pathWord(N).flatMap(a=>{
+ if(used.has(a))return [[a,0,2]];
+ used.add(a);return Array.from({length:4},()=>[a,0,2]);
+});
+const stress=pathCount(large);
+if(!stress||stress.count!==2n||stress.cross!==N-1)throw Error('stress');
+if(pathCount([0,1,0,1,0,1].map(a=>[a,0,2]))!==null)throw Error('parallel cycles');
+print({words,masks,rejected,multi,stress:{...stress,count:String(stress.count)}});
+
+let checked=0,positive=0,orderReject=0;
+for(let k=1;k<=3;k++)for(let trial=0;trial<16;trial++){
+ const N=8*k,T=[],X=[],ord=[];
+ for(let i=0;i<k;i++){const p=8*i,a=2*i,b=a+1;
+  T.push(0,0,0,1,1,1,1,1);
+  X.push([a,2,0],[a,1,0],[a,1,2],[b,0,2],[b,1,2],[b,1,0],1,1);
+  ord.push(p,p+1,p+2,p+6,p+3,p+4,p+5,p+7);
+ }
+ for(let j=0;j<trial;j++){const a=rng(N),b=rng(N);[ord[a],ord[b]]=[ord[b],ord[a]];}
+ const W=ord.map(i=>X[i]),q=pathCount(W);
+ if(!q){orderReject++;continue;}
+ const pow=i=>1n<<BigInt(i);
+ const weight=ord.map((p,j)=>pow(p)+pow(ord[(j+1)%N]));
+ const target=T.reduce((s,t,i)=>t?s+pow(i):s,0n);
+ const A=new Map();
+ function sums(a,b,cb){for(let m=0;m<2**(b-a);m++){
+  let t=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)t+=weight[i];cb(t,m<<a);
+ }}
+ sums(0,N/2,(t,m)=>{if(!A.has(t))A.set(t,[]);A.get(t).push(m);});
+ let v=0n;
+ sums(N/2,N,(t,m)=>{for(const b of A.get(target-t)??[]){
+  const D=Array(N).fill(0);
+  for(let j=0;j<N;j++)if((m|b)>>j&1){D[ord[j]]++;D[ord[(j+1)%N]]++;}
+  let c=0,ok=true;
+  for(let i=0;i<N;i++){const prev=c;c=(D[i]+c-T[i])/2;const j=i%8;
+   if(c!==0&&c!==1||(j===1||j===4)&&c!==prev||j===2&&c!==1||j>=5&&c!==0){ok=false;break;}}
+  if(ok)v++;
+ }});
+ if(v!==q.count)throw Error('integer subset sum');
+ checked++;positive+=Number(v>0n);
+}
+print({checked,positive,orderReject});
+~~~
+
+</details>
