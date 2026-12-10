@@ -4793,3 +4793,110 @@ for(const h of [2,3,5,8,24,80]){
 ~~~
 
 </details>
+
+
+## An empty veto core at unbounded optimum run cutwidth
+
+The reverse separation also holds on unconditioned physical instances with target runs of length at most seven. For a square k-by-k grid, k≥2, put a boundary bit x at each grid vertex. Orient each edge e from its even chessboard class vertex x to its odd class vertex y. Give it three private bits p_e,z_e,q_e and use these two interfaces:
+`Exact-One(x,p_e,z_e)` and `z_e xor y xor q_e = 1`.
+Use K2,3 for the first interface and a triangle for the second, with their terminals distinct. The first is equivalent to its parity plus the veto of x=p_e=1; the second has no veto. In the affine system eliminate z_e and q_e in that order. The remaining free bits include all grid vertex bits and all p_e, with no affine equations on them. Each veto has the independent representative p_e, so the canonical core is empty. In particular every assignment to the grid bits extends to the system.
+
+A check on the whole **physical count** is available independently. For a fixed left vertex bit x=0, each of its d incident edges gives two choices of p_e; for x=1 each gives one. For each choice, z_e and q_e are uniquely determined. Every right vertex bit is free. The first interface has two completions for every valid three-terminal setting, and the second one completion. Thus the exact count is `2^(m+|right|) times product over left vertices of (2^d+1)`, where m is the edge count. This formula applies to this family; an empty core does not generally imply a simple count.
+
+**Physical graph certificate.** Compile all the positive Exact-One rows of the two matching gadgets using the locally anchored layout above. The variable segments can come first and the row segments next in bit order, and all pins can appear on one separate traversed portion of the selection cycle. Each original grid vertex variable occurs at most four times and each private variable at most twice. The original zero blocks of all variables are distinct runs, of length at most seven. The two degree-one fillers for a row are consecutive in bit order and lie in a single run distinct from every other row's filler run and all variable runs. In cyclic order the row segment is anchor, first port, first filler, second port, second filler, third port. Hence in the physical run graph the filler run is adjacent to all three participating variable runs. This gives a copy of the variable-row incidence graph as a subgraph, whether or not additional edges (including carry edges) are included. Inside each edge's pair of interfaces this incidence graph has a path from x to y using only that edge's private variables and rows. Paths for different grid edges have no common internal vertices. Contract the internal parts of these paths; the physical run graph contains the entire grid as a minor. The size is `24k²+432m` columns.
+
+For a direct lower bound on *any* run order, a graph of cutwidth w in a specified order has a sequence of bags of size at most w+1: just before visiting the next vertex, take that vertex and the already visited vertices with an unvisited neighbor. Each vertex occurs in a nonempty interval of bags and the bags of adjacent vertices intersect. Deleting vertices and contracting edges preserve such a representation without enlarging any bag: at a contraction replace the intersecting intervals by their union. Thus the grid minor inherits these bags. For every choice of grid row and grid column, their union forms a connected cross. Its occupied bags form an interval, and any two crosses intersect. Pairwise intersecting intervals have a common point, so one bag hits every cross. Fewer than k vertices miss both a row and a column, and therefore miss their union. Some bag has at least k vertices, proving w≥k−1. This bound does not depend on the very wide bit-order scan produced by the example code.
+
+The script checks every claimed incidence and the internally disjoint paths on five physical instances, up to 213,504 columns and 480 independent representatives. Full unconditioned contractions on the three smallest, up to 10,752 columns, agree with the product formula. Combined with the preceding construction, neither parameter bounds the other, even with no long target runs. These are separations between structural parameters, not lower bounds against algorithms that combine them.
+
+<details>
+<summary>Physical run-graph certificate and exact count checks</summary>
+
+Reuse propagate, affine with optional seeds, factors, scc, binary and countAffine.
+
+~~~js
+const bits=(x,n)=>Array.from({length:n},(_,i)=>(x>>i)&1);
+function source(k){
+ const W=k*k,F=[],E=[],G=[];let v=W;
+ for(let i=0;i<k;i++)for(let j=0;j<k;j++)
+ for(const [a,b] of [[i+1,j],[i,j+1]])if(a<k&&b<k){
+  let x=i*k+j,y=a*k+b;if((i+j)%2)[x,y]=[y,x];
+  E.push([x,y]);const start=F.length,p=v++,z=v++,q=v++,priv=[p,z,q];
+  const R=[[x],[p],[z],[],[]];
+  for(let i=0;i<3;i++)for(let j=3;j<5;j++){R[i].push(v);R[j].push(v);priv.push(v++);}
+  F.push(...R);
+  const a0=v++,b0=v++,c0=v++;priv.push(a0,b0,c0);
+  F.push([z,a0,b0],[y,a0,c0],[q,b0,c0]);
+  G.push({x,y,p,priv,rows:Array.from({length:8},(_,j)=>start+j)});
+ }
+ return {W,E,F,G,v};
+}
+function compile(F,n){
+ const occ=Array.from({length:n},()=>[]),ports=F.map(()=>[]),b=[],c=[],P=[],V=[],H=[];
+ F.forEach((T,i)=>T.forEach((x,j)=>occ[x].push([i,j])));
+ const add=A=>A.map(a=>{let j=b.length;b.push(a);return j;});
+ function pin(d){
+  const z=add(bits(d?21:42,6));P.push(...[1,2,5,4,0,3].map(j=>z[j]));
+ }
+ for(const T of occ){
+  const w=add(Array(T.length+3).fill(0));V.push(w[0]);
+  T.forEach(([i,j],k)=>ports[i][j]=w[k+2]);
+  pin(1);const [z]=add([1]);pin(0);const [a,f]=add([1,1]);pin(0);
+  c.push(z,w[1],w[0],a,w.at(-1),f);
+ }
+ ports.forEach(([x,y,z])=>{
+  const [u]=add([0]);pin(0);const [a,f]=add([1,1]);pin(0);H.push([a,f]);
+  c.push(u,x,a,y,f,z);
+ });
+ for(const p of P)c.push(p);
+ if(c.length!==b.length||new Set(c).size!==b.length)throw Error('cycle');
+ return {c,b,V,H,ports};
+}
+function verifyGrid(S,A){
+ const {b,c,V,H,ports}=A,I=[];let run=0,L=1,l=1;
+ b.forEach((v,i)=>{if(i&&v!==b[i-1]){run++;l=1;}else if(i)L=Math.max(L,++l);I.push(run);});
+ if(L>7)throw Error('run cap');
+ const U=V.map(p=>I[p]),R=H.map(([a,z])=>{if(I[a]!==I[z])throw Error('split pair');return I[a];});
+ if(new Set([...U,...R]).size!==U.length+R.length)throw Error('merged branch runs');
+ const J=Array.from({length:run+1},()=>new Set());
+ let diff=new Int32Array(run+2);
+ c.forEach((p,i)=>{
+  let a=I[p],z=I[c[(i+1)%c.length]];
+  if(a===z)return;J[a].add(z);J[z].add(a);if(a>z)[a,z]=[z,a];
+  diff[a+1]++;diff[z+1]--;
+ });
+ S.F.forEach((T,i)=>T.forEach((x,j)=>{
+  if(U[x]!==I[ports[i][j]]||!J[U[x]].has(R[i]))throw Error('missing incidence');
+ }));
+ const used=new Set();
+ for(const {x,y,priv,rows} of S.G){
+  const pool=priv.map(v=>U[v]).concat(rows.map(i=>R[i]));
+  pool.forEach(v=>{if(used.has(v)||v===U[x]||v===U[y])throw Error('path overlaps');used.add(v);});
+  const allowed=new Set([U[x],U[y],...pool]),q=[U[x]],seen=new Set(q);
+  for(const a of q)for(const z of J[a])if(allowed.has(z)&&!seen.has(z)){q.push(z);seen.add(z);}
+  if(!seen.has(U[y]))throw Error('no physical route');
+ }
+ let z=0,w=0;for(let i=1;i<=run;i++){z+=diff[i];w=Math.max(w,z+1);}
+ return {L,w};
+}
+function formula(S){
+ const left=new Map();let right=new Set();
+ for(const [x,y] of S.E){left.set(x,(left.get(x)??0)+1);right.add(y);}
+ let n=1n<<BigInt(S.E.length+right.size);
+ for(const d of left.values())n*=1n+(1n<<BigInt(d));
+ return n;
+}
+for(const k of [2,3,4,8,16]){
+ const S=source(k),A=compile(S.F,S.v),{L,w}=verifyGrid(S,A);let cw=null;
+ if(k<=4){
+  const out=countAffine(binary(A.c,A.b,6));
+  if(out.value!==formula(S))throw Error('count');
+  cw=out.width;
+ }
+ const privateNormals=new Set(S.G.map(g=>g.p));
+ if(privateNormals.size!==S.E.length||[...privateNormals].some(x=>x<S.W))throw Error('transversal');
+ console.log(k,A.b.length,L,w,S.E.length,cw);
+}
+~~~
+
+</details>
