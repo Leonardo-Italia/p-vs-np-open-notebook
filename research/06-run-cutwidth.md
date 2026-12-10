@@ -3981,3 +3981,85 @@ for(const h of [3,5,8])for(const x of [false,true]){
 ~~~
 
 </details>
+
+## Recognizing when a matching interface of arbitrary arity reduces to 2-CNF
+
+Consider a graph H with distinct designated terminal vertices T. A boundary assignment deletes some D ⊆ T; it is supported precisely when H-D has a perfect matching. This includes the previous Exact-One translation with no private single-occurrence variables, and with each boundary variable appearing once in the component on its own row. Opposite-polarity internal variables still give required subdivision vertices, not optional leaves. The local polarity merely determines which raw bit deletes the corresponding row. Without the assumptions on singleton variables and distinct terminals, the following characterization is not claimed.
+
+The support, if nonempty, is a 2-CNF relation **if and only if** it is a cube of independent disjoint terminal pairs, with all remaining terminal bits fixed. For a feasible reference D, test each pair {u,v}⊆T for feasibility of D symmetric-difference {u,v}. The 2-CNF condition holds exactly when no terminal belongs to two of the feasible pairs. This takes at most one covering-matching query for D (require all nonterminals, make terminals optional), and one perfect-matching query per pair. If no reference exists use the constantly false relation. Allow parallel marked edges when adding the optional clique, so its artificial edges can be distinguished from original edges.
+
+Two overlapping feasible pairs give an explicit obstruction: the coordinatewise majority of D and its two pair toggles differs from D only at their shared terminal. This has the wrong parity for a perfect matching. In contrast, the satisfying assignments of every 2-CNF are majority-closed: a clause of width at most two cannot be false in the majority unless some input falsified it.
+
+For the converse, use the alternating-path argument for [matching delta-matroids](https://www.sciencedirect.com/science/article/pii/0166218X9290272C). Take a matching on H-D and one on H-E for another supported E. Their symmetric difference decomposes into alternating cycles and alternating paths, with the path endpoints exactly the terminals in D symmetric-difference E. Switching a single path therefore toggles its two terminals from D and gives another matching witness. If the feasible pairs from D are disjoint, this shows that **every** supported E differs from D by a union of those pairs. To see that **every union** occurs, inductively start from a feasible union A and compare its matching to that of D with just the next pair toggled. The two endpoints of the next pair are in the symmetric difference. Switching the path at either endpoint gives a supported setting, which was just proved to differ from D by a union of the prescribed pairs. The other endpoint of this path must therefore be the mate in the same pair. This adds exactly the desired pair to A. This proof works for any feasible reference, so the test is not a heuristic depending on the starting matching.
+
+A fixed bit is a unary clause, and a pair contributes just equality or disequality relative to D. Thus such components can be glued by 2-SAT even when their interfaces contain arbitrarily many shared variables. They can also be mixed with the preceding two-boundary components that have private singleton variables. This concerns the existence of matchings, not their number: even in a pair cube, the numbers of witnesses for different settings need not agree or factor.
+
+The verification enumerates every labeled graph and every terminal set on five vertices (32,768 graph/terminal cases), compares the test from all 68,864 feasible references against full majority closure and exact support reconstruction, and checks a connected eight-terminal example. The subset matching oracle in the small checker is exponential; in the algorithm above it is replaced by polynomial matching.
+
+<details>
+<summary>Exhaustive characterization check</summary>
+
+~~~js
+function oracle(n,E) {
+ const N=Array(n).fill(0);
+ for(const [a,b] of E){N[a]|=1<<b;N[b]|=1<<a;}
+ const memo=new Map([[0,true]]);
+ function pm(S){
+  if(memo.has(S))return memo.get(S);
+  const a=S&-S,i=31-Math.clz32(a),R=S^a;
+  let ok=false;
+  for(let B=R&N[i];B&&!ok;B&=B-1)ok=pm(R^(B&-B));
+  memo.set(S,ok);return ok;
+ }
+ const U=(1<<n)-1;
+ return D=>pm(U^D);
+}
+function analyze(T,D,allowed){
+ const ends=T.map(i=>1<<i),P=[];let used=0;
+ for(let a=0;a<ends.length;a++)for(let b=0;b<a;b++){
+  const p=ends[a]|ends[b];
+  if(!allowed(D^p))continue;
+  if(used&p)return {isPairCube:false};
+  P.push(p);used|=p;
+ }
+ return {isPairCube:true,P};
+}
+function options(T,allowed){
+ const V=[];
+ for(let m=0;m<2**T.length;m++){
+  const D=T.reduce((p,i,k)=>p|(((m>>k)&1)<<i),0);
+  if(allowed(D))V.push(D);
+ }
+ return V;
+}
+let tests=0,fromBaseline=0,nonCube=0;
+const n=5,all=[];
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)all.push([i,j]);
+for(let g=0;g<2**all.length;g++){
+ const allowed=oracle(n,all.filter((_,k)=>(g>>k)&1));
+ for(let b=0;b<2**n;b++){
+  tests++;
+  const T=Array.from({length:n},(_,i)=>i).filter(i=>(b>>i)&1);
+  const V=options(T,allowed),W=new Set(V);
+  const majority=V.every(x=>V.every(y=>V.every(z=>W.has((x&y)|(x&z)|(y&z)))));
+  if(!V.length)continue;
+  if(!majority)nonCube++;
+  for(const D of V){
+   fromBaseline++;
+   const ans=analyze(T,D,allowed);
+   if(ans.isPairCube!==majority)throw Error('characterization');
+   if(!majority)continue;
+   let predicted=[D];for(const p of ans.P)predicted=predicted.concat(predicted.map(q=>q^p));
+   if(predicted.length!==V.length||!predicted.every(x=>W.has(x)))throw Error('cube');
+  }
+ }
+}
+const k=4,T=Array.from({length:2*k},(_,i)=>i),E=[];
+for(let h=0;h<k;h++)E.push([2*h,2*h+1],[2*h,2*k],[2*h+1,2*k]);
+E.push([2*k,2*k+1]);
+const allowed=oracle(2*k+2,E),P=analyze(T,0,allowed);
+if(!P.isPairCube||P.P.length!==k||options(T,allowed).length!==2**k)throw Error('connected');
+console.log({tests,fromBaseline,nonCube,connectedTerminals:T.length});
+~~~
+
+</details>
