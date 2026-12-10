@@ -6151,3 +6151,88 @@ print({physical});
 ~~~
 
 </details>
+
+
+## The counting exponent does not depend on the seam
+
+The fixed-seam construction above did not optimize the choice of seam. In fact there is nothing to optimize in its exponential parameter: the partition into strongly connected components is the same at every seam. Its classical description is the **noncrossing closure** of the partition of changing columns by axis, as in [Kreweras, 1972, Section 1](https://users.math.msu.edu/users/earnshaw/research/kreweras.pdf). The application here is to identify exactly the components used by the span algorithm and to make its counting cost intrinsic to the cyclic word.
+
+On the circle, join two axes if they have four distinct occurrences in cyclic order $a,b,a,b$. This criterion ignores the seam. Every joined pair gives arcs in both directions in the previous span graph: rotate the four witnesses to the chosen linearization, and each label still has a witness between two of the other label. Thus each connected component of the undirected crossing graph is contained in a span strongly connected component.
+
+For the converse, observe that two noncrossing disjoint blocks each lie in a single cyclic gap between successive positions of the other (with the whole complement as the gap for a singleton). Fix an axis $b$ and a crossing component not containing it. Each axis of that component lies in one $b$-gap, and crossing axes cannot lie in different gaps. The whole component therefore lies in one $b$-gap, hence does not cross $b$. Now consider a second crossing component. Each of its axes is in one gap of the first component's union; connectivity again forces all its axes into the same gap. Thus the unions of distinct crossing components are noncrossing. Equivalently these unions form the finest noncrossing coarsening: any such coarsening must merge each crossing pair, and the unions just proved noncrossing already satisfy that requirement.
+
+At any seam, hulls of these unions are disjoint or nested. In a nested pair, no occurrence of the containing block lies strictly in the inner hull, since with an outside occurrence that would witness a crossing. Any span-graph arc between the two distinct blocks therefore points from the outer to the inner block. No such arc can be part of a return path across different blocks. This proves the claimed equality of partitions at every seam. The nesting tree can change under rotation, but each component's axes, and therefore its exponential cost, do not.
+
+**A weighted, seam-independent arithmetic bound.** For a component $S$, write $m_S$ for the number of columns labeled by its own axes, and $s_S$ for the number of those axes. Before enumerating assignments for $S$, precompose every gap between its own columns into a single $2\times2$ matrix using the already evaluated child matrices and constant columns. These are independent of $S$'s tuple. There are fewer than $m_S$ such gaps. Over the whole tree each child matrix and each constant column goes into one gap product (possibly at the virtual root), so this preprocessing costs $O(N)$ arithmetic in total. The exact counting recurrence now needs
+$$
+ O\!\left(N+\sum_S m_S 2^{s_S}\right)
+$$
+arithmetic operations after building the tree. Both $m_S$ and $s_S$ are invariant under the seam, even though the gap matrices themselves are not. This improves the preceding worst-case bound when a large component surrounds many cheap children. It does not claim that crossing blocks are always hard, nor that the closure can be optimized over different physical cycle orders without changing the instance.
+
+The tests below compare the sparse component tree against direct enumeration of alternating quartets at 14,365 rotations of 1,800 words. They also check the exact weight-preserving gap compression against the preceding method and 2,790,712 brute-force edge masks. In a word with 2,000 children between two ports of a ten-axis parent, counting with compressed gaps uses 29,505 tuple-dependent matrix multiplications across the whole tree, versus 2,068,480 in the uncompressed parent alone; the count is two in both interpretations of the recurrence.
+
+<details>
+<summary>Crossing-closure and gap-product checks</summary>
+
+Reuse `tree`, `mat`, `mul`, `exact` and `brute` from the preceding section, stopping before its test driver.
+
+~~~js
+function crossing(W){
+ const a=W.map(p=>Array.isArray(p)&&p[1]!==p[2]?p[0]:-1),Q=new Map();
+ a.forEach(x=>{if(x>=0)Q.set(x,x)});
+ function root(x){while(Q.get(x)!==x)x=Q.get(x);return x;}
+ const n=a.length;
+ for(let i=0;i<n;i++)if(a[i]>=0)for(let j=i+1;j<n;j++)if(a[j]>=0&&a[i]!==a[j])
+ for(let k=j+1;k<n;k++)if(a[i]===a[k])for(let l=k+1;l<n;l++)if(a[j]===a[l])Q.set(root(a[i]),root(a[j]));
+ const M=new Map();for(const x of Q.keys()){const h=root(x);if(!M.has(h))M.set(h,[]);M.get(h).push(x);}
+ return key([...M.values()]);
+}
+function key(A){return A.map(a=>[...a].sort((a,b)=>a-b).join(',')).sort().join(';');}
+function compressed(W,limit=15){
+ const {all,root}=tree(W);
+ let local=0,expanded=0,pre=0;
+ const I=[1n,0n,0n,1n];
+ for(const p of [root,...all].reverse()){
+  if(p.axes.length>limit)return null;
+  const where=new Map(p.axes.map((a,i)=>[a,i])),S=[];
+  let gap=I,used=false;
+  function flush(){if(used){S.push({M:gap});gap=I;used=false;}}
+  for(let i=p.lo,j=0;i<=p.hi;){
+   const b=p.child[j];
+   if(b&&i===b.lo){gap=mul(gap,b.M);used=true;pre++;i=b.hi+1;j++;continue;}
+   const q=W[i++];
+   if(!Array.isArray(q)||q[1]===q[2]){gap=mul(gap,mat[Array.isArray(q)?q[1]:q]);used=true;pre++;continue;}
+   const u=where.get(q[0]);if(u===undefined)throw Error('wrong owner');
+   flush();S.push({q,u});
+  }
+  flush();p.M=[0n,0n,0n,0n];
+  for(let a=0;a<2**p.axes.length;a++){
+   let M=I;for(const z of S){M=mul(M,z.M??mat[z.q[1+(a>>z.u&1)]]);expanded++;}
+   M.forEach((v,j)=>p.M[j]+=v);local++;
+  }
+ }
+ return {count:root.M[0]+root.M[3],local,expanded,pre};
+}
+let seed=12102027,rot=0,masks=0,words=0;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+for(let k=0;k<1800;k++){
+ const n=3+rng(11),a=1+rng(8),W=Array.from({length:n},()=>rng(4)?[rng(a),rng(3),rng(3)]:rng(3));
+ const label=crossing(W),old=exact(W);
+ if(old!==brute(W))throw Error('direct count');
+ words++;masks+=2**n;
+ for(let j=0;j<n;j++){
+  const R=W.slice(j).concat(W.slice(0,j));
+  if(key(tree(R).all.map(p=>p.axes))!==label||compressed(R).count!==old)throw Error('seam check');
+  rot++;
+ }
+}
+const W=[],s=10,c=2000;
+for(let a=0;a<s;a++)W.push([a,0,2]);
+for(let a=s;a<s+c;a++)W.push([a,0,2],[a,0,2]);
+for(let a=0;a<s;a++)W.push([a,0,2]);
+const Q=compressed(W);
+if(Q.count!==2n||Q.expanded>30000||Q.pre!==2001||tree(W).all[0].axes.length!==s)throw Error('wide repeated gap');
+print({rot,masks,words,gapChildren:c,expanded:Q.expanded,pre:Q.pre,count:String(Q.count),naiveParent:(2*s+c)*2**s});
+~~~
+
+</details>
