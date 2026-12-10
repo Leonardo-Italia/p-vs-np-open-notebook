@@ -4547,3 +4547,137 @@ for(const h of [2,3,5,8,24,80]){
 ~~~
 
 </details>
+
+
+## A canonical rank-deficient core for veto feasibility
+
+Use the normalized veto family from the preceding section. A test i forbids simultaneous equations `a*x=b` for its one or two pairs; avoiding it means making at least one of those equations false. Let `A_i` be the set of normals available for that choice and define
+`d(S) = |S| - rank(union of A_i for i in S)`.
+The empty subset is allowed. A set of independent representatives, one from each test, immediately gives a witness: prescribe each representative's value opposite to the forbidden value and solve the independent equations. The existence criterion for this particular certificate is the classical [Rado theorem](https://doi.org/10.1093/qmath/os-13.1.83), not a new characterization of satisfiability. The phases b matter for satisfiability but do not enter the rank criterion.
+
+Even when there is no full transversal, there is a useful exact **decision** reduction. In polynomial time find the inclusion-smallest subset C maximizing d(S). It suffices to decide the tests in C, enumerating only the evaluations on a basis of their normal span (dimension k). Every satisfying assignment on those evaluations extends to all the other tests. Thus feasibility and witness recovery take a polynomial factor times 2^k, even if the full normal span forms one direct-sum block of unbounded dimension. The statement does not give a general solution count.
+
+Here is a constructive proof. Maintain independent chosen normals from distinct tests, and call those tests matched. Start breadth-first search from all unmatched tests. For every candidate normal of a reached test, reduce against the chosen basis. If the candidate is in its span, reach all matched tests whose representatives have nonzero coefficient in that expansion. If the candidate is outside the span, augment along a shortest path to its test: use the outside candidate at the last test and give each predecessor the candidate that reached its successor. Modulo unchanged chosen vectors, the columns of the replacements for the removed vectors are triangular with nonzero diagonal, since a coefficient on a later successor would shorten the path. The final candidate is outside the old span. This increases the matching size by one.
+
+If no augmentation exists, let C be all reached tests. The candidates of C span precisely the chosen representatives of C: every candidate is in their span by closure of the search, and every chosen representative in C is itself a candidate. If there are u unmatched tests in total, then d(C)=u. For any S, its rank is at least the number of its matched representatives, so d(S) cannot exceed the number of unmatched tests in S, which is at most u. Further, any maximizer S must contain all unmatched tests and its span must equal the span of its own matched representatives. It is therefore closed under reachability, and contains C. This proves both optimality and uniqueness of the inclusion-smallest core, independent of the chosen maximum transversal. Representatives of tests outside C are jointly independent modulo the core span. Consequently we can set every such representative to the opposite of its corresponding forbidden value, simultaneously with any fixed core evaluations. Ordinary elimination gives original free bits, and reversing the earlier affine substitution gives boundary bits.
+
+For a family of width h+1 under the preceding decomposition, use tests forbidding `x_i=x_(i+1)=1` for i=0,...,h−1. They are connected in a single direct-sum block: successive tests share a nonzero normal. The representatives x_i are independent, so the core is empty. This family lifts physically to a path of exact-one triples (x_i,x_(i+1),z_i), each realized by the same K2,3 gadget; parity fixes z_i. Its physical count is 2^h F_(h+3), with F_0=0 and F_1=1, obtained independently by counting binary strings with no consecutive ones and multiplying by two completions per gadget. In the abstract residual system add the other three forbidden patterns on the first pair and the core has rank two and is unsatisfiable; add only two and the rank stays two but it is satisfiable. This shows both why right-hand sides must be tested inside the core and why the rank of the full block can be misleading. The physical regression below is for the path family only.
+
+The check compares 1,200 random residual systems with brute-force decision, computes the smallest maximum-deficiency core independently over 115,745 subsets, and tests rank up to 129 in connected examples. Four unconditioned physical path counts agree with the Fibonacci formula, through 1,547 columns.
+
+<details>
+<summary>Independent transversal, exhaustive core check, and physical path regression</summary>
+
+For the final loop reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary, countAffine and compileRows.
+
+~~~js
+const low=x=>x&-x,bit=i=>1n<<BigInt(i);
+function parity(x){let b=0;for(;x;x&=x-1n)b^=1;return b;}
+function insert(R,[a,b]){
+ while(a&&R.has(low(a))){const [x,y]=R.get(low(a));a^=x;b^=y;}
+ if(!a)return [false,b];
+ R.set(low(a),[a,b]);return [true,b];
+}
+function reduce(R,a){
+ let p=0n;
+ while(a&&R.has(low(a))){const [x,q]=R.get(low(a));a^=x;p^=q;}
+ return [a,p];
+}
+function vetoCore(N){
+ // Each (a,b) is a target a*x=b in a forbidden simultaneous pattern.
+ const m=N.length,chosen=Array(m).fill(null),ids=new Map(N.map((_,i)=>[bit(i),i]));
+ for(;;){
+  const J=new Map();let matched=0;
+  chosen.forEach((v,i)=>{
+   if(!v)return;
+   if(!insert(J,[v[0],bit(i)])[0])throw Error('dependent transversal');
+   matched++;
+  });
+  const Q=[],seen=new Set(),parent=new Map();
+  chosen.forEach((v,i)=>{if(!v){Q.push(i);seen.add(i);}});
+  let end=null;
+  for(let k=0;k<Q.length&&!end;k++){
+   const i=Q[k];
+   for(const v of N[i]){
+    const [rem,s]=reduce(J,v[0]);
+    if(rem){end=[i,v];break;}
+    for(let W=s;W;W&=W-1n){
+     const j=ids.get(low(W));
+     if(!seen.has(j)){seen.add(j);parent.set(j,[i,v]);Q.push(j);}
+    }
+   }
+  }
+  if(end){
+   let [i,v]=end;
+   for(;;){chosen[i]=v;if(!parent.has(i))break;[i,v]=parent.get(i);}
+   continue;
+  }
+  const C=Q.flatMap(i=>chosen[i]?[i]:[]),P=Q.map(i=>N[i].map(([a,b])=>{
+   const [rem,s]=reduce(J,a);
+   if(rem||C.reduce((w,j)=>w&~bit(j),s))throw Error('closure');
+   return [s,b];
+  }));
+  for(let t=0n;t<bit(C.length);t++){
+   const p=C.reduce((s,j,k)=>t&bit(k)?s|bit(j):s,0n);
+   if(!P.every(T=>T.some(([s,b])=>parity(s&p)!==b)))continue;
+   const R=new Map();
+   chosen.forEach((v,i)=>{
+    if(v&&!insert(R,[v[0],seen.has(i)?Number((p>>BigInt(i))&1n):v[1]^1])[0])
+     throw Error('reconstruction');
+   });
+   let x=0n;
+   for(const [k,[a,b]] of [...R].sort(([a],[b])=>a>b?-1:1))
+    if(parity(a&x)!==b)x|=k;
+   if(!N.every(T=>T.some(([a,b])=>parity(a&x)!==b)))throw Error('bad witness');
+   return {x,core:[...seen],rank:C.length,matched};
+  }
+  return {x:null,core:[...seen],rank:C.length,matched};
+ }
+}
+let seed=891178;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>8)%n;}
+let comparisons=0;
+for(let trial=0;trial<1200;trial++){
+ const n=1+rng(8),m=rng(10);
+ const N=Array.from({length:m},()=>Array.from({length:1+rng(2)},()=>[BigInt(1+rng((1<<n)-1)),rng(2)]));
+ const out=vetoCore(N);let sat=false;
+ for(let x=0n;x<bit(n);x++)if(N.every(T=>T.some(([a,b])=>parity(a&x)!==b))){sat=true;break;}
+ if(sat!==(out.x!==null))throw Error('decision');
+ let worst=-1,intersection=(1<<m)-1;
+ for(let s=0;s<1<<m;s++){
+  const R=new Map();let size=0;
+  N.forEach((T,i)=>{if(s&(1<<i)){size++;for(const [a] of T)insert(R,[a,0n]);}});
+  const d=size-R.size;
+  if(d>worst){worst=d;intersection=s;}
+  else if(d===worst)intersection&=s;
+  comparisons++;
+ }
+ if(worst!==m-out.matched||intersection!==out.core.reduce((s,i)=>s|(1<<i),0)
+    ||out.core.length-out.rank!==worst)throw Error('minimal core');
+}
+for(const h of [4,8,32,128]){
+ const B=Array.from({length:h},(_,i)=>[[bit(i),1],[bit(i+1),1]]);
+ // Four patterns on the first pair give a rank-two contradiction.
+ const X=[...B,...[[0,0],[1,0],[0,1]].map(([u,v])=>[[1n,u],[2n,v]])];
+ const Y=[...X.slice(0,-1)];
+ const a=vetoCore(B),b=vetoCore(X),c=vetoCore(Y);
+ if(a.core.length||b.rank!==2||b.x!==null||c.rank!==2||c.x===null)throw Error('linked cases');
+ console.log(h,h+1,a.rank,b.rank,c.rank);
+}
+console.log('exhaustive subset comparisons',comparisons);
+for(const h of [2,3,5,8]){
+ let p=2*h+1;const F=[],N=[];
+ for(let i=0;i<h;i++){
+  const J=Array.from({length:5},()=>[]);
+  for(let a=0;a<3;a++)for(let b=3;b<5;b++){J[a].push(p);J[b].push(p++);}
+  [i,i+1,h+1+i].forEach((v,j)=>J[j].push(v));F.push(...J);
+  N.push([[bit(i),1],[bit(i+1),1]]);
+ }
+ const o=vetoCore(N),{c,b}=compileRows(F),q=countAffine(binary(c,b,7));
+ function fib(k){let a=0n,b=1n;while(k--)[a,b]=[b,a+b];return a;}
+ if(o.x===null||q.value!==bit(h)*fib(h+3))throw Error('physical path');
+ console.log(h,c.length,String(q.value));
+}
+~~~
+
+</details>
