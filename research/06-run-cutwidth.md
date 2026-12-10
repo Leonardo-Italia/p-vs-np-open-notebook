@@ -4313,3 +4313,108 @@ console.log({instances,queries,compared,lower});
 ~~~
 
 </details>
+
+## Two-use variables: easy feasibility and hard unconditioned exact counts
+
+The preceding bounded-hidden-degree reconstruction is not an efficient evaluator. In fact exact evaluation at the full observed set is #P-hard already when every hidden degree is at most two, and this hardness lifts to physical unit-weight targets whose underlying positive Exact-One system uses **every variable at most twice**. Those residual systems have polynomial-time feasibility by covering matching, unlike the three-use hardness result above. The hard subfamily below is always feasible.
+
+Start with an even-order simple bipartite graph G with n vertices. Make one observed vertex per vertex, one hidden vertex adjacent to both endpoints of each edge, and enough private degree-one hidden neighbors to give each observed vertex the same degree d, with d larger than the maximum degree of G. In the partition formula, only singletons and pairs can contribute. A pair contributes minus one if it is an edge of G, otherwise zero. Therefore the full injection count Q(V) is precisely
+`μ_G(d) = sum over matchings M of G: (-1)^|M| d^(n-2|M|)`.
+Since n is even, evaluate at n/2+1 distinct positive d values, interpolate as a polynomial of degree at most n/2 in d², then take the constant coefficient. This is (-1)^(n/2) times the number of perfect matchings of G, which is #P-hard by [Valiant's permanent theorem](https://www.math.cmu.edu/users/af1p/Teaching/MCC17/Papers/permanent.pdf). Padding and query bit lengths are polynomial. The all-private injection exists at every d used here, so the exact difficulty does not arise from detecting infeasibility.
+
+To convert these queries to unconditioned physical counts, use one Exact-One row for each observed vertex, with its possible incident choices, and one row for each hidden vertex, with its incident choices plus a fresh private slack. Each edge variable is used exactly twice, and a slack is used once. Choosing the only true literal in each observed row chooses an injection; the hidden slack is uniquely determined. The variable-length rows can be made ternary as follows.
+
+- Replace a long row of length h by a path of 2h−1 rows, putting one original literal at each odd-numbered row, and using a fresh variable for each path edge. With the original bits fixed, selected path edges form a matching after deleting the rows with a selected original literal. With zero deletions the path has odd order. With at least two deletions the segment between consecutive deletions has odd order. With exactly one deletion both remaining paths have even order and unique matchings. Thus this implements the row parsimoniously.
+- Pad any row with fewer than three slots with independently forced-zero variables. A forced-one bit t is obtained by subdividing an edge of K4 with a new row bearing t; the odd graph is impossible with t=0, while t=1 leaves K4 minus that edge, with two matchings. Add the row (t,e,f), where f is private and e is the slot to pad elsewhere. It forces e=f=0 and contributes exactly two completions, independent of the original choices. All rows in the padding gadget are ternary. After p pads, divide the raw count by 2^p.
+- All variables still occur at most twice. By Hall's condition the ternary rows can choose distinct middle variables, so the passive physical compiler applies. Its count, with no external bit fixed, equals the padded count above.
+
+An independent injection DP, a direct perfect-matching counter on G, and exact interpolation were compared with 16 unconditioned physical contractions across five graphs, including a zero perfect-matching case and K3,3. The largest query has 20,605 physical columns. The reduction establishes #P-hardness for exact counts only, and the interpolation uses polynomially many queries, not a single parsimonious query.
+
+For completeness, arbitrary positive edge weights change neighborhood reconstruction in the preceding section: replace each intersection cardinality J(B) by the mixed moment summing the product of the edge weights from B to a single right vertex (using zero for absent edges). The same inversion recovers these moments, sufficient for every Q(S) under the hidden-degree bound, not the underlying weighted graph. For example, two observed rows of weight vectors (2,2) and (4,0) give Q=(1,4,4,8), as do (2,2) and (1,3); even the underlying support graphs differ.
+
+<details>
+<summary>Physical lift, exact interpolation, and independent checks</summary>
+
+Reuse bits, propagate, passive, affine with optional seeds, factors, scc, binary, countAffine and compileRows.
+
+~~~js
+function lift(n,E,d){
+ let v=0,pads=0;const fresh=()=>v++;
+ const L=Array.from({length:n},()=>[]),R=[],F=[];
+ for(const [a,b] of E){const x=fresh(),y=fresh(),s=fresh();L[a].push(x);L[b].push(y);R.push([x,y,s]);}
+ for(const T of L)while(T.length<d){const x=fresh(),y=fresh();T.push(x);R.push([x,y]);}
+ function zero(){
+  const X=Array.from({length:5},()=>[]);
+  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)if(a!==0||b!==1){
+   const z=fresh();X[a].push(z);X[b].push(z);
+  }
+  for(const a of [0,1]){const z=fresh();X[a].push(z);X[4].push(z);}
+  const t=fresh(),e=fresh(),f=fresh();X[4].push(t);F.push(...X,[t,e,f]);pads++;
+  return e;
+ }
+ function row(T){
+  if(T.length<=3){while(T.length<3)T.push(zero());F.push(T);return;}
+  const P=Array.from({length:2*T.length-1},()=>[]);
+  T.forEach((v,i)=>P[2*i].push(v));
+  for(let i=1;i<P.length;i++){const x=fresh();P[i-1].push(x);P[i].push(x);}
+  P.forEach(row);
+ }
+ const H=R.map(T=>T.slice(0,-1).map(x=>L.findIndex(S=>S.includes(x))));
+ L.forEach(row);R.forEach(row);
+ return {F,H,pads};
+}
+function atZero(S){
+ const gcd=(a,b)=>{if(a<0n)a=-a;if(b<0n)b=-b;while(b)[a,b]=[b,a%b];return a;};
+ let a=0n,b=1n;
+ for(const [x,z] of S){
+  let p=z,q=1n;
+  for(const [y] of S)if(y!==x){p*=-y;q*=x-y;}
+  [a,b]=[a*q+p*b,b*q];const d=gcd(a,b);a/=d;b/=d;
+ }
+ if(a%b)throw Error('interpolation');
+ return a/b;
+}
+function directMatching(n,E){
+ function walk(S){
+  if(!S)return 1n;
+  const a=S&-S,i=31-Math.clz32(a),R=S^a;
+  let m=0n;
+  for(const [u,v] of E){const j=u===i?v:v===i?u:-1;if(j>=0&&(R&(1<<j)))m+=walk(R^(1<<j));}
+  return m;
+ }
+ return walk((1<<n)-1);
+}
+function inject(n,H){
+ let W=new Map([[0,1n]]);
+ for(const B of H){
+  const U=new Map(W);
+  for(const [S,z] of W)for(const v of B)if(!((S>>v)&1)){
+   const T=S|(1<<v);U.set(T,(U.get(T)??0n)+z);
+  }
+  W=U;
+ }
+ return W.get((1<<n)-1)??0n;
+}
+const tests=[
+ [2,[[0,1]]],
+ [4,[[0,2],[0,3],[1,2],[1,3]]],
+ [4,[[0,2],[1,2]]],
+ [6,[[0,3],[0,4],[1,3],[1,5],[2,4],[2,5]]],
+ [6,[[0,3],[0,4],[0,5],[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]]]
+];
+for(const [n,E] of tests){
+ const S=[];let maxCols=0;
+ const D=Math.max(...Array.from({length:n},(_,i)=>E.filter(e=>e.includes(i)).length));
+ for(let d=D+1;d<=D+1+n/2;d++){
+  const {F,H,pads}=lift(n,E,d),{b,c}=compileRows(F),q=binary(c,b,7),w=countAffine(q);
+  const z=inject(n,H);
+  if(w.value!==z*(1n<<BigInt(pads)))throw Error('lift count');
+  S.push([BigInt(d*d),z]);maxCols=Math.max(maxCols,c.length);
+ }
+ const p=atZero(S)*(-1n)**BigInt(n/2);
+ if(p!==directMatching(n,E))throw Error('perfect matchings');
+ console.log(n,E.length,S.length,maxCols,String(p));
+}
+~~~
+
+</details>
