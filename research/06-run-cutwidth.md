@@ -4900,3 +4900,109 @@ for(const k of [2,3,4,8,16]){
 ~~~
 
 </details>
+
+
+## Exact counts are hard even with a full transversal of private veto normals
+
+An empty veto core guarantees feasibility, not easy counting. In fact exact unconditioned counting is #P-complete under polynomial-time Turing reductions even in the following physical subfamily: target runs have length at most six, and every veto after affine elimination has a nonzero normal private to that veto in its own free coordinate. All the instances in the hardness reduction are feasible.
+
+For each edge xy of a graph H use the sequence of matching interfaces
+`x xor y xor z = 1` and `Exact-One(z,p,t)`,
+with fresh z,p,t. The triangle realizes the first with one completion and K2,3 the second with two completions for every valid setting. Eliminate z and t using their parity equations. The remaining veto forbids p=1 together with x=y. In normal coordinates it has forms p and x xor y; selecting all the p normals gives an independent transversal even modulo the span of the other normals. Every setting of graph bits admits p=0, but not every setting has the same number of extensions. Summing p on one edge leaves the matrix M with rows (1,2) and (2,1) in endpoint bit order, times two internal matchings. Consequently the whole count is exactly `2^|E(H)| Z_M(H)`, where `Z_M(H)=sum_x 2^cut(x)` sums over all vertex bit assignments. Recovering a solution in this family only needs choosing the graph bits and extending locally.
+
+Compile the eight rows per edge with the preceding anchored compiler. For H of maximum degree three every graph variable appears at most three times, z appears twice, and all other private variables appear at most twice. Each variable zero block has length at most six and separate carry pins as before. There are `24|V(H)|+432|E(H)|` columns, a single simple selection cycle, and no externally imposed settings. The degree bound on H therefore implies the stated run-length cap.
+
+**Exact evaluation remains hard at this degree.** On general graphs the usual expansion of each spin factor gives `Z_M(G)=2^m sum_A (-1/2)^|A| 2^k(A)`, where A is an edge subset, m the total edge count, and k(A) the number of components on all vertices. This is a known nonzero factor times `T_G(-3,1/2)`: the random-cluster parameters are q=2 and v=−1/2, giving x=1+q/v and y=1+v. This is a #P-hard point of the [Jaeger–Vertigan–Welsh exact classification](https://doi.org/10.1017/S0305004100068936). Isolated vertices only contribute a known power of two and self-loops a factor one to the spin sum.
+
+To transfer this hardness without increasing the degree, give each incidence of a vertex of degree more than three its own copy. Keep the original edges between the copies, and link the copies of each split vertex on a path with new distinguished edges. Every copy has degree at most three. Write s for the number of distinguished edges. Define Q(r) as the spin sum with matrix M on original edges and weight 1 on an agreeing distinguished edge, r on a disagreeing one. It has degree at most s, and Q(0)=Z_M(G) because distinguished edges now enforce exact equality with weight one. To obtain Q at s+1 distinct points, replace **only** the distinguished edges by paths of even length L=2,4,...,2(s+1). Each path has effective matrix M^L with diagonal a_L=(3^L+1)/2 and off-diagonal b_L=(3^L−1)/2 (the eigenvalues of M are 3 and −1). The resulting spin sum is `a_L^s Q(b_L/a_L)`. The ratios are distinct, the graphs are subcubic, and graphs, integers and rational interpolation all have polynomial size. The physical counter supplies these sums after division by the known power of two above. It follows that computing the physical count is #P-hard under Turing reductions; membership in #P is verification of the selected subset. No hardness is claimed for feasibility here, and the known spin hardness itself is not a new result.
+
+The regression interpolates four source examples. Nine full unconditioned physical contractions, up to 14,520 columns, agree with independent spin sums before interpolation; all interpolated constants agree with direct unsplit spin enumeration. Nine further source-query layouts are checked for occurrence and run-length caps, with the largest containing 70,128 columns; their interpolation uses the spin formula, not physical counting.
+
+<details>
+<summary>Subcubic split and stretch, exact interpolation, and physical checks</summary>
+
+Reuse compile from the preceding section, and propagate, affine with optional seeds, factors, scc, binary and countAffine.
+
+~~~js
+const bits=(x,n)=>Array.from({length:n},(_,i)=>(x>>i)&1);
+function softRows(n,E){
+ let v=n;const F=[],privateBits=[];
+ for(const [x,y] of E){
+  const z=v++,p=v++,t=v++,a=v++,b=v++,c=v++;
+  privateBits.push(p);F.push([x,a,b],[y,a,c],[z,b,c]);
+  const R=[[z],[p],[t],[],[]];
+  for(let i=0;i<3;i++)for(let j=3;j<5;j++){R[i].push(v);R[j].push(v++);}
+  F.push(...R);
+ }
+ return {F,v,privateBits};
+}
+function split(n,E){
+ const inc=Array.from({length:n},()=>[]),D=E.map(e=>e.slice()),J=[];
+ let v=n;
+ E.forEach((e,i)=>e.forEach((x,j)=>inc[x].push([i,j])));
+ inc.forEach((L,x)=>{
+  if(L.length<=3)return;
+  let p=x;
+  L.forEach(([i,j],k)=>{if(k){let q=v++;J.push([p,q]);p=q;}D[i][j]=p;});
+ });
+ return {n:v,D,J};
+}
+function stretch(S,L){
+ let n=S.n;const E=S.D.slice();
+ for(const [x,y] of S.J){
+  let p=x;
+  for(let j=1;j<L;j++){const q=n++;E.push([p,q]);p=q;}
+  E.push([p,y]);
+ }
+ return {n,E};
+}
+function effective(S,a,b){
+ let g=0n;
+ for(let x=0;x<2**S.n;x++){
+  let q=1n;
+  for(const [i,j] of S.D)if(((x>>i)^(x>>j))&1)q*=2n;
+  for(const [i,j] of S.J)q*=((x>>i)^(x>>j))&1?b:a;
+  g+=q;
+ }
+ return g;
+}
+function constantTerm(P){
+ const gcd=(a,b)=>{if(a<0n)a=-a;if(b<0n)b=-b;while(b)[a,b]=[b,a%b];return a;};
+ let a=0n,b=1n;
+ for(const [u,v,g] of P){
+  let p=g,q=1n;
+  for(const [x,y] of P)if(u!==x){p*=-y;q*=v*x-y*u;}
+  [a,b]=[a*q+p*b,b*q];const d=gcd(a,b);a/=d;b/=d;
+ }
+ if(a%b)throw Error('interpolation not integral');
+ return a/b;
+}
+const tests=[
+ [3,[[0,1],[1,2],[2,0]]],
+ [5,[[0,1],[0,2],[0,3],[0,4]]],
+ [5,[[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]]],
+ [6,[[0,1],[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,3]]]
+];
+for(const [n,E] of tests){
+ const S=split(n,E),P=[];let maxCols=0;
+ for(let i=1;i<=1+S.J.length;i++){
+  const L=2*i,C=stretch(S,L),{F,v,privateBits}=softRows(C.n,C.E);
+  const occ=Array(v).fill(0);F.forEach(T=>T.forEach(x=>occ[x]++));
+  if(Math.max(...occ)>3||new Set(privateBits).size!==C.E.length)throw Error('promise');
+  const {c,b}=compile(F,v),a=(3n**BigInt(L)+1n)/2n,d=a-1n;
+  let run=0,last=-1;for(const e of b){run=e===last?run+1:1;last=e;if(run>6)throw Error('run cap');}
+  const g=effective(S,a,d);
+  if(n<=5){const z=countAffine(binary(c,b,6));if(z.value!==g*(1n<<BigInt(C.E.length)))throw Error('physical exact count');}
+  P.push([a,d,g]);maxCols=Math.max(maxCols,c.length);
+ }
+ let direct=0n;
+ for(let x=0;x<2**n;x++){
+  const cut=E.reduce((k,[v,w])=>k+(((x>>v)^(x>>w))&1),0);
+  direct+=1n<<BigInt(cut);
+ }
+ if(constantTerm(P)!==direct)throw Error('wrong unsplit graph value');
+ console.log(n,E.length,S.J.length,P.length,maxCols,String(direct));
+}
+~~~
+
+</details>
