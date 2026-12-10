@@ -4221,3 +4221,95 @@ console.log(String(A),String(B));
 ~~~
 
 </details>
+
+## When low-order probes do recover the whole hidden interface
+
+There is a positive reconstruction result in a restricted projected model. Let H be a simple unweighted bipartite graph. All left vertices are observed terminals; all right vertices are optional hidden terminals. For S on the left, **keep** the vertices in S, delete the other left vertices, and sum over all right deletions. The weight Q(S) is exactly the number of injective maps from S to its allowed right neighbors: the image specifies the undeleted right set uniquely. Isolated right vertices can be discarded.
+
+Let J(B) be the number of right vertices adjacent to every vertex in a nonempty left subset B. Then
+`Q(S) = sum over partitions π of S: product over B in π of [(-1)^(|B|-1) (|B|-1)! J(B)]`.
+For a direct proof, assign each u in S any neighbor and sum the signs of permutations of S that preserve the assignment. A fiber of size at least two makes its group sign sum zero; an injective assignment contributes one. Group the permutations by their cycle supports and then sum the choices of common neighbor along every cycle. This is the partition-lattice [Möbius inversion](https://webhomes.maths.ed.ac.uk/~v1ranick/papers/rota1.pdf) formula in this setting.
+
+If the maximum hidden degree is at most r, J(B) is zero for |B|>r. Query Q(S) for |S|≤r. In increasing order of size, subtract the contributions of proper partitions, and divide by the nonzero coefficient (-1)^(|S|-1)(|S|-1)! to recover J(S). In decreasing order of size, subtract the multiplicities of strict supersets from each J(S). This gives the number of right vertices with each exact nonempty neighborhood, determining H up to hidden relabeling and thus determining every Q(S). The query bound is the number of subsets of sizes 1 through r. For fixed r, recovery from the oracle is polynomial; this does not assert polynomial exact counting for unrestricted queries.
+
+There is also a weaker guarantee with **no** hidden-degree bound: two probes per pair are not needed, because the single and pair values already reveal the overlap graph via J({i,j})=Q({i})Q({j})-Q({i,j}). Its connected components are the finest product partition of the visible signature. Disjoint neighbor pools multiply, while cutting an overlap would contradict a single-pair product identity. This rule determines the partition, not the table within a component.
+
+The radius r for reconstructing the whole table is sharp as a uniform guarantee around the empty kept set. On r visible vertices, make one hidden vertex for each nonempty even neighborhood in one graph and each odd neighborhood in the other. Any proper nonempty B has equal numbers of even and odd supersets, by toggling a vertex outside B. The two tables agree at every proper S. But J at the full set differs by (-1)^r, and only the single-block term can detect it; the full-set counts differ by -(r-1)!. For r=3 this is the unweighted triangle of pair-neighborhoods versus a common hidden hub plus three private neighbors. Their single values are 2, pair values 3, and full values 2 versus 4.
+
+The regression recovers 100 random bounded-degree graphs using 1,755 exact probes, checks 3,216 settings independently, and tests the sharpness construction for r=2 through 6. This result is for the stated bipartite model, not for arbitrary signed factors or the nonbipartite projection counterexample above.
+
+<details>
+<summary>Exact oracle, recovery, and sharpness checks</summary>
+
+~~~js
+const pop=x=>{let k=0;for(;x;x&=x-1)k++;return k;};
+const fact=n=>{let m=1n;for(let i=2;i<=n;i++)m*=BigInt(i);return m;};
+function exactInjective(S,N){
+ const list=[];for(let a=S;a;a&=a-1)list.push(a&-a);
+ const memo=new Map();
+ function visit(i,used){
+  if(i===list.length)return 1n;
+  const key=i+':'+used;
+  if(memo.has(key))return memo.get(key);
+  let z=0n;N.forEach((B,j)=>{
+   const bit=1n<<BigInt(j);
+   if((B&list[i])&&!(bit&used))z+=visit(i+1,used|bit);
+  });
+  memo.set(key,z);return z;
+ }
+ return visit(0,0n);
+}
+function decode(n,r,query) {
+ const L=Array.from({length:1<<n},(_,i)=>i).filter(s=>s&&pop(s)<=r).sort((a,b)=>pop(a)-pop(b));
+ const J=new Map();let calls=0;
+ const mu=S=>BigInt(pop(S)%2?1:-1)*fact(pop(S)-1);
+ function part(S){
+  if(!S)return 1n;
+  const a=S&-S;
+  let z=0n;for(let B=S;B;B=(B-1)&S)if((B&a)&&J.has(B))z+=mu(B)*J.get(B)*part(S^B);
+  return z;
+ }
+ for(const S of L){
+  const z=query(S)-part(S),c=mu(S);calls++;
+  if(z%c!==0n||z/c<0n)throw Error('invalid intersection');
+  J.set(S,z/c);
+ }
+ const N=new Map();
+ for(const S of L.slice().reverse()){
+  let x=J.get(S);
+  for(const [B,c] of N)if((B&S)===S)x-=c;
+  if(x<0n)throw Error('negative multiplicity');
+  if(x)N.set(S,x);
+ }
+ return {N,calls};
+}
+let seed=98743;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)|0;return ((seed>>>8)>>>0)%n;}
+let instances=0,queries=0,compared=0;
+for(let t=0;t<100;t++){
+ const n=3+rng(4),r=1+rng(Math.min(n,4)),H=[];
+ for(let j=0;j<4+rng(5);j++){
+  let bits=0;for(let i=0;i<1+rng(r);i++)bits|=1<<rng(n);H.push(bits);
+ }
+ const {N,calls}=decode(n,r,S=>exactInjective(S,H)),V=[];
+ for(const [m,c] of N)for(let k=0n;k<c;k++)V.push(m);
+ if(String(V.sort((a,b)=>a-b))!==String(H.sort((a,b)=>a-b)))throw Error('neighborhoods');
+ for(let s=0;s<1<<n;s++){
+  if(exactInjective(s,H)!==exactInjective(s,V))throw Error('signature');
+  compared++;
+ }
+ instances++;queries+=calls;
+}
+const lower=[];
+for(let r=2;r<=6;r++){
+ const F=(1<<r)-1,E=[],O=[];
+ for(let s=1;s<=F;s++)(pop(s)%2?O:E).push(s);
+ for(let s=1;s<F;s++)if(exactInjective(s,E)!==exactInjective(s,O))throw Error('lower radius');
+ const gap=exactInjective(F,E)-exactInjective(F,O);
+ if(gap!==-fact(r-1))throw Error('top coefficient');
+ lower.push([r,String(gap)]);
+}
+console.log({instances,queries,compared,lower});
+~~~
+
+</details>
