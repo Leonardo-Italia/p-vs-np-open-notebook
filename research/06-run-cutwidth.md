@@ -5511,3 +5511,129 @@ for(const r of [12,512,8192]){
 ~~~
 
 </details>
+
+
+## Finding a solution in a prescribed binary switch product is NP-complete
+
+The universal checker above asks whether **every** tuple in a prescribed product of slots closes the cycle. The analogous existential question is NP-complete, even if the carry profile is supplied, every branching run has two permitted slots (its first and last), all branching runs are zero runs, and the maximum target run length is six. This concerns the *prescribed* product, not the unrestricted choice of every slot in each run.
+
+Reduce from positive ONE-IN-THREE SAT, the ternary relation in [Schaefer, 1978, Section 2](https://www.khoury.northeastern.edu/home/lieber/courses/csg260/f06/materials/papers/max-sat/p216-schaefer.pdf). For the run-length bound, replace each occurrence of a variable by a separate copy. Tie successive copies $x,y$ by the two clauses `EO(x,p,q)` and `EO(y,p,q)`, where the two auxiliaries are fresh per tie. Subtracting the equations gives $x=y$; either common value extends to the auxiliaries. An occurrence copy then appears at most three times, each auxiliary appears twice, and each clause has three distinct variables. This preprocessing preserves feasibility, not necessarily counts.
+
+For each variable write a zero run in numerical order: the lower slot $L$, one column per clause occurrence, a private column $P$, and the higher slot $H$. Its supplied carries are $0$ in and $1$ out. Choose $L$ for false and $H$ for true. In this direction a column strictly before the switch has degree zero, the switch has degree two, and a column after it has degree one. Follow the zero run by three target-one columns: the first returns the carry to zero and has degree zero, while the other two keep it at zero and have degree one. Finally, for each clause append the target bits `011` with all boundary carries zero, supplying one more degree-zero anchor and two degree-one spacers. All these blocks start and end at carry zero on their exterior. The target starts and ends with the prescribed legal exterior carry zero. The resulting bit order has zero runs of length at most six and one runs of length three; each new block starts at a zero.
+
+Now form the selection cycle in a different order. Every block has six columns and begins with its own degree-zero anchor; concatenate the blocks and close the cycle. Denote by $g_1,g_2$ its respective degree-one spacers. Use these two orders:
+
+- **Variable:** `anchor, P, L, g1, H, g2`.
+- **Clause:** `anchor, occurrence1, g1, occurrence2, g2, occurrence3`.
+
+To verify the constraints, call a degree-zero or degree-two column a pin, with pin bit equal to half its degree. At absolute cycle position $i$, give it colour `pin bit xor (i mod 2)`. Between pins, degree-one columns toggle each edge bit. Two successive pins therefore permit precisely the same intervening assignment if and only if their colours differ. This also applies over the closing seam because the cycle length is even. Each anchor has colour zero, and because an anchor fixes both its incident edges, every valid tuple has exactly one selected edge set.
+
+In a variable block, if $L$ is chosen, its lone interior pin is $L$, of colour one. If $H$ is chosen, the three interior pins $P,L,H$ have colours $1,0,1$. Either word connects the two colour-zero anchors. This private block is essential: it deals with the **actual switch columns**, not just with passive tests of their slot choices. In a clause block each true occurrence is a degree-zero pin at odd position, hence has colour one, and each false occurrence is not a pin. Zero true occurrences leave adjacent anchors of equal colour. Two or three true occurrences leave consecutive interior pins of equal colour. Exactly one true occurrence is the only case in which the interval closes.
+
+The instance has $6(r+m)$ columns for $r$ variables and $m$ clauses after occurrence splitting. A satisfying assignment and an accepting slot tuple correspond through the two choices, and the numerical edge weights are $2^i+2^j$ for all successive columns in the explicit simple cycle. Constructing the instance takes polynomial bit size; membership in NP follows from verifying the selected cycle edges and the prescribed profile and slot restrictions, or from the linear two-seed degree scan given the tuple. The reduction from an already bounded formula gives one accepted tuple per satisfying assignment. We do not infer a parsimonious reduction from the *unbounded* input through the auxiliary ties.
+
+This separates two queries on exactly the same representation: certifying a whole rectangle is fast, whereas finding a single feasible tuple is NP-hard. The bounded run length and binary domains alone are therefore not sufficient hypotheses for a polynomial mixed-product witness algorithm, unless P=NP. It does not settle P vs NP, say that all instances are hard, or imply any worst-case exponent without a further assumption.
+
+The test below builds physical numerical columns, evaluates required degrees from actual carries and verifies each returned edge subset by its BigInt sum. It compares 42,630 binary tuples on 350 formulas and 16,552 additional tuples through four bounded-occurrence checks. A separate numerical meet-in-the-middle search over subsets verifies three small cases before filtering on profile and designated slots; one has an unrestricted solution but no solution in the specified product. A structural stress instance has 47,928 columns.
+
+<details>
+<summary>Physical compiler, two independent numerical checks, and occurrence splitting</summary>
+
+~~~js
+function compile(n,C){
+ const T=[], mk=t=>(T.push(t),T.length-1);
+ const O=C.map(q=>q.map(()=>-1)), V=[], K=[];
+ const occ=Array.from({length:n},()=>[]);
+ C.forEach((q,j)=>q.forEach((v,k)=>occ[v].push([j,k])));
+ for(let i=0;i<n;i++){
+  const L=mk(0);for(const [j,k] of occ[i])O[j][k]=mk(0);
+  const P=mk(0),H=mk(0),A=mk(1),G=mk(1),F=mk(1);
+  V.push({L,H,A});K.push([A,P,L,G,H,F]);
+ }
+ for(const [x,y,z] of O)K.push([mk(0),x,mk(1),y,mk(1),z]);
+ const perm=K.flat(), N=T.length;
+ if(perm.length!==N||new Set(perm).size!==N||N!==6*(n+C.length))throw Error('columns');
+ const big=i=>1n<<BigInt(i);
+ return {V,T,perm,N,target:T.reduce((s,t,i)=>s+BigInt(t)*big(i),0n),weights:perm.map((p,i)=>big(p)+big(perm[(i+1)%N]))};
+}
+function ok(C,x){return C.every(q=>q.reduce((s,v)=>s+x[v],0)===1);}
+function physical(F,x){
+ const {V,T,perm,N,target,weights}=F,c=Array(N+1).fill(0);
+ V.forEach(({L,H,A},i)=>{for(let j=(x[i]?H:L)+1;j<=A;j++)c[j]=1});
+ const d=T.map((t,i)=>t+2*c[i+1]-c[i]);let count=0;
+ for(let seed=0;seed<2;seed++){
+  let b=seed,s=0n,k=0;
+  for(;k<N;k++){
+   b=d[perm[k]]-b;if(b<0||b>1)break;
+   if(b)s+=weights[k];
+  }
+  if(k===N&&b===seed){if(s!==target)throw Error('reconstructed sum');count++;}
+ }
+ return count;
+}
+function split(n,C){
+ const A=Array.from({length:n},()=>[]);let m=0;
+ const Z=C.map(q=>q.map(v=>(A[v].push(m),m++)));
+ for(const a of A)for(let i=1;i<a.length;i++){
+  const p=m++,q=m++;Z.push([a[i-1],p,q],[a[i],p,q]);
+ }
+ return {m,Z};
+}
+function fromSums(F){
+ const {V,T,perm,N,target,weights}=F,k=Math.floor(N/2);
+ function list(lo,hi){
+  let out=[[0n,0]];
+  for(let i=lo;i<hi;i++)out=out.concat(out.map(([v,m])=>[v+weights[i],m|(1<<i)]));
+  return out;
+ }
+ const M=new Map();for(const [v,x] of list(0,k)){
+  if(!M.has(v))M.set(v,[]);M.get(v).push(x);
+ }
+ let all=0,restricted=0;
+ for(const [s,y] of list(k,N))for(const x of M.get(target-s)??[]){
+  all++;const flag=x|y,B=Array(N).fill(0);
+  for(let i=0;i<N;i++)if(flag>>i&1){B[perm[i]]++;B[perm[(i+1)%N]]++;}
+  const pair=new Map(V.map(v=>[v.L,v.H]));
+  let c=0,valid=true;
+  for(let i=0;i<N;){
+   const H=pair.get(i);
+   if(H!==undefined){
+    const sw=[];for(let j=i;j<=H;j++){
+     const next=(B[j]+c-T[j])/2;if(next!==c)sw.push(j);c=next;
+    }
+    valid&&=c===1&&sw.length===1&&(sw[0]===i||sw[0]===H);i=H+1;
+   }else{
+    c=(B[i]+c-T[i])/2;valid&&=c===0;i++;
+   }
+  }
+  if(valid)restricted++;
+ }
+ return [all,restricted];
+}
+let random=923123;function rng(n){random=(Math.imul(random,1664525)+1013904223)>>>0;return Number(BigInt(random>>>7)%BigInt(n));}
+function all(n,fn){for(let k=0;k<2**n;k++)fn(Array.from({length:n},(_,i)=>k>>i&1));}
+let tested=0, pos=0, maxN=0;
+for(let k=0;k<350;k++){
+ const n=1+rng(9), C=Array.from({length:1+rng(11)},()=>Array.from({length:3},()=>rng(n))),F=compile(n,C);
+ maxN=Math.max(maxN,F.N);
+ all(n,x=>{tested++;const a=Number(ok(C,x));pos+=a;if(physical(F,x)!==a)throw Error('profile count');});
+}
+for(const [n,C] of [[3,[[0,1,2]]],[3,[[0,1,2],[0,2,1]]],[2,[[0,0,1],[0,1,1]]]]){
+ let expected=0;all(n,x=>expected+=Number(ok(C,x)));
+ const actual=fromSums(compile(n,C));if(expected!==actual[1])throw Error('subset sums');
+ print([n,C,actual]);
+}
+let sides=0;
+for(const [n,C] of [[2,[[0,0,1],[0,1,1]]],[1,[[0,0,0]]],[2,[[0,1,1]]],[3,[[0,1,2]]]]){
+ const {m,Z}=split(n,C),F=compile(m,Z),collect=new Set();
+ if(Math.max(...Z.flat().map(v=>Z.flat().filter(x=>x===v).length))>3||F.T.join('').match(/0{7,}|1{4,}/))throw Error('bounded profile');
+ if(Z.some(r=>new Set(r).size!==3))throw Error('distinct positions');
+ all(m,x=>{sides++;const a=Number(ok(Z,x));if(physical(F,x)!==a)throw Error('split profile');if(a)collect.add(x.slice(0,C.length*3).join(''));});
+ all(n,x=>{if(collect.has(C.flat().map(v=>x[v]).join(''))!==ok(C,x))throw Error('split projection');});
+}
+const C=Array.from({length:500},()=>[0,1,2]), {m,Z}=split(3,C), F=compile(m,Z);
+if(F.T.join('').match(/0{7,}|1{4,}/)||new Set(F.perm).size!==F.N)throw Error('stress');
+print({tested,pos,maxN,sides,stress:F.N});
+~~~
+
+</details>
