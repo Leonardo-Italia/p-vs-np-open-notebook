@@ -7311,3 +7311,161 @@ print({words,seams,cyclic,flips,comparisons,longCycle:H});
 ~~~
 
 </details>
+
+
+## Linear contraction on rooted interval certificates
+
+There is a different linear-arithmetic case which need not have small crossing-event rank, small axis-deletion budget, or small live-axis width. The order of the columns, not just the multiplicity graph, specifies the contraction.
+
+Give a rooted forest on the changing binary axes. For axis $v$, let $J_v$ be the hull of all changing columns belonging to $v$ or its descendants in the linear word. Use a dummy root for the whole word if there are multiple components or external constants. Require:
+
+- the hulls of siblings are pairwise disjoint;
+- the only changing axis allowed inside $J_v$ from outside its subtree is its parent.
+
+Call this a rooted interval certificate. A descendant hull is automatically included in its ancestor's hull. It suffices to check the second condition on the **exposed** columns of each hull, that is, those left after skipping child hulls: at every such column the axis must be the current one or its parent. Indeed, the parent of a proper descendant is still inside the current subtree. The simple crossing graph is a subgraph of the edges of the certificate forest. Incomparable axes have disjoint hulls. For an ancestor at distance at least two, there is no ancestral port in the descendant hull, so those two axes cannot alternate.
+
+**Contraction.** For each nonroot axis $v$, its block sends two $2\times2$ matrices to its parent, indexed by the parent's fixed bit. For each such bit, fix $v$'s own bit temporarily and multiply the column matrices of the exposed positions, in order, inserting each child matrix indexed by $v$'s bit in the appropriate slot. Each local exposed matrix is determined by one of the two bits or is constant. Sum the two resulting products over $v$'s bit. At the dummy root multiply the top-level blocks and constants and take the trace, with neither a root spin nor a parent spin. This is just distributivity of matrix multiplication, with full order preserved. Every changing axis is summed exactly once, and its bit is consistently used in its own block and wherever it appears inside a child. Its two bit values differ at at least one actual column, so the usual uniqueness of an axis assignment given a feasible degree vector is preserved.
+
+Compute extrema in one postorder traversal. Bucket the children by their integer starting columns, reject overlapping consecutive siblings, then traverse each exposed column and child slot exactly once. This verifies the supplied certificate and performs the contraction in $O(N)$ structural work, $O(N)$ matrix operations and $O(N)$ space, counting arithmetic operations rather than bit operations. It does not claim that every simple crossing forest has a certificate or that one can always find it in linear time given only a cyclic word.
+
+**A connected separation.** Take the path on $2h+1$ axes rooted at its midpoint, so that it has two arms of length $h$. Define $W_v$ recursively: start with $v$, and for each child $u$ append the block $u\,v\,u\,v\,W_u\,v$. The whole word is $W_{\rm root}$. Each nonroot hull begins with the first $u$ in its parent's wrapper and ends at the end of $W_u$. Thus the certificate holds. On an edge $uv$ the cyclic two-label projection has exactly three runs of each label, so that edge has at least three crossing events **at every seam**. No other pair crosses. The minimum cycle rank over seams is at least $4h$. The minimum number of axes to condition into an event forest is exactly $h$: every edge of the path has a parallel obligation, a matching of size $h$ gives the lower bound, and the alternating internal vertices give a cover of size $h$.
+
+Moreover the minimum possible maximum **live-axis width** over all circular starts is at least $h$. Here a live axis has a port on each side of the current prefix cut in the linear order from the selected seam. The two complete wrappers of the root's children occupy disjoint intervals, so one arm's wrapper is uncut by the seam. Use the cut there immediately before the deepest leaf's one-symbol recursive word. Its $h$ arm axes all have ports before and after that cut **within the uncut interval**: a proper ancestor has its own preceding symbol and its child wrapper's final symbol, and the deepest leaf has a preceding occurrence in its wrapper and its final occurrence immediately after the cut. The claim does not identify this axis width with the earlier numerical *run graph* cutwidth; it concerns a direct scan of this degree word. The nested contraction nevertheless only keeps a parent bit and a boundary matrix per block. In particular this is a separation for connected crossing graphs, not just a collection of easy components combined independently.
+
+**Checks.** Generated 800 mixed degree words with a certificate and compared against full axis enumeration, then tested the certificate criterion independently on 1,500 other words and compared every accepted small case with direct enumeration of edge subsets. There were 776,434 direct subset candidates and 572 positive cases across the two sets. Independently checked the simple crossing graph and the live-width lower bound at all seams for arm lengths 1 through 18. The 60,001-axis stress word had 360,001 changing ports, two feasible edge sets, and used 1,679,995 matrix products. These are checks on the degree-word interface; this separation does not assert numerical realization by actual carry runs.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+const I=[1n,0n,0n,1n],mat=[[1n,0n,0n,0n],[0n,1n,1n,0n],[0n,0n,0n,1n]];
+const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]];
+const sum=(a,b)=>a.map((x,i)=>x+b[i]);
+const active=p=>Array.isArray(p)&&p[1]!==p[2];
+function count(W,par){
+ const N=W.length,A=par.length,root=A,children=Array.from({length:A+1},()=>[]);
+ for(let v=0;v<A;v++){
+  const p=par[v];if(p>=A||p< -1||p===v)return null;
+  children[p<0?root:p].push(v);
+ }
+ const tour=[root];for(let i=0;i<tour.length;i++)for(const c of children[tour[i]])tour.push(c);
+ if(tour.length!==A+1)return null;
+ const lo=Array(A+1).fill(N),hi=Array(A+1).fill(-1);
+ W.forEach((p,i)=>{if(active(p)){lo[p[0]]=Math.min(lo[p[0]],i);hi[p[0]]=i;}});
+ if(lo.length>A+1||lo.slice(0,A).some((x,i)=>x===N||!Number.isInteger(hi[i])))return null;
+ for(let j=A;j>0;j--){
+  const v=tour[j],p=par[v]<0?root:par[v];
+  lo[p]=Math.min(lo[p],lo[v]);hi[p]=Math.max(hi[p],hi[v]);
+ }
+ lo[root]=0;hi[root]=N-1;
+ const order=Array.from({length:N},()=>[]);
+ for(let v=0;v<A;v++)order[lo[v]].push(v);
+ for(let v=0;v<=A;v++)children[v]=[];
+ for(const L of order)for(const v of L)children[par[v]<0?root:par[v]].push(v);
+ const D=[];let ops=0;
+ for(let j=A;j>=0;j--){
+  const v=tour[j],p=v===root?-1:par[v],L=children[v];
+  for(let i=1;i<L.length;i++)if(lo[L[i]]<=hi[L[i-1]])return null;
+  const F=Array(4).fill(I);
+  for(let i=lo[v],k=0;i<=hi[v];){
+   const u=L[k],q=W[i],isChild=u!==undefined&&i===lo[u];
+   if(!isChild&&active(q)&&q[0]!==v&&q[0]!==p)return null;
+   for(let r=0;r<(p<0?1:2);r++)for(let t=0;t<(v===root?1:2);t++){
+    const x=isChild?D[u][t]:mat[Array.isArray(q)?q[active(q)?1+(q[0]===v?t:r):1]:q];
+    F[2*r+t]=mul(F[2*r+t],x);ops++;
+   }
+   if(isChild){i=hi[u]+1;k++;}else i++;
+  }
+  D[v]=v===root?F[0]:[sum(F[0],F[1]),p<0?null:sum(F[2],F[3])];
+ }
+ return {count:D[root][0]+D[root][3],ops};
+}
+function brute(W){
+ let s=0n;const n=W.length;
+ for(let e=0;e<2**n;e++){
+  const val=new Map();
+  if(W.every((p,i)=>{
+   const d=(e>>i&1)+(e>>((i+1)%n)&1);
+   if(!active(p))return d===(Array.isArray(p)?p[1]:p);
+   const [a,l,h]=p,x=+(d===h);
+   if(d!==l&&d!==h||val.has(a)&&val.get(a)!==x)return false;
+   val.set(a,x);return true;
+  }))s++;
+ }
+ return s;
+}
+function exact(W,axes){
+ const P=new Map(axes.map((a,i)=>[a,i]));let s=0n;
+ for(let m=0;m<2**axes.length;m++){
+  let F=I;
+  for(const p of W)F=mul(F,mat[Array.isArray(p)?p[active(p)?1+(m>>P.get(p[0])&1):1]:p]);
+  s+=F[0]+F[3];
+ }
+ return s;
+}
+function word(par){
+ const C=par.map(()=>[]),S=[],W=[];
+ for(let a=0;a<par.length;a++)if(par[a]<0)S.push(a);else C[par[a]].push(a);
+ S.reverse();
+ while(S.length){
+  const u=S.pop();if(u<0){W.push(~u);continue;}
+  W.push(u);
+  for(const v of [...C[u]].reverse())S.push(~u,v,~u,~v,~u,~v);
+ }
+ return W;
+}
+let seed=2026121104;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let mixed=0,random=0,masks=0,positive=0,rejected=0;
+function decorate(Q){
+ return Q.map(a=>{const l=rng(3),h=(l+1+rng(2))%3;return a<0?rng(3):[a,l,h];});
+}
+for(let j=0;j<800;j++){
+ const A=1+rng(8),P=Array.from({length:A},(_,i)=>i&&rng(5)?rng(i):-1);
+ const W=decorate(word(P));
+ for(let k=rng(5);k>0;k--)W.splice(rng(W.length+1),0,rng(3));
+ const z=count(W,P);if(!z||z.count!==exact(W,P.map((_,i)=>i)))throw Error('grammar');
+ if(W.length<15){if(z.count!==brute(W))throw Error('grammar masks');masks+=2**W.length;}
+ mixed++;positive+=+(z.count>0n);
+}
+for(let j=0;j<1500;j++){
+ const A=1+rng(4),P=Array.from({length:A},(_,i)=>i&&rng(5)?rng(i):-1);
+ const Q=P.map((_,i)=>i);
+ for(let k=rng(9);k>0;k--)Q.splice(rng(Q.length+1),0,rng(A+1)-1);
+ const W=decorate(Q),z=count(W,P);
+ const inside=(a,d)=>{for(let v=d;v>=0;v=P[v])if(v===a)return true;return false;};
+ const J=P.map((_,a)=>Q.map((d,i)=>d>=0&&inside(a,d)?i:-1).filter(i=>i>=0));
+ let ok=true;for(let a=0;a<A;a++)for(let i=J[a][0];i<=J[a].at(-1);i++){
+  if(Q[i]>=0&&Q[i]!==P[a]&&!inside(a,Q[i]))ok=false;
+  for(let b=0;b<a;b++)if(!inside(a,b)&&!inside(b,a)&&J[b][0]<=i&&i<=J[b].at(-1))ok=false;
+ }
+ if(Boolean(z)!==ok)throw Error('recognition');
+ if(!z){rejected++;continue;}
+ if(z.count!==brute(W))throw Error('random masks');
+ random++;positive+=+(z.count>0n);masks+=2**W.length;
+}
+function arms(h){return [-1,...Array.from({length:2*h},(_,i)=>i===h?0:i)];}
+for(let h=1;h<=18;h++){
+ const P=arms(h),Q=word(P);
+ for(let a=0;a<P.length;a++)for(let b=0;b<a;b++){
+  const Z=Q.filter(x=>x===a||x===b);
+  const runs=Z.filter((x,i)=>x!==Z[(i+Z.length-1)%Z.length]).length;
+  if((P[a]===b||P[b]===a)?runs!==6:runs!==2)throw Error('cross graph');
+ }
+ for(let s=0;s<Q.length;s++){
+  const W=Q.slice(s).concat(Q.slice(0,s)),R=new Map();
+  for(const a of W)R.set(a,(R.get(a)??0)+1);
+  let live=0,high=0;const U=new Set();
+  for(const a of W){
+   const r=R.get(a)-1;R.set(a,r);if(r&&!U.has(a)){U.add(a);live++;}
+   if(!r&&U.delete(a))live--;high=Math.max(high,live);
+  }
+  if(high<h)throw Error('seam unexpectedly small');
+ }
+}
+const h=30000,P=arms(h),W=word(P).map(a=>[a,0,2]),z=count(W,P);
+if(!z||z.count!==2n||z.ops>4*(W.length+P.length))throw Error('long arms');
+print({mixed,random,rejected,positive,masks,stressPorts:W.length,ops:z.ops,coverAtLeast:h,liveAtLeast:h});
+~~~
+
+</details>
