@@ -6893,3 +6893,183 @@ print({words,seams,cutoffs,varying,zeroVarying,starN:tier.length,starCrossings:[
 ~~~
 
 </details>
+
+
+## Minimizing conditioned axes rather than crossing cycles
+
+The cycle-rank budget can be much larger than the number of binary axes one actually needs to condition. Suppose the **simple** crossing graph $G$ is a forest. At a given seam define $H_s$ to have just those edges of $G$ whose crossing-event multiplicity is at least two. The minimum number of axes to condition to leave an event forest is exactly the minimum vertex-cover size of $H_s$. This holds because every parallel pair makes a cycle, so one of its axes must be fixed; and after removing a cover, the graph has neither parallel edges nor any simple cycle. Conditioning an axis deletes all its wire segments, and no new crossing is introduced among the remaining axes. Recover a cover at a selected seam by the ordinary two-state tree traceback, then evaluate the remaining event forest once per assignment of the cover bits. Each original choice vector belongs to just one branch.
+
+In particular, on $h$ distinct leaves take the cyclic concatenation of the blocks $a b_i a b_i a b_i$, one per leaf. Leaves do not cross each other because their ports lie in disjoint blocks. Each projection onto $a,b_i$ has three cyclic runs of each label, so the multiplicity is at least three at **every** seam. The rank is at least $2h$ at every seam, but conditioning the single center $a$ always suffices. Thus optimizing the seam for cycle rank cannot remove this separation.
+
+**An exact seam sweep for the cover budget.** An edge with at least three runs per label belongs to every $H_s$. For an edge with two runs per label, the preceding interval sweep gives precisely its membership intervals. The total number of interval endpoints is $O(\sum_{ab\in E(G)}\min(n_a,n_b))=O(N)$ for a forest. Process seam indices in order, and update a dynamic tree DP only when an edge interval starts or ends. Batch events at the same seam (or process removals before additions) before recording the cover size.
+
+For completeness, root each component of $G$, and let $F_v(t)$ be the minimum cost in the subtree of $v$ given its cover bit $t\in\{0,1\}$. An edge from $v$ to child $w$ contributes $\min(F_w(0),F_w(1))$ to both parent states if inactive. If active, the contribution to state 0 is $F_w(1)$ and to state 1 it is still $\min(F_w(0),F_w(1))$. Add $t$ for the vertex itself. Choose each largest subtree child as heavy, using the standard heavy-path size argument (cf. [Sleator and Tarjan, Dynamic Trees](https://www.cs.cmu.edu/~sleator/papers/dynamic-trees.pdf)). Let $g_v(t)$ include the vertex and all light children. The step down a heavy chain is a $2\times2$ min-plus matrix: entry $(t,u)$ is $g_v(t)$, except that $(0,0)$ is infinite when the heavy edge is active. At the end of the chain use the vector $(0,0)$ so a terminal vertex returns exactly $g_v$. Ordered segment-tree products give both costs at the head of any heavy chain. Flipping a heavy edge changes only its parent matrix. Flipping a light edge changes only its parent's light-child aggregate. After either flip, propagate changes of the chain-head costs upwards across light edges, updating the next parent aggregate in constant time from the two old and two new costs. There are $O(\log(N+1))$ light edges on any root path, and each requires $O(\log(N+1))$ work for segment-tree operations. Sum the minima over the component roots by updating the affected root's old and new contribution. A single traceback at the minimizing seam recovers an optimal cover.
+
+No assumption about access to $G$ is necessary. Use the preceding chord sweep at any reference seam, coalescing reports for an already-known pair, and stop if a new simple edge closes a cycle. While the discovered simple graph is a forest, the running total of reports is at most twice the sum of $\min(n_a,n_b)$ over its discovered edges, since the total multiplicity at this seam is at most $2k-2$. This sum is at most $N$ even with a partially discovered forest. Thus the sweep processes at most $2N+1$ reports **even before a rejection**. The resulting total bound for the cover sweep and traceback is $O(N\log^2(N+1))$ time and $O(N)$ space, using constant-time arithmetic on integer costs bounded by $N$ and the separate infinity sentinel. Counting afterwards has $2^{\min_s \tau(H_s)}$ branches and $O(N)$ matrix arithmetic per branch. Structural preprocessing for those branches can be done by restricting the same crossing drawing to the surviving axes, since the cover is independent of its assigned bits.
+
+This gives the exact deletion budget only **under the simple-forest promise**. With simple cycles present, covering just the parallel edges is not sufficient. Neither parameter is claimed necessary for arbitrary counting algorithms.
+
+**Checks.** All nonempty three-label words up to length eight, plus 2,000 random cyclic words with constant positions. The independent routine enumerated chord pairs and all possible covers at each accepted seam: 79,479 seams, 1,013,977 cover subsets, 1,489 cyclic graphs rejected. The changing path test exercised 47,996 updates. The persistent 12,000-leaf star exercised 47,999 crossing reports on 72,000 ports and had deletion budget one at every seam.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+function forestCover(W){
+ const n=W.length,P=[],id=new Map(),X=W.map(a=>{
+  if(a<0)return -1;
+  if(!id.has(a)){id.set(a,P.length);P.push([]);}return id.get(a);
+ });
+ X.forEach((a,i)=>{if(a>=0)P[a].push(i);});
+ const A=P.length,L=[],R=[],adj=P.map(()=>new Set()),U=P.map((_,i)=>i),wt=P.map(()=>1);
+ P.forEach((Q,a)=>{for(let j=1;j<Q.length;j++){L[Q[j]]=Q[j-1];R[Q[j-1]]=Q[j];}});
+ const root=a=>{while(U[a]!==a){U[a]=U[U[a]];a=U[a];}return a;};
+ const prev=[],next=[];let hottest=-1,reports=0;
+ for(let i=0;i<n;i++){
+  const l=L[i];
+  if(l!==undefined){
+   for(let j=next[l];j!==-1;j=next[j]){
+    reports++;const a=X[i],b=X[j];
+    if(adj[a].has(b))continue;
+    let u=root(a),v=root(b);if(u===v)return null;
+    if(wt[u]<wt[v])[u,v]=[v,u];U[v]=u;wt[u]+=wt[v];
+    adj[a].add(b);adj[b].add(a);
+   }
+   if(prev[l]!==-1)next[prev[l]]=next[l];
+   if(next[l]!==-1)prev[next[l]]=prev[l];else hottest=prev[l];
+  }
+  if(R[i]!==undefined){prev[i]=hottest;next[i]=-1;if(hottest!==-1)next[hottest]=i;hottest=i;}
+ }
+ const par=Array(A).fill(-2),heavy=Array(A).fill(-1),size=Array(A).fill(1),order=[],roots=[];
+ for(let a=0;a<A;a++)if(par[a]===-2){
+  roots.push(a);par[a]=-1;const l=order.length;order.push(a);
+  for(let i=l;i<order.length;i++)for(const b of adj[order[i]])if(b!==par[order[i]]){
+   par[b]=order[i];order.push(b);
+  }
+ }
+ for(let i=A-1;i>=0;i--){
+  const v=order[i],p=par[v];if(p<0)continue;size[p]+=size[v];
+  if(heavy[p]<0||size[v]>size[heavy[p]])heavy[p]=v;
+ }
+ const head=[],tail=[],pos=[];let idx=0;
+ for(const v of order)if(par[v]<0||heavy[par[v]]!==v){
+  for(let u=v;u>=0;u=heavy[u]){head[u]=v;pos[u]=idx++;}
+  tail[v]=idx;
+ }
+ const I=[0,Infinity,Infinity,0],active=Array(A).fill(false),g=P.map(()=>[0,1]);
+ const mat=v=>{
+  const [a,b]=g[v];
+  return [heavy[v]>=0&&active[heavy[v]]?Infinity:a,a,b,b];
+ };
+ function mul(x,y){
+  return [Math.min(x[0]+y[0],x[1]+y[2]),Math.min(x[0]+y[1],x[1]+y[3]),
+          Math.min(x[2]+y[0],x[3]+y[2]),Math.min(x[2]+y[1],x[3]+y[3])];
+ }
+ let N=1;while(N<A)N*=2;
+ const seg=Array(2*N).fill(I);for(let i=0;i<A;i++)seg[pos[i]+N]=mat(i);
+ for(let i=N-1;i;i--)seg[i]=mul(seg[2*i],seg[2*i+1]);
+ function put(v){
+  let i=pos[v]+N;seg[i]=mat(v);
+  for(i>>=1;i;i>>=1)seg[i]=mul(seg[2*i],seg[2*i+1]);
+ }
+ function dp(h){
+  let l=pos[h]+N,r=tail[h]+N,x=I,y=I;
+  for(;l<r;l>>=1,r>>=1){if(l&1)x=mul(x,seg[l++]);if(r&1)y=mul(seg[--r],y);}
+  const M=mul(x,y);return [Math.min(M[0],M[1]),Math.min(M[2],M[3])];
+ }
+ let total=0,updates=0;
+ const mn=x=>Math.min(x[0],x[1]);
+ function set(c,b){
+  const pp=par[c];if(active[c]===b)return;updates++;
+  if(heavy[pp]===c)active[c]=b;
+  else{
+   const d=dp(c);g[pp][0]+=(b?d[1]:mn(d))-(active[c]?d[1]:mn(d));active[c]=b;
+  }
+  for(let p=pp;p>=0;){
+   const h=head[p],before=dp(h);put(p);const after=dp(h);
+   const delta=mn(after)-mn(before);p=par[h];
+   if(p<0){total+=delta;break;}
+   g[p][0]+=active[h]?after[1]-before[1]:delta;g[p][1]+=delta;
+  }
+ }
+ const events=Array.from({length:n},()=>[]);
+ function lower(Q,x){
+  let i=0,j=Q.length;while(i<j){const m=(i+j)>>1;if(Q[m]<x)i=m+1;else j=m;}return i;
+ }
+ for(let c=0;c<A;c++){
+  const p=par[c];if(p<0)continue;
+  let B=P[c],C=P[p];if(B.length>C.length)[B,C]=[C,B];
+  let k=0;const same=[];
+  for(let i=0;i<B.length;i++){
+   const x=B[i],y=B[(i+1)%B.length],u=lower(C,x),v=lower(C,y);
+   const d=x<y?v-u:C.length-u+v;
+   if(d===0)same.push([x,y]);else {k++;if(d>1)same.push([C[u%C.length],C[(v+C.length-1)%C.length]]);}
+  }
+  if(k<2)throw Error('simple edge');
+  if(k>2)set(c,true);else{
+   for(const [x,y] of same){
+    if(x===y)continue;
+    if(x>y)set(c,true);
+    if(x+1<n)events[x+1].push([c,true]);
+    if(y+1<n)events[y+1].push([c,false]);
+   }
+  }
+ }
+ const at=events.map(E=>{for(const [v,b] of E)if(!b)set(v,false);for(const [v,b] of E)if(b)set(v,true);return total;});
+ let minimum=Infinity,seam=-1;at.forEach((v,i)=>{if(v<minimum){minimum=v;seam=i;}});
+ return {seam,minimum,at,reports,updates};
+}
+function brute(W){
+ const A=[...new Set(W.filter(a=>a>=0))],E=A.map(()=>new Set()),D=[];
+ for(let s=0;s<W.length;s++){
+  const prev=new Map(),C=[],bad=[];
+  for(let i=0;i<W.length;i++){
+   const a=A.indexOf(W[(i+s)%W.length]);if(a<0)continue;
+   if(prev.has(a))C.push([prev.get(a),i,a]);prev.set(a,i);
+  }
+  const M=new Map();for(let i=0;i<C.length;i++)for(let j=0;j<i;j++){
+   const [l,h,a]=C[i],[x,y,b]=C[j];
+   if(!((l<x&&x<h&&h<y)||(x<l&&l<y&&y<h)))continue;
+   E[a].add(b);E[b].add(a);const m=Math.min(a,b)*A.length+Math.max(a,b);
+   M.set(m,(M.get(m)??0)+1);if(M.get(m)===2)bad.push((1<<a)|(1<<b));
+  }
+  D.push(bad);
+ }
+ const seen=new Set();function visit(a,p){if(seen.has(a))return false;seen.add(a);
+  for(const b of E[a])if(b!==p&&!visit(b,a))return false;return true;
+ }
+ for(let i=0;i<A.length;i++)if(!seen.has(i)&&!visit(i,-1))return null;
+ const pop=m=>{let k=0;while(m){m&=m-1;k++;}return k;};
+ return D.map(E=>{let min=A.length;for(let m=0;m<2**A.length;m++)
+  if(E.every(e=>m&e))min=Math.min(min,pop(m));return min;
+ });
+}
+let words=0,seams=0,covers=0,rejected=0,varying=0;
+function check(W){
+ const d=brute(W),z=forestCover(W);
+ if((d===null)!==(z===null))throw Error('forest');
+ if(!z){rejected++;return;}
+ if(z.at.some((v,i)=>v!==d[i])||z.minimum!==Math.min(...d)||d[z.seam]!==z.minimum)throw Error(JSON.stringify({W,d,z}));
+ words++;seams+=W.length;covers+=W.length*2**new Set(W.filter(a=>a>=0)).size;
+ varying+=+(Math.min(...d)!==Math.max(...d));
+}
+for(let n=1;n<=8;n++)for(let i=0;i<3**n;i++){
+ let k=i;check(Array.from({length:n},()=>{const r=k%3;k=(k-r)/3;return r;}));
+}
+let seed=2026121102;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+for(let k=0;k<2000;k++){
+ const n=1+rng(26),a=2+rng(9);check(Array.from({length:n},()=>rng(a+1)-1));
+}
+const h=12000,V=Array.from({length:h},(_,i)=>i+1);
+const S=[0,...V,0,...V.slice().reverse(),0,...V,0];
+if(forestCover(S)!==null)throw Error('cyclic stress');
+const local=V.flatMap(b=>[0,b,0,b,0,b]);
+const z=forestCover(local);if(!z||z.minimum!==1||z.at.some(x=>x!==1))throw Error('persistent star');
+const ladder=[0,0];for(let i=1;i<h;i++)ladder.push(i,i,i-1);ladder.push(h-1);
+const y=forestCover(ladder);
+if(!y||y.minimum!==0||Math.max(...y.at)!==1)throw Error('changing path');
+print({words,seams,covers,rejected,varying,pathUpdates:y.updates,persistentPorts:local.length,persistentReports:z.reports});
+~~~
+
+</details>
