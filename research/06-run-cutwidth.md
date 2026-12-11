@@ -9475,3 +9475,139 @@ print({integerChecks:4,numericalNodes,stressColumns:stress.F.T.length});
 ~~~
 
 </details>
+
+## When many three-occurrence variables still have a small interface
+
+**With a supplied profile of maximum run length two, feasibility and witness recovery take $2^{w+1}\operatorname{poly}(N)$ time given an elimination order of width $w$ for the interaction graph below. The same parameter gives a randomized relative approximation for the count in $2^{O(w)}\operatorname{poly}(N,1/\varepsilon,\log(1/\delta))$ time.** This does not require the number of variables with more than two occurrences to be bounded. The construction works for any multiplicity, by treating all variables above two in the same way.
+
+**Separate the matching blocks.** Normalize to residual signed exact-one rows, whose demands are zero or one; reject an inconsistent normalization or a negative demand. Let $H$ be the surviving representatives with at least three literal positions. Make one vertex per row and join two rows when they share a representative outside $H$. A representative outside $H$ which survives in any row belongs to a unique component, including the case of two positions in one row. Representatives absent from all residual rows give the same global factor $2^f$ as before; they are not duplicated by this partition. For each row component $B$, let $S_B$ be the set of members of $H$ that occur in it. Set
+$$
+g_B(\alpha)=\#\{\text{assignments to the low-occurrence variables of }B
+\text{ satisfying }B\text{ when }H|_{S_B}=\alpha\}.
+$$
+Each table entry is a two-occurrence matching problem: substitute the chosen literals, subtract their true positions from the row demand, reject negative demand, then use the earlier matching construction with the new zero- and one-demand rows. In particular, assigning a representative once still subtracts **every** true position, including repeated positions within a row. The count is exactly $2^f\sum_{a\in\{0,1\}^H}\prod_B g_B(a|_{S_B})$: conditional on $a$, low-occurrence variables in different blocks are disjoint.
+
+**Eliminate only the interface.** Make each $S_B$ a clique on $H$. For a supplied elimination order, its width is the largest number of remaining neighbors of a vertex when its remaining neighbors are filled into a clique and it is deleted. Every initial scope has size at most $w+1$. Standard [bucket elimination](https://doi.org/10.1016/S0004-3702(99)00059-4) contracts the nonnegative tables using at most $2^{w+1}\operatorname{poly}(N)$ arithmetic operations: multiply the tables touching the next variable, sum over its bit, and return the resulting table on its remaining neighbors. For feasibility use AND/OR and local matching decisions; retain a choice at each elimination for traceback and use a local matching witness in each block. This is a fixed-parameter bound given a width certificate, not a claim that finding the best order is easy.
+
+For approximate counting, if there are $m$ blocks and $T$ table entries, request each local count with relative tolerance $\varepsilon/(3\max(1,m))$ and failure probability at most $\delta/\max(1,T)$, for $0<\varepsilon,\delta<1$. Decide local zeros exactly. Use the single perfect-matching reduction and known general matching FPRAS of the preceding section for positive entries. On simultaneous success, every product differs by factors between $(1-\varepsilon/(3m))^m$ and $(1+\varepsilon/(3m))^m$ when $m>0$, hence by at most the desired $1\pm\varepsilon$; nonnegative summation preserves those bounds, with the no-block case exact. Retaining rational table values uses at most polynomial bit complexity in the total table size and input precision: each expression is a sum of products containing at most one entry per original factor, so a common denominator can be bounded by the product of all input-entry denominators. In particular constant $w$ gives an FPRAS, but exact counting is already #P-hard at an empty interface. The standard elimination step is not the novelty; the matching-block contraction is what permits large internal components.
+
+**The distinction occurs on actual physical profiles.** For $k\ge3$ form positive rows $E(x_i,x_{i+1},u_i)$ cyclically and $E(x_i,v_i)$ for each $i$, with private $u_i,v_i$. Each $x_i$ occurs three times. Each independent set of the cycle specifies which $x_i$ are true and fixes all private variables uniquely. After the same physical compilation and parity normalization, low representatives from a clause strip stay inside that strip, transfers do not link strips through any low representative, and $u_i,v_i$ are private. Consequently only the adjacent pairs $\{x_i,x_{i+1}\}$ are nonsingleton scopes. The interface is a single connected cycle of width two for arbitrary $k$, not a union of isolated copies. Its count is $F_{k-1}+F_{k+1}$ for Fibonacci numbers $F_0=0,F_1=1$, obtained by splitting on whether a distinguished cycle vertex is chosen. Sequential enumeration would branch on all $k$ interface variables, while elimination uses tables of at most eight entries.
+
+**Checks.** Exact table contraction agreed with brute force on 1,250 small signed systems (27,338 assignments after normalization; 506 systems had both high- and low-occurrence representatives). In 20 small compiled cycles and a compiled cycle with 1,000 high-occurrence representatives, checked the actual normalized scopes, width, and Fibonacci count. The latter used 59,020 physical columns, 9,002 initial table entries and returned a 209-digit count. The executable check uses exact enumerative matching on the small blocks; it does not benchmark the FPRAS.
+
+<details>
+<summary>Executable checks</summary>
+
+Use `normalize`, `compileSigned`, `matchify`, and `countMatching` from the two-occurrence section and `reduced` from the three-occurrence section. Then run the following.
+
+~~~js
+function blockFactors(R){
+ const N=R.C.length,p=Array.from({length:N},(_,i)=>i),first=new Map(),parts=new Map();
+ function root(i){while(i!==p[i]){p[i]=p[p[i]];i=p[i];}return i;}
+ R.C.forEach(([,q],i)=>{for(const [v] of q)if(R.pos.get(v)<=2){
+  if(first.has(v))p[root(i)]=root(first.get(v));else first.set(v,i);
+ }});
+ R.C.forEach((row,i)=>{const j=root(i);if(!parts.has(j))parts.set(j,[]);parts.get(j).push(row);});
+ return [...parts.values()].map(B=>{
+  const scope=[...new Set(B.flatMap(([,q])=>q.filter(([v])=>R.pos.get(v)>2).map(([v])=>v)))];
+  const idx=new Map(scope.map((v,i)=>[v,i])),val=[];
+  const low=new Map();let label=0;
+  for(let m=0;m<2**scope.length;m++){
+   let bad=false;const clauses=B.map(([d,q])=>{
+    const row=[];
+    for(const [v,t] of q)if(idx.has(v))d-=((m>>idx.get(v))&1)^t;
+    else{if(!low.has(v))low.set(v,label++);row.push([low.get(v),t]);}
+    if(d<0)bad=true;
+    return {d,row};
+   });
+   if(bad){val.push(0n);continue;}
+   const C=clauses.map(({d,row})=>d===0?[[label,1],...row]:row);
+   const G=matchify({ok:true,K:label,free:0,clauses:C});
+   if(G===undefined)throw Error('not a low block');
+   val.push(G===null?0n:BigInt(countMatching(G))*2n**BigInt(G.free));
+  }
+  return {scope,val};
+ });
+}
+function eliminate(F,order,free){
+ const tables=new Map(),buckets=new Map(order.map(v=>[v,new Set()]));let id=0,constant=2n**BigInt(free),width=0;
+ function add(t){
+  if(!t.scope.length){constant*=t.val[0];return;}
+  tables.set(id,t);
+  for(const v of t.scope)buckets.get(v).add(id);
+  id++;
+ }
+ F.forEach(add);
+ for(const v of order){
+  const input=[];
+  for(const i of buckets.get(v)){
+   const t=tables.get(i);input.push(t);tables.delete(i);
+   for(const u of t.scope)if(u!==v)buckets.get(u).delete(i);
+  }
+  buckets.get(v).clear();
+  const scope=[...new Set(input.flatMap(t=>t.scope).filter(u=>u!==v))];
+  width=Math.max(width,scope.length);
+  const idx=new Map(scope.map((u,j)=>[u,j])),V=[];
+  const maps=input.map(t=>t.scope.map(u=>u===v?-1:idx.get(u)));
+  for(let a=0;a<2**scope.length;a++){
+   let sum=0n;
+   for(let b=0;b<2;b++){
+    let d=1n;
+    input.forEach((t,k)=>{
+     let u=0;
+     maps[k].forEach((j,l)=>{u+=((j<0?b:(a>>j)&1)<<l);});
+     d*=t.val[u];
+    });
+    sum+=d;
+   }
+   V.push(sum);
+  }
+  add({scope,val:V});
+ }
+ if(tables.size)throw Error('missed variable');
+ return {constant,width};
+}
+function brute(R){
+ const vs=[...R.pos.keys()],idx=new Map(vs.map((v,i)=>[v,i]));
+ let s=0n;
+ for(let a=0;a<2**vs.length;a++)if(R.C.every(([d,q])=>q.reduce((n,[v,t])=>n+(((a>>idx.get(v))&1)^t),0)===d))s++;
+ return s*2n**BigInt(R.f);
+}
+let z=5214701;
+function rand(n){z=(Math.imul(z,1664525)+1013904223)>>>0;return (z>>>9)%n;}
+let nonzero=0,mixed=0,assignments=0;
+for(let j=0;j<1250;j++){
+ const n=1+rand(8),C=Array.from({length:1+rand(12)},()=>Array.from({length:rand(4)},()=>[rand(n+1),rand(2)]));
+ const R=reduced({ok:true,K:n,free:0,clauses:C}),T=blockFactors(R),H=[...R.pos].filter(([,k])=>k>2).map(([v])=>v);
+ const r=eliminate(T,H,R.f),want=brute(R);
+ if(r.constant!==want)throw Error('decomposition mismatch');
+ nonzero+=want>0n;assignments+=2**R.pos.size;
+ mixed+=H.length>0&&H.length<R.pos.size;
+}
+function cycle(k){
+ const C=[];
+ for(let i=0;i<k;i++)C.push([[i,0],[(i+1)%k,0],[k+i,0]],[[i,0],[2*k+i,0]]);
+ const F=compileSigned(C),D=normalize(F.W),R=reduced(D),T=blockFactors(R),H=[];
+ for(let i=0;i<k;i++)H.push(D.clauses[5*i][0][0]);
+ const index=new Map(H.map((v,i)=>[v,i]));
+ if(index.size!==k||[...R.pos].filter(([,d])=>d>2).length!==k||H.some(v=>R.pos.get(v)!==3))throw Error('wrong heavy vertices');
+ let edges=0;
+ for(const {scope:q} of T){
+  if(q.length>2||q.some(v=>!index.has(v)))throw Error('wrong scope');
+  if(q.length===2){
+   const d=Math.abs(index.get(q[0])-index.get(q[1]));
+   if(d!==1&&d!==k-1)throw Error('wrong cycle adjacency');
+   edges++;
+  }
+ }
+ if(edges!==k)throw Error('wrong edges');
+ const r=eliminate(T,H,R.f);
+ function fib(i){let a=0n,b=1n;while(i--)[a,b]=[b,a+b];return a;}
+ if(r.width!==2||r.constant!==fib(k-1)+fib(k+1))throw Error('wrong cycle count');
+ return {k,columns:F.T.length,cells:T.reduce((s,t)=>s+t.val.length,0),digits:r.constant.toString().length};
+}
+const small=Array.from({length:20},(_,i)=>cycle(i+3));
+print({formulas:1250,nonzero,mixed,assignments,physicalCycles:small.length,stress:cycle(1000)});
+~~~
+
+</details>
