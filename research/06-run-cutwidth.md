@@ -9611,3 +9611,183 @@ print({formulas:1250,nonzero,mixed,assignments,physicalCycles:small.length,stres
 ~~~
 
 </details>
+
+## Alternating targets without rebuilding the original cycle
+
+**Every single-cycle instance with an arbitrary target bit word and any prescribed subset of its numerical carries has a parsimonious unprofiled reduction to a strictly alternating target by subdividing just one selection edge.** All original columns keep their numerical and cyclic orders. After contraction the solution bijection keeps every old edge bit and every old numerical carry. There are at most $17N+8$ columns for $N\ge3$ original columns. The emitted weights are distinct and below the target. This is a structure-preserving compiler, not a new general hardness theorem for alternating targets: [Note 01](01-alternating-target.md) already proves that hardness with a different compiler.
+
+**Two independent bits at one insertion.** Number the $k$ new consecutive numerical columns from zero and traverse them in a permutation $p$ on the subdivided selection path. Its local solution conditions are the arithmetic carries $(c,d)$ before and after the numerical block, and the terminal selection bits $(l,r)$ of the path. For a path-edge word $e_0,\ldots,e_k$, its local contribution is
+$$
+\sum_{j=0}^{k-1}2^{p_j}(e_j+e_{j+1})=U+2^k d-c,
+\qquad(e_0,e_k)=(l,r).
+$$
+A block is *transparent* if it realizes $l=r$ and each admitted $(c,d,l,r)$ has exactly one path word. The six-column carry pins above and the arithmetic-only identities in Note 01 do not themselves give arbitrary alternating insertions on an intact cycle. The missing primitive is a path that transmits **both** bits: $c=d$ and $l=r$, independently, with one completion each.
+
+All starts and ends below refer to least-to-most-significant bit order. For each of the following templates the local target alternates; the table gives its first bit, the traversal, and **every** accepted path word. A blank signal is forbidden. Complementing the target and all selection bits sends $(c,d,l,r)$ to $(1-c,1-d,1-l,1-r)$, so it supplies the other start bit and (for pins) the other pinned value.
+
+| Template | Start | Path order | Accepted $(c,l;\;e_0\ldots e_k)$, with $d=c,r=l$ |
+|---|---:|---|---|
+| even pin (previous) | 0 | $(1,2,5,4,0,3)$ | $(0,0;0110000),(0,1;1100111)$ |
+| odd pin, aligned | 0 | $(1,2,5,6,4,0,3)$ | $(0,0;01100000),(0,1;11000111)$ |
+| odd pin, opposite | 0 | $(1,0,3,4,2,5,8,7,6)$ | $(1,0;0010001100),(1,1;1100010111)$ |
+| even two-bit wire | 0 | $(2,3,5,0,6,1,7,4)$ | $(0,0;001000100),(0,1;111110001),(1,0;011101110),(1,1;100011111)$ |
+| odd two-bit wire | 0 | $(1,6,3,0,4,7,8,5,2)$ | $(0,0;0001110000),(0,1;1111100001),(1,0;0001001100),(1,1;1111011001)$ |
+
+The tables can be verified just by the displayed weighted equation over all $2^{k+1}$ path words and four carry pairs. In particular no block conditions one wire bit on the other. The odd pinned blocks compose to give either even pinned orientation: first use the odd pin with the desired start and carry, then the odd pin starting at the other bit with the same carry. This costs $7+9=16$ columns, transmits both terminals identically and is still alternating.
+
+**Compile.** At a numerical boundary following target bit $b$ and preceding target bit $b'$, the insert must start at $1-b$ and end at $1-b'$. Its length must be odd when $b=b'$ and even otherwise. If the boundary is prescribed, insert the corresponding pinned template (possibly the pair just described). If the boundary is not prescribed, equal neighbors get the odd wire and different neighbors need no insertion. To start the full target at zero when the old first bit is one, prepend an odd start-zero pin for carry zero. To end at one when the old end is zero, append an odd start-one pin for carry zero. Put all new paths on one old selection edge in the numerical order of the blocks. No new paths touch any other old edge.
+
+Every inserted path transmits its selection bit unchanged. Every unchecked numerical boundary transmits its old carry unchanged; the pins enforce the old prescribed boundaries. Thus expanding the old subdivided edge and the old carry list gives exactly one solution, and no augmented solution can collapse to anything else. The boundary pins preserve the usual endpoint carries zero. The local equations justify both directions even though numerical order and selection order are generally different. The construction imposes no extra within-run slot restrictions; if an original instance also had arbitrary allowed-slot lists, those are not encoded by this claim.
+
+Finally append the even start-zero wire at the highest end; this preserves the alternating target and is allowed by the same bijection. In that last eight-column block the two highest vertices are not adjacent in its path and neither is a path endpoint. So the full cycle omits their pair, and every weight is at most $2^{M-1}+2^{M-3}<2(2^M-1)/3$ for the final even width $M\ge 8$. Distinct weights follow from a simple cycle on distinct indices. The width is at most $N+16(N-1)+7+9+8=17N+8$. A limitation of this compiler: it does not preserve the uncontracted carry graph or its planarity/width. The old normalized occurrence promise can be read on the contracted annotated instance, not inferred merely from the raw alternating target.
+
+**Checks.** Enumerated all local orders up to reversal through nine columns (204,556 orders over lengths two through nine); the odd two-bit wire first appeared at nine. Checked 800 physical small instances with partial carry prescriptions (124,600 original subsets, 170 extensions checked as actual augmented integer sums). For ten small instances, including eight zero-count cases, independent meet-in-the-middle search over the *unprofiled* weights found exactly the prescribed original counts (46,208 half-subsets).
+
+<details>
+<summary>Executable search and unprofiled compiler tests</summary>
+
+~~~js
+function oracle(p,U){
+ const n=p.length,pow=p.map(i=>1<<i),e=1<<n,cnt=new Uint8Array(16),words=[];
+ for(let m=0;m<2**(n+1);m++){
+  let s=0;for(let i=0;i<n;i++)s+=pow[i]*(((m>>i)&1)+((m>>(i+1))&1));
+  for(let c=0;c<2;c++)for(let d=0;d<2;d++)if(s===U+e*d-c){
+   const l=m&1,r=(m>>n)&1;cnt[8*c+4*d+2*l+r]++;words.push([c,d,l,r,[...Array(n+1)].map((_,i)=>(m>>i)&1).join('')]);
+  }
+ }
+ return {cnt,words};
+}
+function search(max){
+ const first={};const out=[];
+ for(let n=2;n<=max;n++){
+  let visited=0;const len=1<<n,evenTarget=Array.from({length:n},(_,i)=>i%2?(1<<i):0).reduce((a,b)=>a+b,0),U=[evenTarget,len-1-evenTarget];
+  const p=Array(n).fill(0),table=new Uint8Array(2*len),sum=new Int32Array(2**(n-1));
+  function rec(i,mask){
+   if(i<n){for(let j=0;j<n;j++)if(!(mask>>j&1)){p[i]=j;rec(i+1,mask|(1<<j));}return;}
+   if(p[0]>p[n-1])return;
+   visited++;sum[0]=0;
+   let a=1;for(let j=0;j<n-1;j++){
+    const w=(1<<p[j])+(1<<p[j+1]);
+    for(let k=0;k<a;k++)sum[a+k]=sum[k]+w;
+    a*=2;
+   }
+   table.fill(0);for(const q of sum)table[q]++;
+   for(let start=0;start<2;start++){
+    const c=new Uint8Array(16);let nsol=0;
+    for(let j=0;j<16;j++){
+     const x=U[start]+len*((j>>2)&1)-((j>>3)&1)-((j>>1)&1)*(1<<p[0])-(j&1)*(1<<p[n-1]);
+     c[j]=x>=0&&x<table.length?table[x]:0;
+     nsol+=c[j];
+    }
+    const kind=nsol===4&&c[0]===1&&c[3]===1&&c[12]===1&&c[15]===1?"wire":
+      nsol===2&&c[0]===1&&c[3]===1?"pin0":
+      nsol===2&&c[12]===1&&c[15]===1?"pin1":null;
+    const k=kind+":"+start+":"+(n%2);
+    if(kind&&!first[k])first[k]={n,start,kind,p:[...p],U:U[start],rows:oracle(p,U[start]).words};
+   }
+  }
+  rec(0,0);out.push({n,visited});
+ }
+ return {first,out};
+}
+print(search(9));
+const W9=[1,6,3,0,4,7,8,5,2],W8=[2,3,5,0,6,1,7,4];
+const P6=[1,2,5,4,0,3],P7=[1,2,5,6,4,0,3],P9=[1,0,3,4,2,5,8,7,6];
+function pinParts(s,odd,c){
+ const part=(s,p)=>({s,p,pin:c});
+ if(odd)return [part(s,s===c?P7:P9)];
+ if(s===c)return [part(s,P6)];
+ return [part(s,P9),part(1-s,P7)];
+}
+function lift(T,O,P){
+ const N=T.length,bits=[],blocks=[],index=[];
+ function add(part){
+  const {s,p,pin}=part,o=bits.length;
+  p.forEach((_,i)=>bits.push(s^(i&1)));
+  blocks.push({o,s,p,pin});
+ }
+ if(T[0])pinParts(0,1,0).forEach(add);
+ for(let i=0;i<N;i++){
+  if(i){
+   const b=1-T[i-1],odd=Number(T[i-1]===T[i]);
+   if(P[i]!==undefined)pinParts(b,odd,P[i]).forEach(add);
+   else if(odd)add({s:b,p:W9,pin:null});
+  }
+  index.push(bits.length);bits.push(T[i]);
+ }
+ if(!T[N-1])pinParts(1,1,0).forEach(add);
+ add({s:0,p:W8,pin:null});
+ const walk=O.map(i=>index[i]).concat(blocks.flatMap(({o,p})=>p.map(i=>o+i)));
+ if(bits.length%2||bits.some((b,i)=>b!==(i&1))||new Set(walk).size!==bits.length)throw Error('not alternating cycle');
+ const top=walk.indexOf(bits.length-1);
+ if([walk[(top+1)%walk.length],walk[(top+walk.length-1)%walk.length]].includes(bits.length-2))throw Error('largest pair');
+ return {bits,walk,blocks,index};
+}
+function numeric(A,O){
+ const w=O.map((i,k)=>(1n<<BigInt(i))+(1n<<BigInt(O[(k+1)%O.length])));
+ const t=A.reduce((s,b,i)=>s+(BigInt(b)<<BigInt(i)),0n);
+ return [w,t];
+}
+function oldWitness(T,O,P,a){
+ const deg=Array(T.length).fill(0);
+ O.forEach((v,i)=>{if((a>>i)&1){deg[v]++;deg[O[(i+1)%O.length]]++;}});
+ let c=0;const cs=[0];
+ for(let i=0;i<T.length;i++){
+  const z=deg[i]+c-T[i];if(z!==0&&z!==2)return null;
+  c=z/2;cs.push(c);
+  if(P[i+1]!==undefined&&P[i+1]!==c)return null;
+ }
+ return c===0?cs:null;
+}
+function testLift(T,O,P){
+ const N=T.length,L=lift(T,O,P),[w,t]=numeric(L.bits,L.walk);
+ const rowMap=L.blocks.map(({p,s})=>oracle(p,p.reduce((a,_,i)=>a+((s^(i&1))<<i),0)).words);
+ let sol=0;
+ for(let a=0;a<2**N;a++){
+  const cs=oldWitness(T,O,P,a);if(!cs)continue;sol++;
+  const b=(a>>(N-1))&1, edges=O.map((_,i)=>(a>>i)&1);
+  let split=edges.pop();
+  if(split!==b)throw Error('split index');
+  for(let j=0;j<L.blocks.length;j++){
+   const {o}=L.blocks[j];
+   let boundary=0;while(boundary<N&&L.index[boundary]<o)boundary++;
+   const c=cs[boundary],rows=rowMap[j].filter(([x,y,l,r])=>x===c&&y===c&&l===b&&r===b);
+   if(rows.length!==1)throw Error('bad internal completion');
+   edges.push(...[...rows[0][4]].slice(0,-1).map(Number));
+  }
+  edges.push(b);
+  if(edges.length!==w.length||new Set(w).size!==w.length||w.some(x=>x>=t)||
+   w.reduce((s,v,i)=>s+(edges[i]?v:0n),0n)!==t)throw Error('integer extension mismatch');
+ }
+ return [sol,L.bits.length];
+}
+let seed=1174932;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let accepted=0,maxCols=0,assignments=0,positive=0;
+for(let j=0;j<800;j++){
+ const n=3+rng(7),O=Array.from({length:n},(_,i)=>i),T=O.map(()=>rng(2)),P={};
+ for(let i=n-1;i>0;i--){const j=rng(i+1);[O[i],O[j]]=[O[j],O[i]];if(rng(3)===0)P[i]=rng(2);}
+ const [s,K]=testLift(T,O,P);
+ accepted+=s;positive+=s>0;maxCols=Math.max(maxCols,K);assignments+=2**n;
+}
+function mitm(w,t){
+ const m=Math.floor(w.length/2),cache=new Map();
+ function sums(a,b,s,visit){if(a===b){visit(s);return;}sums(a+1,b,s,visit);sums(a+1,b,s+w[a],visit);}
+ sums(0,m,0n,s=>cache.set(s,(cache.get(s)||0)+1));
+ let n=0;sums(m,w.length,0n,s=>{n+=cache.get(t-s)||0;});return n;
+}
+let exact=0,states=0,zeros=0;
+for(const [T,P] of [
+ [[0,1,0,1],{}], [[0,1,0,1],{1:1}], [[0,1,0,1],{1:0}],
+ [[0,0,1],{}], [[0,0,1],{1:0}], [[0,0,1],{1:1}],
+ [[1,0,1],{}], [[0,1,0],{}], [[0,1,1],{}], [[0,1,1],{2:1}],
+ ]){
+ const O=T.map((_,i)=>i),[s]=testLift(T,O,P),L=lift(T,O,P),[w,t]=numeric(L.bits,L.walk);
+ if(w.length>32)throw Error('unexpected MITM load '+w.length);
+ if(mitm(w,t)!==s)throw Error('unprofiled numerical count differs');
+ exact++;zeros+=s===0;states+=2**Math.floor(w.length/2)+2**Math.ceil(w.length/2);
+}
+print({trials:800,assignments,accepted,positive,maxCols,exact,zeros,states});
+~~~
+
+</details>
