@@ -7073,3 +7073,241 @@ print({words,seams,covers,rejected,varying,pathUpdates:y.updates,persistentPorts
 ~~~
 
 </details>
+
+
+## A small cyclic skeleton for the conditioning sweep
+
+The exact axis-deletion sweep can extend beyond simple forests. Let $G$ be the seam-invariant simple crossing graph, let $k=\beta(G)$, and let $q$ be the least number of axes whose deletion leaves a crossing-event forest at **some** seam. One can find $q$ and an optimal seam and deletion set in $2^{O(k)}N\log^2(N+1)$ time and $2^{O(k)}N$ space. The relevant cyclic information has only $O(k)$ **bits** in the forest DP below, not a general partition of a boundary. This is a fixed-graph, all-seams optimization. Single-exponential fixed-instance feedback-vertex algorithms from connectivity DP are already known; see [Bodlaender, Cygan, Kratsch and Nederlof](https://arxiv.org/abs/1211.1505).
+
+Choose a spanning forest $F$ of $G$. There are $k$ extra simple edges, and their endpoints form a set $B$ of at most $2k$ vertices. Retain the minimal forest in $F$ connecting the marked vertices of $B$ within each component; equivalently, prune unmarked leaves until none remain. Its junctions are the marked vertices plus the remaining vertices of degree at least three. There are $O(k)$ junctions and maximal paths between consecutive junctions: all leaves are marked, and the number of unmarked branching vertices is bounded by the number of leaves. Components without marked vertices have empty skeletons.
+
+Use one flag for each deleted junction and one flag per skeleton path **with an internal vertex**, indicating whether any internal vertex on that path is deleted. Every vertex thus has at most one flag to set upon deletion, and other vertices have none. A proposed deletion set meets two requirements:
+
+1. Each edge having at least two crossing events has a deleted endpoint, including such edges outside the skeleton.
+2. On the junctions that survive, keep an edge for each unbroken skeleton path between them (no internal deletion), then add every extra edge whose endpoints survive. This auxiliary graph, keeping parallel edges separate, is a forest.
+
+For equivalence, the first condition removes every length-two multigraph cycle, leaving the underlying simple graph on the surviving vertices. A different cycle has to use an extra edge, since edges of $F$ are acyclic. Its intervening forest paths are necessarily in the minimal forest connecting $B$. Contracting unbroken paths preserves and reflects cycles; pieces of broken paths cannot connect two surviving junctions and so make no contribution. Conversely a cycle in the contracted graph lifts along the forest paths, which have disjoint interiors. This includes the case of an extra edge parallel to one compressed path. Parallel obligations of extra edges are checked directly at their two marked endpoints.
+
+**Local tree DP with flags.** For each assignment in the spanning forest, store a table of minimum cardinalities over *exact* flag sets, conditioned on the vertex's deletion bit when needed. Enforce the parallel obligations for edges of $F$ using the earlier two-state recurrence. For a deleted vertex charge one and set its flag; for a retained one charge zero and set none. Combine disjoint parts by adding costs and taking the union of their flags, minimizing over all decompositions of the output flag set. This is the associative product
+$$
+(f\star g)[S]=\min_{U\cup V=S}\bigl(f[U]+g[V]\bigr),
+$$
+with pointwise minimum as the alternative operation. It distributes over that minimum. The unit is zero cost only at the empty set, and the zero table is everywhere infinite. In particular, two different deleted vertices on a single skeleton path both set the same flag, but both costs are charged. Taking an XOR, or requiring disjoint flag sets in the product, would not work. The previous min-plus heavy-chain recurrence now uses these two operations. With $O(k)$ flags, each table product costs $2^{O(k)}$.
+
+To support updates, keep a segment tree of light-child contributions at each parent; these tables cannot in general be subtracted. Their total number of leaves is $O(N)$. Keep the heavy-path matrix products as before. After a forest edge's parallel status changes, change its parent matrix or the parent's light-child entry, and propagate changed chain-head messages through the $O(\log(N+1))$ light edges. Each visited chain needs $O(\log(N+1))$ products, including the parent's light-child segment tree and the chain product tree. Use one more segment tree to combine the root tables of all components. Changing the status of an extra edge does not change those tables, only the admissibility test on flags. On every seam, minimize over flag sets passing both the extra-edge obligations and the auxiliary forest test (union-find on $O(k)$ vertices and edges). At the final best seam, standard DP traceback through product decompositions gives a minimizing deletion set. Only its assignments need to be branched on in the actual counting algorithm.
+
+**End-to-end complexity.** At an arbitrary seam, report chord crossings as before, coalescing into $G$ and choosing $F$ by union-find. The total report count is at most twice $\sum_{ab\in E(G)}\min(n_a,n_b)\le2(k+1)N$: the forest edges charge to child port counts, and each of the $k$ extra edges charges at most $N$. The same charging works before the first crossing exceeding a prescribed simple-rank bound. Across the cyclic seam sweep the number of parallel-status changes is also $O((k+1)N)$ by the minority-gap interval construction; extra edges with three or more runs always have multiplicity at least two. This yields the stated preprocessing bound, then $2^q$ forest counts of $O(N)$ matrix arithmetic per count. The bound concerns the exact minimum to reach an **event forest**; it is not a bound on what more general algorithms must branch on.
+
+**Checks.** The executable check uses explicit chord intersections for the seam multiplicities, tests the dynamic flag DP against brute vertex deletion, and independently tests the same DP on synthetic forests with up to three extra edges and arbitrary parallel-status flips. It checked 36,971 accepted seam/stage states, including 10,668 cyclic ones, 24,634 flips and a range of 3,107,873 brute subset candidates (with pruning), plus a 15,000-vertex simple cycle with updates. The efficient seam interval preprocessing is checked separately above.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+function data(W){
+ const ids=[...new Set(W.filter(a=>a>=0))],n=W.length,A=ids.length;
+ const E=new Map();
+ function pairs(s){
+  const at=new Map(),C=[],M=new Map();
+  for(let i=0;i<n;i++){
+   const a=ids.indexOf(W[(i+s)%n]);if(a<0)continue;
+   if(at.has(a))C.push([at.get(a),i,a]);at.set(a,i);
+  }
+  for(let i=0;i<C.length;i++)for(let j=0;j<i;j++){
+   const [l,h,a]=C[i],[x,y,b]=C[j];
+   if((l<x&&x<h&&h<y)||(x<l&&l<y&&y<h)){
+    const u=Math.min(a,b),v=Math.max(a,b),key=u*A+v;
+    E.set(key,[u,v]);M.set(key,(M.get(key)??0)+1);
+   }
+  }
+  return M;
+ }
+ const M=Array.from({length:n},(_,i)=>pairs(i));
+ return {A,E,M};
+}
+function root(P,i){while(P[i]!==i)i=P[i];return i;}
+function join(P,a,b){a=root(P,a);b=root(P,b);if(a===b)return false;P[b]=a;return true;}
+function scalarBrute(A,E,M){
+ let best=A;
+ for(let s=0;s<2**A;s++){
+  const P=Array.from({length:A},(_,i)=>i);
+  let cost=0,ok=true;for(let i=0;i<A;i++)cost+=s>>i&1;
+  if(cost>=best)continue;
+  for(const [key,[a,b]] of E){
+   if(s&(1<<a|1<<b))continue;
+   if(M.get(key)>1||!join(P,a,b)){ok=false;break;}
+  }
+  if(ok)best=cost;
+ }
+ return best;
+}
+function kernel(A,E){
+ const F=Array.from({length:A},()=>[]),P=F.map((_,i)=>i),extra=[],B=F.map(()=>false);
+ for(const [key,[a,b]] of E){
+  if(join(P,a,b)){F[a].push(b);F[b].push(a);}
+  else{extra.push([key,a,b]);B[a]=B[b]=true;}
+ }
+ if(extra.length>3)return null;
+ const deg=F.map(x=>x.length),erase=F.map(()=>false),q=[];
+ for(let i=0;i<A;i++)if(deg[i]<=1&&!B[i])q.push(i);
+ for(let j=0;j<q.length;j++){
+  const i=q[j];if(erase[i])continue;erase[i]=true;
+  for(const v of F[i])if(!erase[v]&&--deg[v]===1&&!B[v])q.push(v);
+ }
+ const tag=F.map(()=>0),J=[],paths=[],junction=F.map(()=>false);
+ let bits=0;for(let i=0;i<A;i++)if(!erase[i]&&(B[i]||deg[i]>2)){tag[i]=1<<bits++;J.push(i);junction[i]=true;}
+ for(const a of J)for(let b of F[a])if(!erase[b]){
+  const mid=[];let p=a;
+  while(!junction[b]){
+   mid.push(b);let c=F[b].find(v=>v!==p&&!erase[v]);p=b;b=c;
+  }
+  if(a<b){
+   const f=mid.length?1<<bits++:0;
+   for(const v of mid)tag[v]=f;
+   paths.push([a,b,f]);
+  }
+ }
+ if(bits>20)return null;
+ return {F,extra,paths,tag,bits};
+}
+function algebra(K,A){
+ const plus=(x,y)=>{const z=new Map(x);for(const [m,v] of y)if(v<(z.get(m)??Infinity))z.set(m,v);return z;};
+ const prod=(x,y)=>{const z=new Map();for(const [m,u]of x)for(const[n,v]of y){
+  const k=m|n;if(u+v<(z.get(k)??Infinity))z.set(k,u+v);}return z;};
+ const zero=new Map(),one=new Map([[0,0]]),I=[one,zero,zero,one];
+ const own=K.tag.map(t=>[one,new Map([[t,1]])]);
+ const pair=(x,y)=>[prod(x[0],y[0]),prod(x[1],y[1])];
+ const add=(a,b)=>a*A+b, key=(a,b)=>add(Math.min(a,b),Math.max(a,b));
+ const mul=(x,y)=>[plus(prod(x[0],y[0]),prod(x[1],y[2])),plus(prod(x[0],y[1]),prod(x[1],y[3])),
+                   plus(prod(x[2],y[0]),prod(x[3],y[2])),plus(prod(x[2],y[1]),prod(x[3],y[3]))];
+ function admissible(m,parallel){
+  const {tag,paths,extra}=K,P=Array.from({length:A},(_,i)=>i);
+  for(const [u,v,f] of paths){
+   if(m&(tag[u]|tag[v]|f))continue;
+   if(!join(P,u,v))throw Error('kernel forest');
+  }
+  for(const [k,u,v] of extra){
+   if(m&(tag[u]|tag[v]))continue;
+   if(parallel(k)||!join(P,u,v))return false;
+  }
+  return true;
+ }
+ return {zero,one,I,own,pair,key,mul,plus,prod,admissible};
+}
+function bags(K,A){
+ const {F}=K,par=F.map(()=>-2),order=[],roots=[],sz=F.map(()=>1),heavy=F.map(()=>-1);
+ for(let a=0;a<A;a++)if(par[a]===-2){
+  roots.push(a);par[a]=-1;const l=order.length;order.push(a);
+  for(let i=l;i<order.length;i++)for(const b of F[order[i]])if(b!==par[order[i]]){
+   par[b]=order[i];order.push(b);
+  }
+ }
+ for(let i=A-1;i>=0;i--){
+  const v=order[i],p=par[v];if(p<0)continue;sz[p]+=sz[v];
+  if(heavy[p]<0||sz[v]>sz[heavy[p]])heavy[p]=v;
+ }
+ const h=[],pos=[],end=[];let j=0;
+ for(const v of order)if(par[v]<0||heavy[par[v]]!==v){
+  for(let u=v;u>=0;u=heavy[u]){h[u]=v;pos[u]=j++;}end[v]=j;
+ }
+ return {par,order,roots,heavy,h,pos,end};
+}
+function seg(L,I,mul){
+ let N=1;while(N<L.length)N*=2;
+ const a=Array(2*N).fill(I);for(let i=0;i<L.length;i++)a[N+i]=L[i];
+ for(let i=N-1;i;i--)a[i]=mul(a[2*i],a[2*i+1]);
+ return {all:()=>a[1],put:(i,x)=>{
+  for(a[i+=N]=x,i>>=1;i;i>>=1)a[i]=mul(a[2*i],a[2*i+1]);
+ },get:(l,r)=>{
+  let x=I,y=I;for(l+=N,r+=N;l<r;l>>=1,r>>=1){
+   if(l&1)x=mul(x,a[l++]);if(r&1)y=mul(a[--r],y);
+  }return mul(x,y);
+ }};
+}
+function dynamic(K,A){
+ const {zero,one,I,own,pair,key,mul,plus,prod,admissible}=algebra(K,A);
+ const {par,order,roots,heavy,h,pos,end}=bags(K,A),where=[],active=new Set(),d=[],lseg=[],mats=[];
+ const neutral=[one,one];
+ function contribution(c,f){const z=plus(f[0],f[1]);return [active.has(key(c,par[c]))?f[1]:z,z];}
+ const vdp=M=>[plus(M[0],M[1]),plus(M[2],M[3])];
+ function mat(v){
+  const [a,b]=pair(own[v],lseg[v].all());
+  return [heavy[v]>=0&&active.has(key(v,heavy[v]))?zero:a,a,b,b];
+ }
+ for(let i=A-1;i>=0;i--){
+  const v=order[i],L=[];
+  for(const c of K.F[v])if(c!==par[v]&&c!==heavy[v]){
+   where[c]=L.length;L.push(contribution(c,d[c]));
+  }
+  lseg[v]=seg(L,neutral,pair);
+  const M=mat(v);mats[pos[v]]=M;
+  if(heavy[v]<0)d[v]=vdp(M);
+  else{
+   const [a,b]=d[heavy[v]];
+   d[v]=[plus(prod(M[0],a),prod(M[1],b)),plus(prod(M[2],a),prod(M[3],b))];
+  }
+ }
+ const T=seg(mats,I,mul);
+ for(let i=0;i<roots.length;i++)where[roots[i]]=i;
+ const R=seg(roots.map(r=>plus(d[r][0],d[r][1])),one,prod);
+ const query=r=>vdp(T.get(pos[r],end[r]));
+ function flip(a,b,t){
+  const e=key(a,b);if(t===active.has(e))return;
+  if(t)active.add(e);else active.delete(e);
+  if(par[a]===b)[a,b]=[b,a];
+  if(par[b]!==a)return;
+  if(heavy[a]!==b)lseg[a].put(where[b],contribution(b,query(b)));
+  for(let v=a;v>=0;){
+   const r=h[v];T.put(pos[v],mat(v));const f=query(r);v=par[r];
+   if(v<0)R.put(where[r],plus(f[0],f[1]));
+   else lseg[v].put(where[r],contribution(r,f));
+  }
+ }
+ return {flip,best:()=>{
+  let best=Infinity;for(const [m,c] of R.all())if(c<best&&admissible(m,e=>active.has(e)))best=c;
+  return best;
+ }};
+}
+let words=0,seams=0,cyclic=0,flips=0,comparisons=0;
+function check(D){
+ const {A,E,M}=D,K=kernel(A,E);if(!K)return;
+ const D2=dynamic(K,A),prev=new Set();
+ for(const Q of M){
+  for(const [k,[a,b]] of E){
+   const t=Q.get(k)>1;if(t===prev.has(k))continue;
+   D2.flip(a,b,t);if(t)prev.add(k);else prev.delete(k);flips++;
+  }
+  const want=scalarBrute(A,E,Q);
+  if(want!==D2.best())throw Error(JSON.stringify({A,E:[...E],Q:[...Q],K,want,got:D2.best()}));
+  comparisons+=2**A;cyclic+=+(K.extra.length>0);seams++;
+ }
+ words++;
+}
+for(let n=1;n<=7;n++)for(let i=0;i<3**n;i++){
+ let k=i;check(data(Array.from({length:n},()=>{const r=k%3;k=(k-r)/3;return r;})));
+}
+let seed=2026121103;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+for(let k=0;k<430;k++){
+ const n=1+rng(22),a=2+rng(7);check(data(Array.from({length:n},()=>rng(a+1)-1)));
+}
+for(let k=0;k<700;k++){
+ const A=3+rng(8),E=new Map(),put=(a,b)=>{if(a!==b)E.set(Math.min(a,b)*A+Math.max(a,b),[a,b]);};
+ for(let a=1;a<A;a++)put(a,rng(a));
+ for(let j=0;j<1+rng(3);j++)put(rng(A),rng(A));
+ const Q=new Map(),M=[];
+ for(let j=0;j<16;j++){for(const e of E.keys())if(!rng(4))Q.set(e,Q.get(e)>1?1:2);M.push(new Map(Q));}
+ check({A,E,M});
+}
+const H=15000,E=new Map();for(let i=1;i<H;i++)E.set((i-1)*H+i,[i-1,i]);
+E.set(H-1,[0,H-1]);const D=dynamic(kernel(H,E),H);
+if(D.best()!==1)throw Error('long simple cycle');
+for(let i=1;i<=2000;i++){
+ D.flip(i-1,i,true);if(D.best()!==1)throw Error('single parallel edge');
+ D.flip(i-1,i,false);
+}
+D.flip(0,1,true);D.flip(2,3,true);if(D.best()!==2)throw Error('two disjoint parallel obligations');
+print({words,seams,cyclic,flips,comparisons,longCycle:H});
+~~~
+
+</details>
