@@ -8832,3 +8832,101 @@ print({suite,assignments,accepting,largest,numericalChecks});
 ~~~
 
 </details>
+
+
+## The sharp run-length threshold for a supplied carry profile
+
+**With a prescribed carry profile, decision is NP-complete and exact counting is #P-complete under parsimonious reductions even when every maximal target run has length at most two and every switch slot is allowed.** All one runs in the construction are singletons; only zero runs branch. The threshold is sharp: with runs of length one, the boundary carries specify every column degree, so one two-seed scan of the selection cycle suffices for both decision and counting.
+
+The construction uses the same positive exact-one formulas as above but allocates one independent numerical `001` block per *occurrence*, rather than a single longer switch per variable. Each block has entering carry zero, carry one at the end of its zero run, and final carry zero. Its two zero columns are called $p$ and $q$ in numerical order, its singleton one is a compulsory degree-zero closer, and its two options have degree profiles $(2,1)$ (early) and $(0,2)$ (late) at $p,q$. Define true to mean late.
+
+**Variable blocks.** In the selection-cycle order, place all $p$ columns for a variable consecutively. At such a column both incident edge bits must be 1 (early) or both 0 (late). In a consecutive chain, neighboring columns therefore enforce identical choices. For either shared choice, the chain has exactly one local realization, fixing both boundary bits to the same value. Place a physical all-ones transfer $J$ between neighboring variable chains, and at each exterior end. As proved above, the six-column $J$ has exactly one realization for each pair of boundary bits, so those chains may independently choose their Boolean values.
+
+**Clause blocks.** For a clause use its three $q$ columns in the selection word
+`anchor, g, q1, g, q2, g, q3, g`, ending at the anchor of the next interval. Every $g$ has degree one; all anchors have degree zero. Each true $q$ is a degree-two pin and is at an even index relative to the anchor, so its pin colour is one. An early (false) $q$ has degree one and is not a pin. As in the preceding anchored parity argument, the interval closes uniquely exactly when there is one true occurrence: zero leave two identical anchor colours, while two or three leave consecutive identical interior colours. No comparison across the whole cycle is needed for this parity test because both end anchors are already fixed to zero, eight steps apart.
+
+**Physical layout.** Place all clause blocks first in the selection order, then one extra anchor, then the $J$-separated variable chains leading back to the first anchor. With $r$ variables appearing in $m$ clauses, there are $r+1$ required free transfers. Replace the first by $JP_0^kJ$ to absorb all unused zero-degree columns without changing its entries; now there are $j=r+2$ copies of $J$. Allocate two additional `001` blocks for each copy. Use $4m+2j$ numerical `01` pairs with all boundary carries zero for the degree-one spacers and swaps of the transfers. Supply the $m+1$ anchors from the forced singleton closers and/or the constant zero columns of the pairs; put every other such column into the pool between the two initial transfers. The pool is nonempty since the number of zero-degree columns is $3m+2j+4m+2j>m+1$. Every physical column is used exactly once. Numerical blocks start with zero and end with one; no runs merge across their boundary. The instance has $17m+10j$ columns, and weights of successive selection columns $i,h$ are $2^i+2^h$.
+
+Every profiled subset determines all the switches, hence an assignment consistent across each variable, and the clause intervals enforce the formula. Conversely every satisfying assignment fixes these switches and all the interface edge bits, then has precisely one extension inside each variable block, each clause block, and each transfer (including the doubled transfer with its fixed-zero pool). Thus the reduction preserves the number of solutions. If an initial formula includes an unused variable $x$, add $E(x,a,f)$ with fresh $a$ and a privately pinned false $f$ using the previous pin gadget, so both assignments of $x$ still contribute once. The construction does not require bounded occurrences: adding occurrences lengthens a selection-order chain, not a numerical run. Membership in NP/#P is by an explicit selected-edge certificate, as above.
+
+For the length-one claim, each numerical column is its own run and both of its carry boundaries are prescribed. Compute its degree $t_i+2c_{i+1}-c_i$ directly. A negative degree or degree above two is impossible; otherwise prescribe either starting edge bit, walk the cycle propagating the next bit as degree minus incoming bit, and test closure. This uses $O(N)$ small-integer operations and yields a count of zero, one, or two. Both hardness claims for length two remain conditional on the supplied profiles and do not resolve P vs NP.
+
+**Checks.** An independent branch search over physical edge subsets propagated the actual integer carries in numerical order, filtering only the specified outer boundaries and summing actual weights. On seven small formulas (including unsatisfiable and repeated-occurrence stress cases) it visited 2,123,046 search nodes and agreed on the multiplicity of each of 728 original occurrence tuples. Exactly 11 tuples extended, each uniquely. The largest exact instance had 111 columns. A separate 220-clause construction checked the permutation and numerical run bound at 5,760 columns.
+
+<details>
+<summary>Executable compiler and numerical verification</summary>
+
+~~~js
+function build(n,C){
+ const T=[],R=[],B=[0],pool=[],A=[],S=[],F=[],O=[],U=Array.from({length:n},()=>[]);
+ function up(){
+  const i=T.length;T.push(0,0,1);B[i]=0;B[i+2]=1;B[i+3]=0;pool.push(i+2);R.push(i);return i;
+ }
+ C.forEach(q=>F.push(q.map(v=>{const p=up();U[v].push(p);return p+1;})));
+ const used=U.filter(q=>q.length);
+ for(let j=0;j<used.length+2;j++)A.push([up(),up()]);
+ const nswaps=4*C.length+2*A.length;
+ for(let j=0;j<nswaps;j++){const i=T.length;T.push(0,1);B[i]=B[i+1]=B[i+2]=0;pool.push(i);S.push(i+1);}
+ for(const [a,b,c] of F)O.push(pool.pop(),S.pop(),a,S.pop(),b,S.pop(),c,S.pop());
+ O.push(pool.pop());
+ function bridge([a,b]){O.push(a,S.pop(),a+1,b+1,S.pop(),b);}
+ bridge(A[0]);O.push(...pool);bridge(A[1]);
+ used.forEach((q,j)=>{O.push(...q);bridge(A[j+2]);});
+ const N=T.length;
+ if(O.length!==N||new Set(O).size!==N||S.length||/000|11/.test(T.join('')))throw Error('partition');
+ const pow=Array.from({length:N},(_,i)=>1n<<BigInt(i));
+ return {T,R,B,O,N,U,aux:A,target:T.reduce((s,t,i)=>s+BigInt(t)*pow[i],0n),
+  weights:O.map((i,k)=>pow[i]+pow[O[(k+1)%N]])};
+}
+function scan(F,assign){
+ const {O,R,N,T,B,weights,target}=F,D=T.map((t,i)=>t+2*(B[i+1]??0)-(B[i]??0));
+ R.forEach((a,i)=>{D[a]=assign[i]?0:2;D[a+1]=assign[i]?2:1;});
+ let b=0,s=0n;
+ for(let i=0;i<N;i++){b=D[O[i]]-b;if(b<0||b>1)return 0;if(b)s+=weights[i];}
+ if(b!==0)return 0;if(s!==target)throw Error('reconstructed sum');return 1;
+}
+function numeric(F){
+ const {N,T,O,B,target,weights,R}=F,at=Array(N);
+ O.forEach((v,i)=>at[v]=[(i+N-1)%N,i]);
+ const bits=Array(N).fill(-1), c=Array(N+1).fill(0),H=new Map();let nodes=0;
+ function go(i,s){nodes++;
+  if(i===N){
+   if(s!==target)return;
+   const k=R.map(a=>String(1-c[a+1])).join('');
+   H.set(k,(H.get(k)??0)+1);return;
+  }
+  const [a,b]=at[i],unknown=[a,b].filter(e=>bits[e]<0);
+  for(let m=0;m<2**unknown.length;m++){
+   let t=s;unknown.forEach((e,j)=>{bits[e]=m>>j&1;if(bits[e])t+=weights[e];});
+   const u=bits[a]+bits[b]+c[i]-T[i];
+   if((u===0||u===2)&&(B[i+1]===undefined||u===2*B[i+1])){c[i+1]=u/2;go(i+1,t);}
+  }
+  for(const e of unknown)bits[e]=-1;
+ }
+ go(0,0n);return {H,nodes};
+}
+function bitvec(n,k){return Array.from({length:n},(_,i)=>k>>i&1);}
+function sat(C,x){return C.every(q=>q.reduce((s,v)=>s+x[v],0)===1);}
+let tested=0,nodes=0,positive=0,maxN=0;
+const Ccases=[[1,[[0,0,0]]],[2,[[0,0,1]]],[2,[[0,1,1],[0,0,1]]],[3,[[0,1,2]]],
+ [3,[[0,1,2],[0,1,2]]],[4,[[0,1,2],[1,2,3]]],[4,[[0,1,2],[0,1,3],[0,2,3]]]];
+for(const [n,C] of Ccases){
+ const F=build(n,C),{H,nodes:q}=numeric(F),to=new Map();
+ for(const [k,v] of H){
+  const prefix=k.slice(0,C.length*3);
+  to.set(prefix,(to.get(prefix)??0)+v);
+  if(scan(F,[...k].map(Number))!==1)throw Error('candidate reconstruction failed');
+ }
+ for(let k=0;k<2**(3*C.length);k++){
+  const y=bitvec(C.length*3,k),anchors=new Map(),truth= C.flat().every((v,i)=>{
+   if(!anchors.has(v))anchors.set(v,y[i]);return anchors.get(v)===y[i];
+  })&&C.every((_,j)=>y[3*j]+y[3*j+1]+y[3*j+2]===1);
+  if((to.get(y.join(''))??0)!==Number(truth))throw Error('wrong multiplicity');
+  tested++;positive+=Number(truth);
+ }
+ maxN=Math.max(maxN,F.N);nodes+=q;
+}
+print({tested,nodes,positive,maxN,stress:build(200,Array.from({length:220},(_,j)=>[j%200,(j+1)%200,(j+2)%200])).N});
+~~~
+
+</details>
