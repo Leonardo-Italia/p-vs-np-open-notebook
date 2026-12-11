@@ -8123,3 +8123,173 @@ print({weighted,candidates,numeric,armPorts:W.length,binaryColumns:c.T.length});
 ~~~
 
 </details>
+
+
+## Linear arithmetic for every simple crossing forest via two outer layers
+
+**Theorem.** For the binary degree-word counting problem, if the simple crossing graph is a forest, exact counting takes $O(N)$ arithmetic operations and $O(N\log(N+1))$ structural time. This places **no** bound on the number of ports per axis or on repeated crossings between a pair. It requires no interval certificate, special seam, or branching on axes.
+
+Draw the open consecutive-port chords as above. Treat the degree columns as vertices of the selection-cycle polygon on the outside, and make each interior crossing a vertex with two independent equality constraints linking opposite half-edges. Equivalently, each degree column is a local tensor with its two selection bits and up to two equality-wire bits. All boundary vertices lie on the outside. The claim is that after deleting all boundary vertices, **every remaining crossing is on the outside of the remaining arrangement**. Thus the original tensor graph is 2-outerplanar.
+
+**The empty-sector argument.** Consider any crossing $x$ of a chord of axis $a$ and a chord of axis $b$. Each chord has a cap between it and the forward boundary arc between its consecutive ports. This cap contains no other port of its own axis in its open arc; all other chords of that axis stay out of the cap's interior. The two caps meet in a sector at $x$ bounded by two rays along the chords out to their boundary endpoints, and by the boundary arc between those endpoints. Call its closure $K$. There is **no second $a$–$b$ crossing anywhere in $K$**, including along those two rays: in $K$ the only chord of each of these axes away from boundary ports is the original one.
+
+Because $ab$ is an edge of a forest, it is a bridge of its connected component. Partition the axes into the two sides of this bridge, putting other components on either side. Away from the boundary ports, chord segments of the two sides can meet only at an $a$–$b$ crossing. Consequently in $K$ they cannot touch except at $x$. Along the ray on the chord of $a$ there are only segments and crossing vertices on the $a$ side, away from $x$; along the ray on the chord of $b$ there are only those on the $b$ side.
+
+If $x$ were not incident to the unbounded face of the graph after removal of all boundary vertices, there would be a simple cycle of that graph enclosing $x$ and avoiding it. This is the ordinary plane-graph separation fact, obtained by decomposing an enclosing facial boundary walk into simple cycles if needed. Let $C$ be such a cycle. Its portions in $K$ stay away from the boundary arc of the original disk. Its intersections with the two rays are on opposite sides of the axis bridge. Perturb both rays slightly **inwards** within $K$ to be transverse to $C$. All intersection points still have the respective side labels: the compact portion of $C$ on the wrong side of the bridge is disjoint from the original ray in $K$, and therefore is a positive distance from it. Both perturbed rays start inside $C$ and end outside $C$, so each meets it an odd number of times. The pieces of $C$ in the narrowed sector pair up these intersections. If none joined one ray to the other, each intersection count would be even. A piece joining the two rays would connect opposite bridge sides within $K$, without passing through $x$, which was just ruled out. This contradiction proves the claim. It also covers disconnected portions of the planarization, rather than only testing the outer face of each separately. For any one crossing the same argument only needs that its simple axis edge be a bridge; the forest assumption lets it apply at every crossing.
+
+**Counting algorithm.** In a simple forest the number of crossing events is $O(N)$: the chord sweep reports at most twice the sum of lesser port multiplicities per distinct edge, and that sum is at most $N$ by charging each edge to a child in a rooted forest. Discover this graph and reject a simple cycle as in the earlier sweep. For the arrangement, at most two chords sharing a boundary end can have the same inside endpoint in a given chord's cap. Chords crossing a fixed chord have mutually disjoint interiors: a crossing between distinct neighboring axes would give a triangle, and same-axis chords never cross. Their intersection order along the fixed chord is therefore their endpoint order on its cap arc, with ties sorted by **reverse** endpoint order on the complementary boundary arc. This follows by cutting the disk along the fixed chord and drawing the nonintersecting arcs in the cap; the tie rule resolves the order of the arcs sharing one endpoint by following them to the opposite arc. Thus sorting $O(N)$ crossing records gives the subdivisions and their planar rotation system in near-linear structural time. A triple crossing does not occur under the forest hypothesis.
+
+The 2-outerplanar tensor graph has treewidth at most five by the standard $3k-1$ bound; see [Katsikarelis, *Computing bounded-width tree and branch decompositions of k-outerplanar graphs*](https://arxiv.org/abs/1301.5896) for the corresponding linear-size decomposition algorithm. Use the underlying simple graph for treewidth if a boundary edge and a wire share both endpoints. For counting, a state at a vertex is the tuple of its incident edge bits (at most four), with the specified local factor as its weight. An edge factor requires the two vertex states to agree on that edge's bit. With a fixed-width decomposition the standard bag product and summation therefore has linear arithmetic cost with a constant state bound. The two ends of a crossing wire are never identified with the other wire. For a changing one-port axis, sum its bit directly at its degree tensor. Every feasible edge selection has one possible setting for each changing-axis bit, since its two degree words differ somewhere. Thus the tensor sum is the exact count, not a count of sweep orders or of extra geometric routings. The construction also works for arbitrary local $2\times2$ transfer matrices with bit-indexed entries, in which case it calculates the weighted sum; in particular inserting one matrix unit at a boundary cut gives a prescribed ordered transfer as before.
+
+**Checks.** Generated 130,056 forest arrangements by adding leaves and inserting more ports without changing the simple tree, sampling seams along the way. A floating-point planar face check never found an interior crossing after removing all boundary columns; 27,224 of these arrangements had a bounded face after this deletion, so the check was not just testing forests of individual crossing events. The geometric crossing order agreed with the two-arc sorting rule, including ties. On 500 small words, an independent prototype of local tensor elimination agreed with exhaustive edge-subset counting over 1,731,712 candidates, including 86 positive cases. The prototype uses greedy variable elimination, not the linear decomposition-construction algorithm in the proof. The two-layer assertion rests on the empty-sector proof, not on numerical face orientation.
+
+<details>
+<summary>Executable geometry and tensor tests (define print as needed)</summary>
+
+~~~js
+function geom(W){
+ const n=W.length,T=Array.from({length:n},(_,i)=>{const a=i/(n-1)+1e-5*Math.sin(i*i+i);return [a,a*a];}),P=new Map(),C=[];
+ W.forEach((v,i)=>{if(P.has(v))C.push([P.get(v),i,v,[]]);P.set(v,i);});
+ const cross=(a,b)=>a[0]*b[1]-a[1]*b[0],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+ const M=[],E=[],types=[];
+ for(let i=0;i<C.length;i++)for(let j=0;j<i;j++){
+  const [a,b,x,U]=C[i],[c,d,y,V]=C[j];
+  if(!((a<c&&c<b&&b<d)||(c<a&&a<d&&d<b)))continue;
+  const u=sub(T[b],T[a]),v=sub(T[d],T[c]),w=sub(T[c],T[a]),k=cross(u,v),p=cross(w,v)/k,q=cross(w,u)/k;
+  const g=M.length;M.push([T[a][0]+p*u[0],T[a][1]+p*u[1]]);E.push([]);types.push([x,y]);
+  U.push([p,g,a<c&&c<b?c:d,a<c&&c<b?d:c]);V.push([q,g,c<a&&a<d?a:b,c<a&&a<d?b:a]);
+ }
+ for(const [a,b,x,U] of C){
+  U.sort((p,q)=>p[0]-q[0]);const A=U.slice().sort((p,q)=>p[2]-q[2]||((q[3]-b+n)%n)-((p[3]-b+n)%n));if(A.some((x,i)=>x!==U[i]))throw Error('crossing order '+JSON.stringify({W,a,b,U,A}));for(let i=1;i<U.length;i++){const u=U[i-1][1],v=U[i][1];E[u].push(v);E[v].push(u);}
+ }
+ for(let x=0;x<M.length;x++){
+  const angle=v=>Math.atan2(M[v][1]-M[x][1],M[v][0]-M[x][0]);
+  E[x].sort((a,b)=>angle(a)-angle(b));
+ }
+ const L=new Set(),faces=[];
+ for(let t=0;t<M.length;t++)for(const p of E[t]){
+  let x=t,y=p,z=0,F=[];if(L.has(x*M.length+y))continue;
+  while(!L.has(x*M.length+y)){
+   L.add(x*M.length+y);z+=cross(M[x],M[y]);F.push(x);
+   const v=E[y],o=v.indexOf(x);[x,y]=[y,v[(o+v.length-1)%v.length]];
+  }
+  faces.push({z,F});
+ }
+ const outer=new Set(faces.filter(x=>x.z<1e-14).flatMap(x=>x.F));
+ function contains(F,i){
+  if(F.includes(i))return false;
+  const [x,y]=M[i];let odd=false;
+  for(let j=0,k=F.length-1;j<F.length;k=j++){
+   const [a,b]=M[F[j]],[c,d]=M[F[k]];
+   if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)odd=!odd;
+  }
+  return odd;
+ }
+ const inn=M.flatMap((m,i)=>(E[i].length&&!outer.has(i))||faces.some(f=>f.z>1e-14&&contains(f.F,i))?[i]:[]);
+ return {inn,M,E,faces,C,types};
+}
+function edges(W,A){
+ const E=[];for(let a=0;a<A;a++)for(let b=0;b<a;b++){
+  const T=W.filter(x=>x===a||x===b);
+  if(T.filter((x,i)=>x!==T[(i+T.length-1)%T.length]).length>=4)E.push([a,b]);
+ }return E;
+}
+
+function contract(W,G){
+ const {C,M,types}=G,n=W.length,N=n+M.length,E=Array.from({length:N},()=>[]);
+ let vars=0;
+ function add(u,v,a){
+  E[u].push([vars,a]);E[v].push([vars++,a]);
+ }
+ for(let i=0;i<n;i++)add(i,(i+1)%n,-1);
+ for(const [a,b,x,U] of C){
+  let p=a;
+  for(const [,j] of U){add(p,n+j,x);p=n+j;}
+  add(p,b,x);
+ }
+ const F=E.map((S,u)=>{
+  const X=[];
+  for(let m=0;m<2**S.length;m++){
+   const look=new Map();let d=0,ok=true;
+   for(let i=0;i<S.length;i++){
+    const a=S[i][1],q=m>>i&1;
+    if(a<0)d+=q;else if(look.has(a)&&look.get(a)!==q){ok=false;break;}else look.set(a,q);
+   }
+   if(!ok){X.push(0n);continue;}
+   if(u>=n){X.push(1n);continue;}
+   const q=W[u];
+   if(!Array.isArray(q))X.push(BigInt(d===q));
+   else if(look.has(q[0]))X.push(BigInt(d===q[1+look.get(q[0])]));
+   else X.push(BigInt(d===q[1])+BigInt(d===q[2]));
+  }
+  return [S.map(([e])=>e),X];
+ });
+ const U=new Set(Array.from({length:vars},(_,i)=>i));
+ let width=0;
+ while(U.size){
+  let best=null,near=[],selected=[];
+  for(const a of U){
+   const H=F.filter(f=>f[0].includes(a)),B=[...new Set(H.flatMap(f=>f[0]))].filter(e=>e!==a);
+   if(best===null||B.length<near.length){best=a;near=B;selected=H;}
+  }
+  width=Math.max(width,near.length);if(width>16)throw Error('prototype too wide');
+  const ib=new Map(near.map((a,i)=>[a,i]));
+  const how=selected.map(([S])=>S.map(a=>a===best?-1:ib.get(a)));
+  const out=[];
+  for(let m=0;m<2**near.length;m++){
+   let c=0n;
+   for(let b=0;b<2;b++){
+    let f=1n;
+    for(let i=0;i<selected.length;i++){
+     const x=how[i].reduce((r,j,k)=>r+((j<0?b:m>>j&1)<<k),0);
+     f*=selected[i][1][x];if(!f)break;
+    }
+    c+=f;
+   }
+   out.push(c);
+  }
+  for(const f of selected)F.splice(F.indexOf(f),1);
+  F.push([near,out]);U.delete(best);
+ }
+ return {count:F.reduce((c,[s,t])=>c*t[0],1n),width};
+}
+function brute(W){
+ let z=0n;
+ for(let m=0;m<2**W.length;m++){
+  const S=new Map();
+  if(W.every((p,i)=>{
+   const d=(m>>i&1)+(m>>((i+1)%W.length)&1);
+   if(!Array.isArray(p))return d===p;
+   const [a,l,h]=p,q=+(d===h);
+   if(d!==l&&d!==h||S.has(a)&&S.get(a)!==q)return false;
+   S.set(a,q);return true;
+  }))z++;
+ }
+ return z;
+}
+let seed=2026121109;function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let total=0,runs=0,masks=0,cycles=0,width=0,positive=0;
+for(let it=0;it<16000;it++){
+ const A=3+rng(10),W=[0,0],Gs=[];
+ for(let a=1;a<A;a++){
+  const p=rng(W.length),b=W[p];W.splice(p,1,a,b,a);Gs.push([a,b]);
+ }
+ Gs.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);const key=JSON.stringify(Gs);
+ for(let j=0;j<20;j++){
+  const i=rng(W.length+1),a=rng(A);W.splice(i,0,a);
+  if(JSON.stringify(edges(W,A))!==key){W.splice(i,1);continue;}
+  const s=rng(W.length),X=W.slice(s).concat(W.slice(0,s));
+  const g=geom(X);
+  if(g.inn.length)throw Error(JSON.stringify({W:X,g,E:Gs}));
+  cycles+=+(g.faces.some(f=>f.z>1e-14));total++;
+  if(X.length>13||runs>=500)continue;
+  const Q=X.map(x=>{const a=rng(3),b=(a+1+rng(2))%3;return [x,a,b];});
+  const t=contract(Q,g);
+  if(t.count!==brute(Q))throw Error('contraction');
+  runs++;masks+=2**X.length;positive+=+(t.count>0n);width=Math.max(width,t.width);
+ }
+}
+print({total,runs,masks,cycles,width,positive});
+~~~
+
+</details>
