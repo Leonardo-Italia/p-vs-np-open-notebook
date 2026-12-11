@@ -8293,3 +8293,170 @@ print({total,runs,masks,cycles,width,positive});
 ~~~
 
 </details>
+
+
+## A bounded-layer count for cyclic crossing graphs
+
+The two-layer forest result extends in parameterized form to crossing graphs with many cycles. Let $G$ be the simple crossing graph, let $G^\circ$ be obtained by deleting its bridges, and put
+$$
+D=\max_{ab\in E(G^\circ)}\min\{\deg_{G^\circ}(a),\deg_{G^\circ}(b)\},
+$$
+where the maximum over an empty set is zero. Only one endpoint of each nonbridge edge has to have low nonbridge degree. **Theorem:** the tensor arrangement is $(D+2)$-outerplanar. For the degree word on $N$ columns, exact counting takes $2^{O(D)}N$ arithmetic operations, with expected $O((D+1)N\log(N+1))$ arrangement construction and an additional $O((D+1)^2N)$ time for the tree decomposition. As usual the arithmetic operation count is not a bit-complexity bound for potentially large output integers. With no bridge stripping one can similarly use $D_{\rm all}=\max_{ab\in E(G)}\min\{\deg_G(a),\deg_G(b)\}$ and $D_{\rm all}+1$ layers.
+
+**Layer bound.** A fixed chord of axis $a$ crosses **at most two** consecutive-port chords of any other axis $b$. In the cyclic list of $b$'s ports, those in the cap of the fixed chord occupy a single interval, so there are at most two transitions between inside and outside. Only a transition chord can cross the fixed chord, and opening that list into a path cannot add transitions. Thus on a chord of $a$ there are at most $2\deg_{G^\circ}(a)$ crossings on nonbridge axis edges. By the previous empty-sector lemma, after removing boundary columns, every crossing of a bridge is exposed; after two rounds of outer peeling all such vertices and all ports are gone. Take a nonbridge crossing $x$ of $a,b$ and use a chord belonging to the endpoint with smaller nonbridge degree. Consider the list of just its nonbridge crossings. From $x$, head towards the end containing fewer other entries of that list. Before reaching the first already removed vertex (a port or a bridge crossing), the path contains at most $\min(\deg_{G^\circ}(a),\deg_{G^\circ}(b))$ not-yet-accounted-for vertices, including $x$. In a plane embedding every remaining neighbor of a removed outer vertex becomes exposed by the next round: removing that vertex opens the adjacent faces to the exterior. Peeling along this path takes at most its number of unremoved vertices in further rounds, so $x$ is gone by round $D+2$. The version without bridge stripping is the same argument with only the boundary round and all crossings in the chord list. Coinciding intersections are separated in the generic realization described below.
+
+**Exact structural construction.** The reference chord sweep reports the crossing pairs in output-sensitive time without coordinates. Total reports $K$ obey $K\le2(D+1)N$. For bridge pairs, the sum of lesser port multiplicities is at most $N$, because the set of bridges is a forest. For every other pair charge its lesser multiplicity to an endpoint of degree at most $D$ in $G^\circ$; each such endpoint is charged at most $D$ times. Multiply by two for the multiplicity bound. This also supplies a sound early cutoff when testing a prescribed upper bound on $D$. Compute bridges on the discovered simple graph by the usual depth-first low-link values, or equivalently use any linear graph bridge algorithm.
+
+To order the individual crossings along their segments, put port $i$ at $(t_i,t_i^2)$ with $t_i=iM+r_i$, where the $r_i$ are independent uniform integers in $[0,M)$ and $M>2N^3$. Their strict order on a convex boundary is fixed. Two intersecting segment endpoints with abscissae $(a,b)$ and $(c,d)$ have exact rational crossing abscissa $(ab-cd)/(a+b-c-d)$. Sort these fractions on each chord by cross multiplication. If any two report fractions tie on the same chord, resample the positions; ties are the only excluded multiple interior intersections. A triple of properly crossing chords has six distinct endpoints. With five endpoint abscissae fixed, concurrence would require the sixth to be the other intersection of the parabola with the line through the already fixed chord endpoint and the crossing of the other two chords. This permits at most one value of its independently chosen offset. With fewer than $N^3$ triples the union bound gives success probability above one half per placement. The exact tie check makes this **Las Vegas**: the output is always correct and only the number of placement rounds is random. The fractions use $O(\log(N+1))$-bit integer operands. The crossing order plus alternating half-edges at each crossing supplies the rotation system. Sorting requires $O((N+K)\log(N+1))$ structural operations in expectation. Applying the same outerplanar tree-decomposition and bounded local-state contraction as above gives the claimed arithmetic bound.
+
+**Why the parameter is not a cycle budget.** Concatenate $k$ disjoint port blocks $a\,b_i\,c_i\,a\,b_i\,c_i$, sharing only $a$. The simple graph consists of $k$ triangles joined at $a$, and has cycle rank $k$. Around one occurrence of each $b_i,c_i$, insert $h$ new axes as nested pairs surrounding just that occurrence. Each new pair crosses only its host, since its cap contains exactly the host port plus complete nested pairs. This makes the unstripped $D_{\rm all}=h+2$ on the $b_i c_i$ edges, but $D=2$ after bridge stripping, regardless of $h$ and $k$. Conversely two groups of $s$ chords, internally nested and each crossing every chord of the other group, give simple graph $K_{s,s}$. After the boundary ports are removed the arrangement is an $s\times s$ grid. Its outer layers grow as $\lceil s/2\rceil$, so a constant layer bound independent of the crossing graph is false.
+
+**Checks.** An output-sensitive sweep, exact fraction order and low-link bridge core were checked on 2,100 degree words, including 1,047 with simple cycles and 19,750 crossing events in total. The tests compare the graph distances to the ports, and to the ports plus bridge crossings, against both local bounds and also verify the structural event budget. A deliberately concurrent triple was rejected by the fraction tie check. The windmill stress had 17,640 columns, rank 180, and dropped the degree parameter from 25 to 2; 8,280 crossing events were on bridges. A $23\times23$ chord grid gave 529 crossings and maximum graph distance 12 to boundary ports. The tests do not implement a separate tree-decomposition constructor; the theorem uses the decomposition algorithm cited above.
+
+<details>
+<summary>Executable chord sweep, exact arrangement and distance checks</summary>
+
+~~~js
+function sweep(W){
+ const n=W.length,id=new Map(),lab=W.map(a=>{
+  if(a<0)return -1;if(!id.has(a))id.set(a,id.size);return id.get(a);
+ });
+ const A=id.size,prevPort=[],left=[],right=[],C=[],X=[],pairs=[],graph=Array.from({length:A},()=>new Map());
+ for(let i=0;i<n;i++){
+  const a=lab[i];if(a<0)continue;const l=prevPort[a];
+  if(l!==undefined){const c=C.length;C.push([l,i,a]);left[i]=c;right[l]=c;}
+  prevPort[a]=i;
+ }
+ const p=[],t=[];let h=-1;
+ for(let i=0;i<n;i++){
+  const c=left[i];
+  if(c!==undefined){
+   for(let j=t[c];j!==-1;j=t[j]){
+    const a=lab[i],b=C[j][2];if(a===b)throw Error('same-axis crossing');
+    let k=graph[a].get(b);
+    if(k===undefined){k=pairs.length;pairs.push([a,b]);graph[a].set(b,k);graph[b].set(a,k);}
+    X.push([c,j,k]);
+   }
+   if(p[c]!==-1)t[p[c]]=t[c];
+   if(t[c]!==-1)p[t[c]]=p[c];else h=p[c];
+  }
+  const d=right[i];
+  if(d!==undefined){p[d]=h;t[d]=-1;if(h!==-1)t[h]=d;h=d;}
+ }
+ return {C,X,pairs,graph};
+}
+function bridgeFlags({graph,pairs}){
+ const A=graph.length,P=graph.map(q=>[...q]),time=Array(A).fill(0),low=[],out=Array(pairs.length).fill(false);
+ let tick=0;
+ for(let a=0;a<A;a++)if(!time[a]){
+  const S=[[a,-1,0]];low[a]=time[a]=++tick;
+  while(S.length){
+   const H=S.at(-1),[v,e,j]=H;
+   if(j===P[v].length){
+    S.pop();if(e>=0){
+     const u=S.at(-1)[0];out[e]=low[v]>time[u];low[u]=Math.min(low[u],low[v]);
+    }
+    continue;
+   }
+   H[2]++;const [u,k]=P[v][j];if(k===e)continue;
+   if(!time[u]){low[u]=time[u]=++tick;S.push([u,k,0]);}else low[v]=Math.min(low[v],time[u]);
+  }
+ }
+ return out;
+}
+function arrangement(S,t){
+ const n=t.length,{C,X}=S,along=C.map(()=>[]);
+ for(let z=0;z<X.length;z++){
+  const [c,d]=X[z],[a,b]=C[c].map(k=>t[k]),[u,v]=C[d].map(k=>t[k]);
+  let q=a+b-u-v,p=a*b-u*v;if(q===0n)throw Error('parallel reported as crossing');
+  if(q<0n){p=-p;q=-q;}
+  if(!(a*q<p&&p<b*q&&u*q<p&&p<v*q))throw Error('event outside chord');
+  const R=[p,q,n+z];along[c].push(R);along[d].push(R);
+ }
+ const E=Array.from({length:n+X.length},()=>[]);
+ function e(a,b){E[a].push(b);E[b].push(a);}
+ for(let j=0;j<C.length;j++){
+  const Q=along[j];
+  Q.sort(([p,q],[r,s])=>p*s<r*q?-1:p*s>r*q?1:0);
+  let u=C[j][0];
+  for(let i=0;i<Q.length;i++){
+   const [p,q,v]=Q[i];
+   if(i&&p*Q[i-1][1]===q*Q[i-1][0])return null;
+   e(u,v);u=v;
+  }
+  e(u,C[j][1]);
+ }
+ return E;
+}
+function bfs(E,A){
+ const d=Array(E.length).fill(Infinity),S=[...A];
+ for(const a of S)d[a]=0;
+ for(let i=0;i<S.length;i++)for(const b of E[S[i]])if(d[b]===Infinity){
+  d[b]=d[S[i]]+1;S.push(b);
+ }
+ return d;
+}
+let seed=2026121110;
+function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;}
+function rng(n){return (rnd()>>>8)%n;}
+function uniform(M){
+ let z;
+ const bit=M.toString(2).length,k=(bit+31)>>5,mask=(1n<<BigInt(bit))-1n;
+ do{z=0n;for(let i=0;i<k;i++)z=(z<<32n)|BigInt(rnd());z&=mask;}while(z>=M);
+ return z;
+}
+function verify(W){
+ const n=W.length,S=sweep(W),B=bridgeFlags(S),X=S.X,C=S.C;
+ const bd=W.map((_,i)=>i),both=[...bd],all=S.graph.map(a=>a.size),rest=all.map(()=>0);
+ for(let j=0;j<B.length;j++)if(!B[j]){const[a,b]=S.pairs[j];rest[a]++;rest[b]++;}
+ for(let i=0;i<X.length;i++)if(B[X[i][2]])both.push(n+i);
+ const M=2n*BigInt(n+1)**3n;let G,tries=0;
+ do{
+  if(++tries>20)throw Error('degeneracy');
+  G=arrangement(S,bd.map(i=>BigInt(i)*M+uniform(M)));
+ }while(!G);
+ const d=bfs(G,bd),f=bfs(G,both),bound=[0,0];let depth=0,bridgeCount=0;
+ for(let j=0;j<X.length;j++){
+  const [a,b]=S.pairs[X[j][2]],D=Math.min(all[a],all[b]);bound[0]=Math.max(bound[0],D);
+  if(d[n+j]>D)throw Error('unstripped distance');
+  depth=Math.max(depth,d[n+j]);
+  if(!B[X[j][2]]){
+   const D=Math.min(rest[a],rest[b]);bound[1]=Math.max(bound[1],D);
+   if(f[n+j]>D)throw Error('stripped distance');
+  }else bridgeCount++;
+ }
+ if(X.length>2*bound[0]*n||X.length>2*(bound[1]+1)*n)throw Error('sweep budget');
+ return {events:X.length,depth,bound,bridgeCount,rank:S.pairs.length-S.graph.length+components(S.graph),tries};
+}
+function components(E){
+ let k=0;const U=new Set();for(let i=0;i<E.length;i++)if(!U.has(i)){
+  k++;const Q=[i];U.add(i);for(let j=0;j<Q.length;j++)for(const u of E[Q[j]].keys())if(!U.has(u)){U.add(u);Q.push(u);}
+ }return k;
+}
+const T=sweep([0,1,2,0,1,2]);
+if(arrangement(T,[0n,2n,3n,8n,9n,10n])!==null)throw Error('missed concurrent triple');
+let words=0,events=0,cyclic=0,bridgeEvents=0;
+for(let it=0;it<2100;it++){
+ const n=2+rng(31),A=2+rng(12),W=Array.from({length:n},()=>rng(A+1)-1),t=verify(W);
+ words++;events+=t.events;cyclic+=+(t.rank>0);bridgeEvents+=t.bridgeCount;
+}
+function windmill(k,h){
+ const F=[];for(let j=0;j<k;j++){const a=2*j+1,b=a+1;F.push(0,a,b,0,a,b);}
+ const S=new Set();let id=2*k+1;
+ return F.flatMap(a=>{
+  if(S.has(a)||a===0)return [a];S.add(a);
+  const L=Array.from({length:h},()=>id++);return [...L,a,...L.reverse()];
+ });
+}
+const W=windmill(180,23),z=verify(W);
+if(z.rank!==180||z.bound[0]!==25||z.bound[1]!==2)throw Error('windmill cap');
+function grid(n){
+ const A=Array.from({length:n},(_,i)=>i),B=A.map(i=>i+n);
+ return [...A,...B,...A.slice().reverse(),...B.slice().reverse()];
+}
+const g=verify(grid(23));
+if(g.depth!==12||g.events!==23**2)throw Error('grid arrangement');
+print({words,events,cyclic,bridgeEvents,windmill:{columns:W.length,...z},grid:g});
+~~~
+
+</details>
