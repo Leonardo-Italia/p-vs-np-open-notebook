@@ -8460,3 +8460,150 @@ print({words,events,cyclic,bridgeEvents,windmill:{columns:W.length,...z},grid:g}
 ~~~
 
 </details>
+
+
+## A physical identity across the closing columns
+
+The preceding all-ones construction realizes the desired port geometry, but it deliberately erases interactions between adjacent ports. There is also a **parsimonious** realization that preserves those interactions. It uses a physical identity transfer spanning all required degree-zero closers. Crucially, one auxiliary bit has ports on **both** sides of the pooled pins; multiplying unrelated matrices across a fixed pin could only give rank at most one.
+
+Use the earlier six-column gadget $J$ from two length-two up runs. Take a third length-two up run, with relay ports $r_0,r_1$. Put the following in a single gap of the original selection-cycle word:
+$$
+r_0\; J\; P_0^k\; X\; r_1\; X.
+$$
+Here $k\ge1$ pools all singleton zero-degree helper columns, and the two displayed swaps are distinct degree-one columns. There are also the two degree-one columns inside $J$. Summing the choices of the relay axis gives **exactly the identity**, entry by entry:
+$$
+\underbrace{P_1 J P_0^k X X X}_{\text{early at }r_0}
+\;+\;
+\underbrace{P_0 J P_0^k X P_1 X}_{\text{late at }r_1}
+= P_1+P_0=I.
+$$
+For each of the two allowed connected boundary pairs there is only one realization, not just at least one. The early relay is forced by boundary bit 1 and the late relay by bit 0; the $J$ entries themselves were exactly one. This remains true if some mandatory helper columns have degree two: a consecutive group of such columns can be placed inside the pin pool with a swap on either side, since $X P_1^j X=P_0$ for $j\ge1$. The physical identity then still contains every one of those mandatory columns.
+
+**Embedding an entire profiled word.** An input consists of a cyclic word on $L$ columns, some fixed to degrees 0, 1, or 2, the others tagged by a numerical slot of a prescribed up or down run. Every run of length $m\ge2$ occurs with each slot exactly once; their selection-cycle order is arbitrary. Each run has an allowed set of switch slots, not necessarily binary. At an up switch in slot $s$ its numerical degrees are 0 before, 2 at $s$, and 1 after. A down switch has the complementary profile. The claim is about these actual run profiles, not arbitrary independently specified binary degree pairs.
+
+In numerical order allocate an up block $0^m1$ with boundary changes $0\to1$ and then $1\to0$, or a down block $0\,1^m$ with a singleton $0\to1$ and then the $1\to0$ run. Each block starts and ends with carry zero, and neighboring blocks meet in differing target bits. The extra singleton from an up block is a forced degree-zero column; that from a down block is forced degree two. Prescribe boundaries and allowed internal switch slots. Within a zero run a carry cannot decrease, and within a one run it cannot increase, as the required degree would be $-1$ or $3$, respectively. Thus the intended profiles are exactly those admitted by the specified boundaries and slots.
+
+Both fixed degree-zero and fixed degree-one original columns can be taken from leading constant-carry zero and one runs, respectively; the leading one run also supplies all gadget swaps. For a fixed degree-two original column, use the up singleton of a $01$ block and put its forced degree-zero closer in the pool. Add the three length-two auxiliary up runs of the identity construction to numerical order. Place all original columns in the required **selection** order; insert the entire identity gadget, including every extra singleton, in one gap. Assign each successive pair of numerical positions $i,j$ around that selection cycle the actual integer weight $2^i+2^j$. The size is $L+A+13+C_2+2[\text{some down run}]$, for $A$ original variable runs and $C_2$ original constants at degree two. The last two columns, when needed, are the swaps around the group of forced degree-two singletons.
+
+Deleting the gadget from any profiled numerical solution gives one original feasible edge selection: restore the original edge at the gap using the common boundary bit. Conversely an original edge selection fixes that bit and has exactly one gadget extension. Its original switch tuple is unchanged. Hence the counts agree **separately for every tuple**. All auxiliary-changing ports are inserted in one gap, and their intervals there are disjoint or nested, so they introduce no new simple crossing edges. The embedding preserves original port multiplicities and permits arbitrary rotation of the prescribed selection order. In the physical two-arm family this gives a version that retains original degree interactions rather than inserting $J$ between every pair of original ports. The equality is for the prescribed carry profile and slots; unfiltered numerical subsets can still be extra.
+
+**Checks.** Built actual integer weights and used meet-in-the-middle subset-sum search on 233 arrangements, with up and down runs, fixed degrees of all three kinds, arbitrary placement of numerical ports, and switch domains that can include middle slots. The 812 original tuple counts agreed with exhaustive selection-cycle counts: 29 feasible and 783 infeasible tuples; the feasible tuples gave 30 retained physical solutions, compared with 206 unfiltered subsets. The largest numerical checks used 33 columns. A separate linear-size construction stress used 36,015 physical columns; it does not enumerate its solutions.
+
+<details>
+<summary>Executable physical identity checks (define print as needed)</summary>
+
+~~~js
+function build(W,P){
+ const A=P.length,Q=[...P,{m:2,up:true,B:[0,1]},{m:2,up:true,B:[0,1]},{m:2,up:true,B:[0,1]}];
+ const pad=P.some(p=>!p.up)?2:0,T=[],O=[],zero=[],two=[],checks=[],fixed=[],up=[];
+ let F=4+pad;
+ for(const x of W)if(x===0){fixed.push(T.length);T.push(0);}else fixed.push(-1);
+ const firstOne=T.length;
+ for(const x of W)if(x===1)F++;
+ for(let i=0;i<F;i++)T.push(1);
+ let one=firstOne;
+ for(let i=0;i<W.length;i++)if(W[i]===1)fixed[i]=one++;
+ for(let i=0;i<W.length;i++)if(W[i]===2){
+  fixed[i]=T.length;T.push(0);zero.push(T.length);T.push(1);up.push(fixed[i]);
+ }
+ for(const p of Q){
+  if(!p.up){two.push(T.length);T.push(0);}
+  const l=T.length;
+  for(let j=0;j<p.m;j++)T.push(p.up?0:1);
+  checks.push({l,...p});
+  if(p.up){zero.push(T.length);T.push(1);}
+ }
+ const port=(a,j)=>checks[a].l+j;
+ W.forEach((v,i)=>O.push(Array.isArray(v)?port(...v):fixed[i]));
+ const a=A,u=A+1,v=A+2;
+ O.push(port(a,0),port(u,0),one++,port(u,1),port(v,1),one++,port(v,0));
+ for(const k of zero)O.push(k);
+ if(two.length){O.push(one++);for(const k of two)O.push(k);O.push(one++);}
+ O.push(one++,port(a,1),one++);
+ if(one!==firstOne+F||O.length!==T.length||new Set(O).size!==T.length)throw Error('wrong positions');
+ if(T.length!==W.length+A+13+pad+W.filter(x=>x===2).length)throw Error('columns formula');
+ const pins=new Int8Array(T.length+1).fill(-1);
+ for(let i=0;i<=firstOne+F;i++)pins[i]=0;
+ for(const i of up){pins[i]=0;pins[i+1]=1;pins[i+2]=0;}
+ for(const p of checks){pins[p.l]=p.up?0:1;pins[p.l+p.m]=p.up?1:0;}
+ for(const i of zero){pins[i]=1;pins[i+1]=0;}
+ for(const i of two){pins[i]=0;pins[i+1]=1;}
+ return {T,O,checks,A,pins};
+}
+function degrees(W,assign,P){
+ return W.map(p=>{
+  if(!Array.isArray(p))return p;
+  const [a,j]=p,t=assign[a],d=j<t?0:j===t?2:1;
+  return P[a].up?d:2-d;
+ });
+}
+function tuple(c,D){
+ const {T,checks,A,pins}=c,N=T.length,U=new Int8Array(N+1);
+ for(let i=0;i<N;i++){
+  if(pins[i]>=0&&U[i]!==pins[i])return null;
+  const v=(D[i]+U[i]-T[i])/2;if(v!==0&&v!==1)return null;U[i+1]=v;
+ }
+ if(U[N]!==0)return null;
+ const S=[];
+ for(let a=0;a<checks.length;a++){
+  const p=checks[a],f=Number(p.up),i=U.slice(p.l+1,p.l+p.m+1).indexOf(f);
+  if(!p.B.includes(i))return null;if(a<A)S.push(i);
+ }
+ return String(S);
+}
+function mitm(c){
+ const {T,O}=c,N=T.length,h=N>>1,tab=new Map(),res=new Map();
+ const pow=p=>1n<<BigInt(p);
+ const wt=O.map((i,p)=>pow(i)+pow(O[(p+1)%N]));
+ const target=T.reduce((s,t,i)=>t?s+pow(i):s,0n);
+ function sums(a,b,cb){
+  for(let m=0;m<2**(b-a);m++){
+   let x=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)x+=wt[i];cb(x,m);
+  }
+ }
+ sums(0,h,(x,m)=>{if(!tab.has(x))tab.set(x,[]);tab.get(x).push(m);});
+ let num=0;
+ sums(h,N,(x,m)=>{for(const t of tab.get(target-x)??[]){
+  num++;const D=Array(N).fill(0);
+  for(let i=0;i<N;i++)if((i<h?t>>i:m>>(i-h))&1){D[O[i]]++;D[O[(i+1)%N]]++;}
+  const s=tuple(c,D);if(s!==null)res.set(s,(res.get(s)??0)+1);
+ }});
+ return {num,res};
+}
+function brute(W,P){
+ const H=new Map(),B=[];
+ function go(a){
+  if(a<P.length){for(const b of P[a].B){B.push(b);go(a+1);B.pop();}return;}
+  const D=degrees(W,B,P),n=D.length;let h=0;
+  for(let m=0;m<2**n;m++)if(D.every((d,i)=>d===(m>>i&1)+(m>>((i+1)%n)&1)))h++;
+  H.set(String(B),h);
+ }
+ go(0);return H;
+}
+let seed=2026121111;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let words=0,assignments=0,positive=0,infeasible=0,multiple=0,accepted=0,unfiltered=0,colMax=0;
+function check(W,P){
+ const c=build(W,P),{num,res}=mitm(c),d=brute(W,P);
+ if([...d].some(([k,v])=>v!==(res.get(k)??0))||[...res].some(([k])=>!d.has(k)))throw Error(JSON.stringify({W,P,d:[...d],res:[...res]}));
+ for(const v of d.values()){assignments++;positive+=+(v>0);infeasible+=+(v===0);multiple+=+(v>1);accepted+=v;}
+ words++;unfiltered+=num;colMax=Math.max(colMax,c.T.length);
+}
+for(let t=0;t<230;t++){
+ const A=1+rng(3),W=[],P=Array.from({length:A},(_,i)=>{
+  const m=2+rng(2),S=Array.from({length:m},(_,j)=>j),B=S.filter(()=>rng(3));
+  W.push(...S.map(j=>[i,j]));return {m,up:!!rng(2),B:B.length?B:[rng(m)]};
+ });
+ for(let q=rng(5);q>0;q--)W.push(rng(3));
+ for(let j=W.length-1;j>0;j--){const i=rng(j+1);[W[j],W[i]]=[W[i],W[j]];}
+ check(W,P);
+}
+check([1,1,1],[]);
+check([1,1,1,1],[]);
+check([[0,1],1,[0,0],2,[0,2],0],[{m:3,up:false,B:[0,1,2]}]);
+const A=4500,W=[],P=[];for(let a=0;a<A;a++){P.push({m:3,up:!(a&1),B:[0,1,2]});W.push([a,0],0,[a,1],1,[a,2],2);}
+const c=build(W,P);
+print({words,assignments,positive,infeasible,multiple,accepted,unfiltered,colMax,stressColumns:c.T.length});
+~~~
+
+</details>
