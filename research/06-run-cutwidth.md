@@ -8930,3 +8930,244 @@ print({tested,nodes,positive,maxN,stress:build(200,Array.from({length:220},(_,j)
 ~~~
 
 </details>
+
+
+## A two-occurrence matching boundary at run length two
+
+The sharp run-length threshold leaves an additional structural boundary. **For a supplied profile of maximum run length two, if the normalized signed exact-one formula described below has at most two surviving literal positions per free variable, feasibility and witness recovery are polynomial-time, while exact counting is #P-complete under polynomial-time counting reductions.** The count reduction from the permanent to this promised physical subfamily is parsimonious; we do not claim a parsimonious reduction from #SAT to a subfamily with polynomial feasibility.
+
+**Normalize the selection cycle.** Give every cycle edge a Boolean bit. At a fixed degree-zero or degree-two column, both neighbors are pinned to zero or one, respectively. A fixed degree-one column says its two bits are opposite. For each changing length-two run introduce one bit $x$: both edge bits at its first numerical slot must equal $x$. In an up run the second slot imposes $x+u+v=2$, and in a down run it imposes $x+u+v=1$, where $u,v$ are its two edge bits. Indeed the up degree pairs are $(2,1),(0,2)$, and the down pairs are $(0,1),(2,0)$. Convert the up equation to exact-one by complementing all three literals. These rules cover constant carries as well as forced singleton switches.
+
+Solve the affine equalities with a parity disjoint-set union, identifying each literal with its representative or its complement, or with a fixed constant. An inconsistent union rejects. In a clause replace any occurrence of a variable and its complement together by one true constant. Subtract true constants from the clause demand (initially one); reject negative demand. Count occurrences as literal *positions* after this normalization, not merely distinct clauses. Each assignment of the remaining representatives determines a single physical subset, and that subset determines all the representative values, because each switch bit is attached to at least one selection edge.
+
+**Matching for feasibility and identity for the count.** Use a vertex per remaining clause, required to have matching degree one if its residual demand is one, and zero otherwise. A variable with two occurrences of the same sign gives one edge between its clauses; selecting it makes both literals true. If they are in the same clause, omit the would-be loop: two same-sign true positions in one clause are invalid. For opposite signs, add a required degree-one auxiliary vertex with one edge to each occurrence, so exactly one literal is true. Keep parallel edge labels if both positions are in the same clause. A singleton occurrence gives an edge to an unrestricted leaf. Remove all degree-zero clause vertices and their incident edges. The degree-one clause and auxiliary vertices are required to be saturated. As in the preceding matching reduction, maximum-weight matching with each edge weighted by the number of required endpoints decides and returns a witness. Graph size is linear in the normalized word length. Counting legal subsets is exactly the number of saturating matchings times $2^f$, where $f$ counts unconstrained representatives absent from the clauses. In particular, complementary-pair cancellation does not silently discard free choices. This criterion applies even though the first columns of changing runs have jumps of size two, so the earlier unit-change criterion does not apply directly. Branching on the $k$ representatives violating the occurrence bound also gives $2^k\operatorname{poly}(N)$ feasibility after normalization.
+
+**Counting remains hard inside the promise.** Given a bipartite graph, put a Boolean variable on each edge. At a vertex of degree $d$ list its edge bits $e_i$, use private prefix bits $s_i$ for $0<i<d$, and impose the exact-one equation
+$$
+e_i+s_{i-1}+(1-s_i)=1,\qquad s_0=0,\quad s_d=1 .
+$$
+It says $s_i=s_{i-1}+e_i$, so exactly one incident edge is chosen and the prefix bits are uniquely determined. Every edge bit occurs twice, and every internal prefix bit occurs twice with opposite signs. Removing false constants at the endpoints gives clauses of arity one through three. An isolated vertex can instead yield two contradictory singleton clauses on the same variable.
+
+Compile these signed clauses using the preceding physical circuit. Generalize its clause strip to `anchor,(g,q) repeated,g` with $k$ copies of the pair for arity $k$; the right anchor is at index $2k+2$, and the same pin-colour proof applies. Between adjacent first-slot ports of a variable, insert a fixed degree-one column exactly when the desired literal sign changes. Equality then turns into complementation exactly where needed, and every Boolean assignment still has exactly one physical extension.
+
+To verify the structural promise **on the compiled instance**, first consider the six-port transfer $J$: after parity union each of its two second-slot clauses contains the boundary bit and its complement, so cancellation leaves only a condition on the common central edge. That edge has just two occurrences and is not identified with a variable-chain boundary. Thus the transfers and pin pool do not add any surviving occurrence to a variable representative. Within a clause strip, the edges attached to adjacent second ports share a representative (with one complement), with at most two positions, while the endpoints are fixed by the anchors. The remaining representatives are the original signed variable chains, each of which appears at most twice. All additional fixed columns come from singleton `01` pairs as before, and the physical instructions are uniform, so this is a reduction into the stated promise with all numeric runs at most two. The preserved number is the number of perfect matchings, i.e. the 0–1 permanent, which is #P-complete by [Valiant's counting reduction](https://doi.org/10.1016/0304-3975(79)90044-6). Membership is again verification of a selected edge subset. This is a distinction between finding and counting inside the model, not an implication about P vs NP.
+
+**Checks.** For 1,750 normalized words inside the promise, the matching count (including free representatives) agreed with direct enumeration across 141,480 edge subsets. Checked 1,800 independent signed formulas and 619 actual numerical profiles by a carry-filtered sum search. Tested 100 bipartite matrices (47 with nonzero permanent): the physical compilers all passed the promise test, and their matching counts agreed with permutation enumeration. For five of the smallest compiled matrices, independently matched the integer-weight subsets too (58,443 search nodes).
+
+<details>
+<summary>Executable normalization, compilation, and count checks</summary>
+
+~~~js
+// Word entries: fixed degree, or [axis, slot, up?1:0].
+function normalize(W){
+ const N=W.length,A=new Set(W.filter(Array.isArray).map(w=>w[0])),K=N+(A.size?Math.max(...A)+1:0),P=Array.from({length:K+1},(_,i)=>i),S=P.map(()=>0);
+ function root(v){if(P[v]===v)return [v,0];const [r,p]=root(P[v]);S[v]^=p;P[v]=r;return [r,S[v]];}
+ let ok=true;function join(u,v,x){const [a,p]=root(u),[b,q]=root(v);
+  if(a===b){if((p^q)!==x)ok=false;}else if(a!==K){P[a]=b;S[a]=x^p^q;}else{P[b]=a;S[b]=x^p^q;}
+ }
+ const C=[];
+ W.forEach((w,i)=>{
+  const left=(i+N-1)%N,right=i;
+  if(!Array.isArray(w)){
+   if(w===1)join(left,right,1);
+   else{join(left,K,w/2);join(right,K,w/2);}return;
+  }
+  const [a,j,up]=w,x=N+a;
+  if(!j){join(left,x,0);join(right,x,0);}
+  else C.push([x,left,right].map(v=>[v,up]));
+ });
+ const seen=new Set(),clauses=C.map(q=>q.map(([v,s])=>{const [r,p]=root(v);seen.add(r);return [r,p^s];}));
+ const roots=new Set(P.slice(0,N).map((_,i)=>root(i)[0]));
+ const free=[...roots].filter(r=>r!==K&&!seen.has(r)).length;
+ return {ok,clauses,K,free};
+}
+function matchify(F){
+ if(!F.ok)return null;
+ const D=F.clauses.map(()=>1),pos=new Map(),edges=[],removed=new Set();
+ F.clauses.forEach((raw,i)=>{
+  const q=raw.slice();
+  for(let j=0;j<q.length;j++){
+   const k=q.findIndex(([v,s],l)=>l>j&&v===q[j][0]&&v!==F.K&&s!==q[j][1]);
+   if(k<0)continue;removed.add(q[j][0]);q.splice(k,1);q.splice(j,1);D[i]--;j--;
+  }
+  q.forEach(([v,s])=>{
+  if(v===F.K){D[i]-=s;return;}
+  if(!pos.has(v))pos.set(v,[]);pos.get(v).push([i,s]);
+  });
+ });
+ if(D.some(d=>d<0))return null;
+ if([...pos.values()].some(p=>p.length>2))return undefined;
+ for(const [[a,s],q] of pos.values()){
+  if(!q){edges.push([a,D.length]);D.push(-1);continue;}
+  const [b,t]=q;
+  if(s===t){if(a!==b)edges.push([a,b]);}
+  else{edges.push([a,D.length],[b,D.length]);D.push(1);}
+ }
+ return {free:F.free+[...removed].filter(v=>!pos.has(v)).length,need:D,edges:edges.filter(([a,b])=>D[a]!==0&&D[b]!==0)};
+}
+function countMatching(G){
+ const D=G.need.map(()=>0),adj=D.map(()=>[]);
+ for(const [a,b] of G.edges){adj[a].push(b);adj[b].push(a);}
+ function go(){
+  let best=-1,K;
+  for(let a=0;a<D.length;a++)if(G.need[a]===1&&!D[a]){
+   const avail=adj[a].filter(b=>!D[b]);
+   if(!avail.length)return 0;
+   if(best<0||avail.length<K.length){best=a;K=avail;if(K.length===1)break;}
+  }
+  if(best<0)return 1;
+  let c=0;D[best]=1;
+  for(const b of K){D[b]=1;c+=go();D[b]=0;}
+  D[best]=0;return c;
+ }
+ return go();
+}
+function direct(W){
+ const N=W.length;let n=0;
+ for(let m=0;m<2**N;m++){
+  const h=new Map();let ok=true;
+  for(let i=0;i<N&&ok;i++){
+   const d=(m>>i&1)+(m>>((i+N-1)%N)&1),w=W[i];
+   if(!Array.isArray(w)){ok=d===w;continue;}
+   const [a,j,up]=w,possible=(!j?d===0||d===2:up?d===1||d===2:d===0||d===1);
+   if(!possible){ok=false;continue;}
+   const x=!j?d/2:up?2-d:1-d;
+   if(h.has(a)&&h.get(a)!==x)ok=false;h.set(a,x);
+  }
+  n+=Number(ok);
+ }
+ return n;
+}
+let state=9130133;
+function rng(n){state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;}
+let passed=0,unsupported=0,positive=0,total=0;
+for(let j=0;j<3200;j++){
+ const W=[],a=rng(5);
+ for(let i=0;i<a;i++){const u=rng(2);W.push([i,0,u],[i,1,u]);}
+ while(W.length<3+rng(7))W.push(rng(3));
+ while(W.length<3)W.push(rng(3));
+ for(let k=W.length-1;k>0;k--){const i=rng(k+1);[W[i],W[k]]=[W[k],W[i]];}
+ const F=normalize(W),M=matchify(F);
+ if(M===undefined){unsupported++;continue;}
+ const v=M?countMatching(M)*2**M.free:0,u=direct(W);
+ if(v!==u)throw Error('matching count absent: '+JSON.stringify([W,v,u]));
+ passed++;positive+=u>0;total+=2**W.length;
+}
+// Independent signed-clause layer, including repeated positions and dummy parallel edges.
+let signed=0,signedSat=0;
+for(let j=0;j<1800;j++){
+ const n=1+rng(6),pos=Array.from({length:2*n},(_,i)=>i%n);
+ for(let k=pos.length-1;k>0;k--){const i=rng(k+1);[pos[i],pos[k]]=[pos[k],pos[i]];}
+ const c=Array.from({length:1+rng(6)},()=>[]),used=1+rng(2*n),seen=new Set();
+ for(const v of pos.slice(0,used)){
+  const avail=c.filter(q=>q.length<3);if(!avail.length)break;
+  avail[rng(avail.length)].push([v,rng(2)]);seen.add(v);
+ }
+ for(const q of c)if(q.length<3&&rng(2))q.push([n,rng(2)]);
+ const F={ok:true,clauses:c,K:n,free:n-seen.size},M=matchify(F);let k=0;
+ for(let x=0;x<2**n;x++)if(c.every(q=>q.reduce((s,[v,b])=>s+((x>>v&1)^b),0)===1))k++;
+ if((M?countMatching(M)*2**M.free:0)!==k)throw Error('signed layer');
+ signed++;signedSat+=k>0;
+}
+print({passed,unsupported,positive,total,signed,signedSat});
+function physical(n){
+ const W=[],T=[],B=[0];let axis=0;
+ const col=(d,t,k)=>{W.push(d);T.push(t);if(k!==null)B[T.length]=k;};
+ for(let j=0;j<n;j++){
+  switch(rng(4)){
+   case 0:col(0,0,0);col(1,1,0);break;
+   case 1:col(2,0,1);col(0,1,0);break;
+   case 2:col([axis,0,1],0,null);col([axis++,1,1],0,1);col(0,1,0);break;
+   case 3:col(2,0,1);col([axis,0,0],1,null);col([axis++,1,0],1,0);break;
+  }
+ }
+ const O=W.map((_,i)=>i);
+ for(let k=O.length-1;k>0;k--){const i=rng(k+1);[O[i],O[k]]=[O[k],O[i]];}
+ return {W:O.map(i=>W[i]),T,B,O};
+}
+function fromSums({T,B,O}){
+ const N=T.length,at=Array(N);
+ O.forEach((v,i)=>at[v]=[(i+N-1)%N,i]);
+ const bits=Array(N).fill(-1),c=Array(N+1).fill(0);
+ const pow=T.map((_,i)=>1n<<BigInt(i));
+ const weight=O.map((i,k)=>pow[i]+pow[O[(k+1)%N]]);
+ const target=T.reduce((s,t,i)=>s+BigInt(t)*pow[i],0n);
+ let nodes=0,count=0;
+ function go(i,s){nodes++;
+  if(i===N){if(s!==target)throw Error('arithmetic mismatch');count++;return;}
+  const [a,b]=at[i],unknown=[a,b].filter(e=>bits[e]<0);
+  for(let m=0;m<2**unknown.length;m++){
+   let t=s;unknown.forEach((e,j)=>{bits[e]=m>>j&1;if(bits[e])t+=weight[e];});
+   const u=bits[a]+bits[b]+c[i]-T[i];
+   if((u===0||u===2)&&(B[i+1]===undefined||u===2*B[i+1])){c[i+1]=u/2;go(i+1,t);}
+  }
+  for(const e of unknown)bits[e]=-1;
+ }
+ go(0,0n);return {nodes,count};
+}
+let numerical=0,numericalPositive=0,numericalNodes=0;
+for(let j=0;j<620;j++){
+ const R=physical(2+rng(7)),F=normalize(R.W),M=matchify(F);
+ if(M===undefined)continue;
+ const q=fromSums(R);
+ if((M?countMatching(M)*2**M.free:0)!==q.count)throw Error('physical exact count');
+ numerical++;numericalPositive+=q.count>0;numericalNodes+=q.nodes;
+}
+print({numerical,numericalPositive,numericalNodes});
+function compileSigned(C){
+ const T=[],B=[0],pool=[],A=[],S=[],F=[],O=[],U=new Map();
+ function up(){
+  const i=T.length;T.push(0,0,1);B[i]=0;B[i+2]=1;B[i+3]=0;pool.push(i+2);return i;
+ }
+ C.forEach(q=>F.push(q.map(([v,s])=>{const p=up();if(!U.has(v))U.set(v,[]);U.get(v).push([p,s]);return p+1;})));
+ const used=[...U.values()];
+ const inversions=used.reduce((z,q)=>z+q.reduce((n,[p,s],j)=>n+Number(j>0&&s!==q[j-1][1]),0),0);
+ for(let j=0;j<used.length+2;j++)A.push([up(),up()]);
+ const nswaps=F.reduce((s,q)=>s+q.length+1,0)+2*A.length+inversions;
+ for(let j=0;j<nswaps;j++){const i=T.length;T.push(0,1);B[i]=B[i+1]=B[i+2]=0;pool.push(i);S.push(i+1);}
+ for(const clause of F){O.push(pool.pop());for(const q of clause)O.push(S.pop(),q);O.push(S.pop());}
+ O.push(pool.pop());
+ function bridge([a,b]){O.push(a,S.pop(),a+1,b+1,S.pop(),b);}
+ bridge(A[0]);O.push(...pool);bridge(A[1]);
+ used.forEach((q,j)=>{q.forEach(([p,s],k)=>{if(k&&s!==q[k-1][1])O.push(S.pop());O.push(p);});bridge(A[j+2]);});
+ const W=T.map((t,i)=>t+2*(B[i+1]??0)-(B[i]??0));let id=0;
+ for(let i=0;i<T.length;){if(T[i+1]===0){W[i]=[id,0,1];W[i+1]=[id++,1,1];i+=3;}else i+=2;}
+ if(O.length!==T.length||new Set(O).size!==O.length||S.length||/000|11/.test(T.join('')))throw Error('partition');
+ return {T,B,O,W:O.map(i=>W[i])};
+}
+function permanentFormula(A){
+ const n=A.length,rows=A.map(()=>[]),cols=A.map(()=>[]),C=[];let id=0;
+ A.forEach((r,i)=>r.forEach((a,j)=>{if(a){rows[i].push(id);cols[j].push(id++);}}));
+ for(const list of rows.concat(cols)){
+  if(!list.length){const v=id++;C.push([[v,0]],[[v,1]]);continue;}
+  let s=-1;
+  list.forEach((v,i)=>{
+   const q=[[v,0]];if(s>=0)q.push([s,0]);
+   s=i===list.length-1?-1:id++;
+   if(s>=0)q.push([s,1]);C.push(q);
+  });
+ }
+ return C;
+}
+function permanent(A){
+ let n=0;function go(i,mask){if(i===A.length){n++;return;}
+  for(let j=0;j<A.length;j++)if(A[i][j]&&!(mask>>j&1))go(i+1,mask|(1<<j));
+ }go(0,0);return n;
+}
+let perms=0,permsSat=0,physicalPermanent=0,permanentNodes=0;
+for(let trial=0;trial<100;trial++){
+ const n=1+rng(4),A=Array.from({length:n},()=>Array.from({length:n},()=>rng(2)));
+ const C=permanentFormula(A),F=compileSigned(C),D=normalize(F.W),M=matchify(D);
+ if(M===undefined)throw Error('compiled formula outside promise');
+ if((M?countMatching(M)*2**M.free:0)!==permanent(A))throw Error('physical permanent mismatch');
+ if(trial<20&&n===1){
+  const q=fromSums(F);
+  if(q.count!==permanent(A))throw Error('physical permanent numeric mismatch');
+  physicalPermanent++;permanentNodes+=q.nodes;
+ }
+ perms++;permsSat+=permanent(A)>0;
+}
+print({perms,permsSat,physicalPermanent,permanentNodes});
+~~~
+
+</details>
