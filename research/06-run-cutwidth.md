@@ -9171,3 +9171,109 @@ print({perms,permsSat,physicalPermanent,permanentNodes});
 ~~~
 
 </details>
+
+
+## Approximation in the two-occurrence matching subproblem
+
+**The promised physical counting problem above is approximation-equivalent to counting perfect matchings of general graphs via polynomial-time relative-approximation oracle reductions.** Moreover, an instance whose normalized matching graph is bipartite admits a fully polynomial randomized approximation scheme. The latter is a testable restriction, not a consequence of the physical two-occurrence promise.
+
+**Lower reduction.** The perfect-matching incidence equations and unique prefix bits in the previous section did not use a bipartition. Give each edge of any undirected simple graph one variable, order its incident edges independently at each vertex, and use the same prefix-constraint formula. The same signed compiler and occurrence argument apply, with one physical subset per perfect matching. In particular take a triangle with one additional leaf adjacent to a triangle vertex. It has exactly one perfect matching; its compiled instance has 204 columns, obeys the two-occurrence bound, is satisfiable, and its actual normalized graph is nonbipartite (checked below). Thus even a feasible bounded-run instance can fail the bipartite test.
+
+**Upper reduction by cardinality, without subtracting estimates.** Let $G$ be the normalized graph with all zero-demand vertices deleted, $n$ vertices remaining, and $U$ its optional vertices. Write $a_t$ for the number of matchings of exactly $t$ edges saturating all required vertices. For each $0\le t\le \lfloor n/2\rfloor$ with $k=n-2t\le |U|$, add $k$ new vertices, each adjacent to every vertex in $U$ and with no edges to each other. In any perfect matching of this enlarged graph, exactly those $k$ optional vertices matched to new vertices are unmatched in its restriction to $G$. Conversely, each matching counted by $a_t$ extends in exactly $k!$ ways, by bijecting its unmatched vertices with the new vertices. Thus the enlarged perfect matching count is $k!a_t$. The answer is $2^f\sum_t a_t$. Parallel edges may be made simple for an unweighted perfect matching oracle: replace each edge $uv$ by a private path $u-a-b-v$; its internal vertices are matched either to each other or both to the endpoints. This is a bijection, not an interpolation. The graph size, number of queries and bit lengths of the factorial factors are polynomial. Check zero terms by ordinary matching, amplify each nonzero estimate to failure probability at most $\delta/(n+1)$, divide by the exact factors, and sum. On simultaneous success, every term and hence the sum has the same relative-error guarantee. This upper reduction does not identify a general-graph approximation scheme.
+
+**Bipartite case.** If the normalized graph has sides $L,R$, a size-$t$ matching leaves exactly $k_L=|L|-t$ unmatched on the left and $k_R=|R|-t$ on the right. Add $k_L$ vertices on the right adjacent to all optional left vertices, and $k_R$ on the left adjacent to all optional right vertices, with no edges between new vertices. Omit an impossible stratum if either side lacks enough optional vertices. Each matching has exactly $k_L!k_R!$ extensions; the two augmented sides are equal in size. The path replacement above preserves bipartiteness, or encode parallel edges by matrix entry multiplicities. Apply the [Jerrum–Sinclair–Vigoda permanent approximation scheme](https://people.eecs.berkeley.edu/~sinclair/perm2.pdf) to each nonzero stratum. Exact counting hardness from the earlier bipartite **input** construction alone should not be read as a claim about whether its **normalized output** graph is bipartite. This subsection establishes the approximation result conditional on the latter, and shows why general inputs cannot all use it directly.
+
+**Checks.** Through five vertices, all 1,099 undirected simple graphs compiled into the promise and matched independent perfect-matching enumeration; 38 had a perfect matching, and 19 of those produced a nonbipartite normalized graph. Independent edge-subset enumeration checked all cardinalities and choices of required vertices for 101,522 general and 6,994 bipartite padding comparisons. Tests check exact multiplicities, not empirical accuracy of an approximation scheme. The conclusions concern a prescribed-carry subproblem, not P vs NP.
+
+<details>
+<summary>Executable checks (append to the previous JavaScript block)</summary>
+
+~~~js
+
+const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+const edgesOf=n=>Array.from({length:n},(_,a)=>Array.from({length:n-a-1},(_,i)=>[a,a+i+1])).flat();
+const maskEdges=(E,z)=>E.filter((_,i)=>z>>i&1);
+const factorial=k=>{let f=1;for(let i=2;i<=k;i++)f*=i;return f};
+function graphFormula(n,E){
+ let varId=E.length,C=[];
+ for(let a=0;a<n;a++){
+  const es=E.flatMap(([u,v],k)=>u===a||v===a?[k]:[]);
+  if(!es.length){C.push([[varId,0]],[[varId++,1]]);continue;}
+  let s=-1;
+  for(let i=0;i<es.length;i++){
+   const q=[[es[i],0]];if(s>=0)q.push([s,0]);
+   s=i===es.length-1?-1:varId++;
+   if(s>=0)q.push([s,1]);C.push(q);
+  }
+ }
+ return C;
+}
+// Brute original size histogram by independent edge-subset enumeration.
+function histogram(n,E,need){
+ const out=Array(n/2|0).concat(0).fill(0);
+ for(let m=0;m<2**E.length;m++){
+  let bits=0,k=0;for(let i=0;i<E.length;i++)if(m>>i&1){const [a,b]=E[i],e=(1<<a)|(1<<b);if(bits&e){k=-1;break;}bits|=e;k++;}
+  if(k>=0&&(bits&need)===need)out[k]++;
+ }
+ return out;
+}
+// Different recursion for the enlarged perfect matching graph, edges distinguished.
+function pm(n,E){
+ const A=Array.from({length:n},()=>[]);for(const [a,b] of E){A[a].push(b);A[b].push(a);}
+ const memo=new Map([[0,1]]);function go(state){
+  if(memo.has(state))return memo.get(state);
+  const a=31-Math.clz32(state&-state),rest=state^(1<<a);
+  let num=0;for(const b of A[a])if(rest>>b&1)num+=go(rest^(1<<b));memo.set(state,num);return num;
+ }
+ return go((1<<n)-1);
+}
+function pad(n,E,need,t,color=null){
+ const D=E.slice();let N=n,factor=1;
+ for(let c=0;c<(color?2:1);c++){
+  const V=Array.from({length:n},(_,a)=>a).filter(a=>!color||color[a]===c),k=color?V.length-t:n-2*t;
+  const optional=V.filter(a=>!(need>>a&1));
+  if(k<0||k>optional.length)return [0,1];
+  for(let i=0;i<k;i++){for(const a of optional)D.push([a,N]);N++;}
+  factor*=factorial(k);
+ }
+ return [pm(N,D),factor];
+}
+function isBipartite(M){
+ const adj=M.need.map(()=>[]),col=M.need.map(()=>-1);
+ for(const [a,b] of M.edges){adj[a].push(b);adj[b].push(a);}
+ for(let i=0;i<col.length;i++)if(col[i]<0){
+  col[i]=0;const todo=[i];
+  for(const a of todo)for(const b of adj[a])if(col[b]===col[a])return false;
+   else if(col[b]<0){col[b]=1-col[a];todo.push(b);}
+ }
+ return true;
+}
+let checkedPhysical=0,nonzero=0,nonBipartitePositive=0,paddedGeneral=0,paddedBipartite=0;
+for(let n=1;n<=5;n++){
+ const E0=edgesOf(n);
+ for(let mask=0;mask<2**E0.length;mask++){
+  const E=maskEdges(E0,mask),F=compileSigned(graphFormula(n,E)),M=matchify(normalize(F.W)),truth=pm(n,E);
+  assert(M!==undefined,'two-occurrence promise');
+  assert((M?countMatching(M)*2**M.free:0)===truth,'physical compilation');
+  checkedPhysical++;nonzero+=Number(truth>0);nonBipartitePositive+=Number(truth>0&&M&&!isBipartite(M));
+  for(let u=0;u<2**n;u++){
+   const h=histogram(n,E,u);for(let t=0;t<h.length;t++){
+    const [q,f]=pad(n,E,u,t);assert(q===h[t]*f,'general padding');paddedGeneral++;
+   }
+  }
+ }
+}
+for(let n=1;n<=5;n++){
+ const c=Array.from({length:n},(_,a)=>a%2),E0=edgesOf(n).filter(([a,b])=>c[a]!==c[b]);
+ for(let m=0;m<2**E0.length;m++)for(let u=0;u<2**n;u++){
+  const E=maskEdges(E0,m),h=histogram(n,E,u);
+  for(let t=0;t<h.length;t++){const [q,f]=pad(n,E,u,t,c);assert(q===h[t]*f,'bipartite padding');paddedBipartite++;}
+ }
+}
+const T=compileSigned(graphFormula(4,[[0,1],[1,2],[2,0],[0,3]])),M=matchify(normalize(T.W));
+assert(M&&countMatching(M)*2**M.free===1&&!isBipartite(M),'triangle plus leaf witness');
+print({checkedPhysical,nonzero,nonBipartitePositive,paddedGeneral,paddedBipartite,witnessColumns:T.T.length});
+
+~~~
+
+</details>
