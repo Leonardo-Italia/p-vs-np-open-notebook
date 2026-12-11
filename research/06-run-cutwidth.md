@@ -8724,3 +8724,111 @@ print({slotsChecked,auxChecked,positive,small,stress:F.N});
 ~~~
 
 </details>
+
+
+## Parsimonious counting hardness with every switch slot offered
+
+**Counting subsets of a cycle compatible with a supplied run-boundary carry profile is #P-complete under parsimonious polynomial-time reductions, even with every slot offered, all branching runs zero runs, and maximal run length six.** The previous construction is one-to-one from bounded-occurrence positive one-in-three formulas. To obtain counting hardness we need a count-preserving replacement for its occurrence splitting; the earlier existence-only ties are not sufficient.
+
+Write $E(x,y,z)$ for $x+y+z=1$ over Boolean variables. The following gadgets have no repeated variable within a clause.
+
+- **Pins.** For fresh $a,b,c$, use $E(t,a,b), E(t,a,c), E(t,b,c)$. Subtracting gives $a=b=c$, so the unique extension is $t=1$ and $a=b=c=0$. One of these clauses' auxiliary variables can supply a private pinned false bit. A pin on a designated output $t$ enforces acceptance, also with a unique extension.
+- **Negation.** Use $E(x,z,f)$ with its own pinned false $f$. Then $z=1-x$ with exactly one extension.
+- **AND.** Use four flags $a,b,c,z$ in the order $00,01,10,11$. Create private selector bits $t,\bar t$ and complements $\bar x,\bar y$ using the negation gadget. Include $E(a,b,t),E(c,z,\bar t),E(c,z,\bar x),E(b,z,\bar y)$. The first two equations set the sum of the four flags to one; the last two set $x=c+z$ and $y=b+z$. Thus the two input bits select a unique flag, and $z=x\land y$. The selector and all private variables are then unique. Even if a gate uses the same wire twice, its two complement variables are distinct, and each clause still contains three distinct variables.
+
+For any acyclic Boolean circuit in the AND/NOT basis, use these gadgets and pin its output true. In topological order every gate extends a given input assignment uniquely, and the final pin accepts precisely the satisfying inputs. If an input wire is unused, retain its free bit; it contributes its correct factor of two. This yields a parsimonious reduction from counting satisfying circuit inputs, the canonical #P-complete count: a polynomial-time verifier on fixed-length witness strings can be compiled to a polynomial-size circuit with those witness bits as its inputs and one acceptance bit as output.
+
+Now replace each occurrence of a variable by a fresh copy. For each adjacent pair $x,y$ of copies, create fresh $p$ and a fresh pin gadget with two of its false variables $f,g$. Use $E(x,p,f),E(y,p,g)$. This requires $x=y$ and has exactly one extension ($p=1-x$). Every occurrence copy has degree at most three (one original clause and at most two ties). The false variables used here have degree three each, their third sibling degree two, the true pin degree three and $p$ degree two. For a variable without occurrences keep one free copy. Thus the split instance still represents exactly the original circuit's satisfying inputs and meets the degree bound.
+
+Apply the full-slot physical layout of the previous section. All interior slots are rejected by the variable blocks, not removed from the domains; the two surviving slots represent the two Boolean values. Each satisfying assignment has exactly one compatible physical subset. Conversely the selected subset determines its carry sequence from the least significant end and thereby the slot at every changing run and the originating Boolean assignment. The transformations are polynomial, and #P membership follows by guessing one bit per edge and checking the numerical sum and boundary carries. Nothing here requires counting unprofiled solutions or implies a separation of P and NP.
+
+**Checks.** Exhaustive local pin and tie checks, followed by 100 circuits and all their 1,240 input assignments. The positive exact-one formula counts matched direct circuit evaluation at each input, with 495 accepting inputs. The unique lifted solutions passed the occurrence checks and actual integer-sum reconstruction, with 3,960 trials of the three physical auxiliary switches. The largest numerical instance had 22,409 columns. The preceding section independently checks rejection of all extraneous slots on smaller examples.
+
+<details>
+<summary>Reproducible checks (use build and scan from the preceding section)</summary>
+
+~~~js
+function eoCircuit(inputs,gates,out){
+ let n=inputs;const C=[],pins=[],v=()=>n++,E=(...q)=>C.push(q);
+ const wire=Array.from({length:inputs},(_,i)=>i);
+ function pin(t){const a=v(),b=v(),c=v();E(t,a,b);E(t,a,c);E(t,b,c);pins.push([t,1],[a,0],[b,0],[c,0]);return a;}
+ function neg(x,z){E(x,z,pin(v()));}
+ for(const [op,i,j] of gates){
+  const x=wire[i],y=wire[j],z=v();
+  if(op==='N')neg(x,z);
+  else{
+   const a=v(),b=v(),c=v(),t=v(),u=v(),p=v(),q=v();
+   neg(t,u);neg(x,p);neg(y,q);
+   E(a,b,t);E(c,z,u);E(c,z,p);E(b,z,q);
+  }
+  wire.push(z);
+ }
+ pin(wire[out]);return [n,C,pins];
+}
+function bound(n,C){
+ const by=Array.from({length:n},()=>[]),lift=[];let m=0;
+ const Z=C.map(q=>q.map(v=>(by[v].push(m),lift.push([v,0]),m++)));
+ for(let i=0;i<n;i++){
+  const a=by[i];
+  if(!a.length){a.push(m++);lift.push([i,0]);}
+  for(let j=1;j<a.length;j++){
+   const p=m++,t=m++,f=m++,g=m++,h=m++;
+   lift.push([i,1],[-1,1],[-1,0],[-1,0],[-1,0]);
+   Z.push([t,f,g],[t,f,h],[t,g,h],[a[j-1],p,f],[a[j],p,g]);
+  }
+ }
+ return [m,Z,lift];
+}
+function solve(n,C,pins,visit){
+ const V=Array(n).fill(-1);
+ for(const [i,b] of pins){if(V[i]>=0&&V[i]!==b)return 0;V[i]=b;}
+ function rec(x){
+  let changed=true;
+  while(changed){
+   changed=false;
+   for(const q of C){
+    let s=0,u=0;
+    for(const i of q){if(x[i]<0)u++;else s+=x[i];}
+    if(s>1||s+u<1)return 0;
+    if(u&&(s===1||u===1))for(const i of q)if(x[i]<0){x[i]=1-s;changed=true;}
+   }
+  }
+  const i=x.indexOf(-1);
+  if(i<0){visit(x);return 1;}
+  const y=x.slice();x[i]=0;y[i]=1;return rec(x)+rec(y);
+ }
+ return rec(V);
+}
+const pin=[[0,1,2],[0,1,3],[0,2,3]];
+if(solve(4,pin,[],x=>{if(x.join('')!=='1000')throw Error('pin');})!==1)throw Error('pin count');
+for(let x=0;x<2;x++)for(let y=0;y<2;y++){
+ const count=solve(7,[[3,4,5],[3,4,6],[3,5,6],[0,2,4],[1,2,5]],[[0,x],[1,y]],()=>{});
+ if(count!==Number(x===y))throw Error('tie count');
+}
+let state=612537,suite=0,assignments=0,accepting=0,largest=0,numericalChecks=0;
+function rng(n){state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;}
+for(let k=0;k<100;k++){
+ const ni=1+k%5,G=[],q=k<5?0:1+rng(10);
+ for(let j=0;j<q;j++)G.push([rng(3)?'A':'N',rng(ni+j),rng(ni+j)]);
+ const out=k%11===0?0:ni+q-1;
+ const [n,C,pins]=eoCircuit(ni,G,out),[m,Z,lift]=bound(n,C),F=build(m,Z);
+ if(Z.some(r=>new Set(r).size!==3)||F.R.some(([,l])=>l>6))throw Error('not bounded');
+ for(let a=0;a<2**ni;a++){
+  const x=Array.from({length:ni},(_,j)=>a>>j&1),evals=x.slice();
+  G.forEach(([op,i,j])=>evals.push(op==='N'?1-evals[i]:evals[i]&evals[j]));
+  const wanted=evals[out];accepting+=wanted;assignments++;
+  const actual=solve(n,C,pins.concat(x.map((b,j)=>[j,b])),y=>{
+   const yy=lift.map(([i,b])=>(i<0?0:y[i])^b);
+   if(Z.some(q=>q.reduce((s,j)=>s+yy[j],0)!==1))throw Error('lift');
+   const slots=yy.map((b,j)=>b*(F.R[j][1]-1));let count=0;
+   for(let b=0;b<8;b++){count+=scan(F,slots.concat(b&1,b>>1&1,b>>2&1));numericalChecks++;}
+   if(count!==1)throw Error('wrong physical multiplicity');
+  });
+  if(actual!==wanted)throw Error('not parsimonious');
+ }
+ suite++;largest=Math.max(largest,F.N);
+}
+print({suite,assignments,accepting,largest,numericalChecks});
+~~~
+
+</details>
