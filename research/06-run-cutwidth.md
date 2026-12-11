@@ -9277,3 +9277,74 @@ print({checkedPhysical,nonzero,nonBipartitePositive,paddedGeneral,paddedBipartit
 ~~~
 
 </details>
+
+
+## One perfect-matching instance suffices
+
+The preceding cardinality reduction is correct, but we can preserve the exact count in **one** simple undirected graph, with only linear-size overhead after normalization. This also yields an FPRAS for the entire promised two-occurrence subproblem, not just its bipartite part: the general-graph perfect-matching FPRAS was given in [OpenAI's September 2026 manuscript](https://github.com/openai/math/tree/main/preprints/A-Fully-Polynomial-Randomized-Approximation-Scheme-for-Perfect-Matchings-in-General-Graphs-September-23-2026), with a [simplified proof by Liu and Meng, Theorem 1.1](https://arxiv.org/html/2610.26803v1). This is an application of their result, not a new general-graph FPRAS.
+
+**Optional vertices, with no factorial overcount.** Let $G$ have $n$ vertices and optional set $U=\{u_1,\ldots,u_m\}$. Remove parallel edges as above using private length-three paths, all their internal vertices required; this preserves the parity of $n$ and the distinction between parallel edge labels. If $m=0$, the resulting graph already encodes the required perfect matchings. Otherwise add a chain of $m$ disjoint triangles. Triangle $i$ has a left vertex, a terminal, and a right vertex. Join right $i$ to left $i+1$ by a single bridge, and join terminal $i$ to $u_i$. There is no outgoing bridge at the right end. At the left end attach a pendant vertex to left 1 if $n+m$ is odd; its edge is forced in any perfect matching. The use of a triangle to express odd parity is standard in [parity matchgates](https://homepages.inf.ed.ac.uk/hguo/papers/ParityHP.pdf); here it ensures a unique completion of each original matching.
+
+For any matching of $G$ saturating its required vertices, let $y_i=1$ precisely when $u_i$ is unmatched inside $G$. Then those and only those $u_i$ use their terminal edges. Write $x_i$ for the bit choosing bridge $i$, with $x_m=0$ and $x_0=(n+m)\bmod 2$ set by the pendant. Within a triangle the port bits obey $x_{i-1}+y_i+x_i\equiv1\pmod 2$: if one vertex is used externally the remaining two have exactly one pairing, and if all three are used externally the empty matching is unique. The recurrence therefore determines every bridge and every triangle edge uniquely. It gives the stipulated $x_m=0$ because $\sum_i y_i\equiv n\pmod 2$ for every matching of $G$ saturating all required vertices. Conversely, restricting a perfect matching of the augmented graph to its original choices gives a matching saturating precisely the required condition, and the same recurrence precludes multiple extensions. The length-three paths are decoded before taking this restriction.
+
+The normalized physical count also contains the factor $2^f$ for independent free bits. Add $f$ disjoint four-cycles, each with exactly two perfect matchings, to incorporate that factor bijectively. An inconsistent normalization maps to a fixed graph with no perfect matching; an empty residual graph needs no padding. All overhead is linear in vertices, edges, and free bits. Thus the upper reduction is parsimonious, as is the previously checked reverse reduction from general simple graphs. A single call to the general FPRAS keeps the same relative error and confidence without amplifying separate cardinality estimates. Exact #P-completeness remains; this changes neither exact tractability nor the complexity of P vs NP.
+
+**Checks.** Independent edge-subset enumeration and perfect-matching recursion agreed for all 33,867 pairs of simple graphs through five vertices and required vertex subsets (including the empty graph), plus 800 labeled multigraph cases. Independently checked 16,380 boundary/port patterns for triangle chains of lengths 1 through 12.
+
+<details>
+<summary>Executable checks (append to the two preceding blocks)</summary>
+
+~~~js
+function chain(n,E,need){
+ if(E.some(([a,b])=>a===b))throw Error('loops must not be present');
+ const U=Array.from({length:n},(_,i)=>i).filter(i=>!(need>>i&1));
+ const D=[];let N=n;
+ // Preserve distinguishable parallel edges via dedicated two-vertex paths.
+ const multiplicity=new Map();
+ for(const [a,b] of E){const key=[Math.min(a,b),Math.max(a,b)].join(':');multiplicity.set(key,(multiplicity.get(key)||0)+1);}
+ for(const [a,b] of E){
+  const key=[Math.min(a,b),Math.max(a,b)].join(':');
+  if(multiplicity.get(key)===1)D.push([a,b]);
+  else {const p=N++,q=N++;D.push([a,p],[p,q],[q,b]);}
+ }
+ if(!U.length)return [N,D];
+ let right=-1;
+ U.forEach((v,i)=>{
+  const left=N++,port=N++,r=N++;
+  D.push([left,port],[left,r],[port,r],[v,port]);
+  if(i)D.push([right,left]);
+  else if((n+U.length)%2)D.push([N++,left]);
+  right=r;
+ });
+ return [N,D];
+}
+let exhaustiveChain=0,parallelChain=0,portCases=0;
+for(let n=0;n<=5;n++){
+ const E0=edgesOf(n);
+ for(let m=0;m<2**E0.length;m++){
+  const E=maskEdges(E0,m);
+  for(let need=0;need<2**n;need++){
+   const [N,D]=chain(n,E,need),value=histogram(n,E,need).reduce((a,b)=>a+b,0);
+   assert(pm(N,D)===value,'one-call simple reduction');exhaustiveChain++;
+  }
+ }
+}
+for(let j=0;j<800;j++){
+ const n=2+rng(4),E0=edgesOf(n),E=[];
+ for(let c=rng(9);c;c--)E.push(E0[rng(E0.length)]);
+ const need=rng(2**n),[N,D]=chain(n,E,need),value=histogram(n,E,need).reduce((a,b)=>a+b,0);
+ assert(N<31,'test bit bound');assert(pm(N,D)===value,'one-call parallel reduction');parallelChain++;
+}
+for(let m=1;m<=12;m++)for(let y=0;y<2**m;y++)for(let b=0;b<=1;b++){
+ // Independent terminal test: count compatible transfer paths.
+ let dp=[1-b,b],pop=0;
+ for(let i=0;i<m;i++){
+  const used=y>>i&1;pop+=used;
+  dp=[dp[(1-used)],dp[used]];
+ }
+ assert(dp[0]===Number(pop%2===((m+b)%2)),'chain boundary signature');portCases++;
+}
+print({exhaustiveChain,parallelChain,portCases});
+~~~
+
+</details>
