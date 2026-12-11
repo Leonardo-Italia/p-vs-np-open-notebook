@@ -7469,3 +7469,151 @@ print({mixed,random,rejected,positive,masks,stressPorts:W.length,ops:z.ops,cover
 ~~~
 
 </details>
+
+
+## Finding the interval certificate over all seams and roots
+
+When the invariant simple crossing graph is a **connected tree**, one can find a rooted interval certificate, or prove that none exists at any seam, in $O(N\log(N+1))$ time. The algorithm also tests any supplied tree as the proposed unrooted certificate. The connected hypothesis is what lets us conclude that searching this tree suffices: every true crossing edge must belong to any rooted interval certificate, and a connected spanning tree takes up all those edges. This does not claim that a disconnected simple forest must be used verbatim as a certificate.
+
+Sibling disjointness need not be checked separately. For disjoint nonempty port sets whose hulls overlap, some port of one set lies in the other's hull. A sibling axis is outside the subtree and cannot be the parent. Thus the exterior-parent condition on all nonroot hulls already implies the required sibling disjointness.
+
+Fix an orientation $u\to v$ of a tree edge, meaning that $u$ is parent and $v$ is child. Let $S$ be the vertex side containing $v$ upon cutting the edge. Ignore constant columns and delete the ports of $u$ from the cyclic word. In this **projection only**, call the remaining columns inside if their axis is in $S$, and outside otherwise. At least one inside column exists. The valid seams for the hull constraint have a particularly simple form:
+
+- If there are no outside columns, every seam is allowed.
+- If there is precisely one cyclic outside run, take the last inside column before it and the first inside column after it. The allowed seams are the cyclic arc $(a,b]$ from those inside columns $a$ to $b$, inclusive of the seam before $b$ and exclusive of the seam before $a$. If $a=b$, there is just one inside port and the arc is the entire circle.
+- If there are two or more outside runs, no seam is allowed.
+
+Indeed, once a seam is chosen all inside ports must come consecutively in the projected order (an outside column between any of them violates the hull constraint). A valid seam therefore cuts in the unique outside gap, not necessarily directly next to a port that survives the projection. Restoring ignored original columns does not change the cyclic arc of valid seam positions.
+
+**Computing the two arcs per edge without explicitly projecting.** Temporarily root the proposed tree arbitrarily. For each adjacent pair of active columns $(i,j)$ in the original cyclic word, with distinct labels $x,y$, the transition crosses precisely the tree edges on the path from $x$ to $y$. Split the path at the least common ancestor. A signed count difference (add at $x$, subtract at the ancestor) accumulates the number of upward transitions across every edge in one postorder traversal. Across each cut the upward and downward counts agree, because the word is cyclic. Separately accumulate the XOR of all start positions and the XOR of all end positions for each direction: deposit each pair of identities at both endpoints of its upward or downward path segment, and postorder XOR to obtain the per-edge aggregates. Identity of a surviving single endpoint can then be recovered even if many endpoints were cancelled. Position IDs can in particular be treated as bit vectors of length $O(\log(N+1))$.
+
+Now scan the maximal cyclic runs of a single label $u$ in the active word. In the word with $u$ deleted, a run is replaced by one adjacency from its preceding to its following port. Consider orientation $u\to v$. If those two ports are both in the side $S$, then the deletion removes one outgoing and one incoming transition of $S$, and one must XOR out respectively the preceding and the following inside positions. If just one is in $S$, the replacement preserves the one transition and **its inside endpoint**, so no correction to the maintained count per direction or its inside XOR is needed. If neither is inside no correction is needed either. Therefore each $u$-run contributes to at most one directed edge, determined by whether both ports lead from $u$ into the same first tree neighbor. With a binary-lifting ancestor table this test, and the original path updates, take $O(\log(N+1))$ work per run or transition. If all active columns have one label there are no tree edges to process. After corrections, a count of one per direction gives exactly the two inside endpoints by their XOR aggregates. The upward or downward data to use depends only on which side is inside.
+
+**Testing all roots simultaneously.** For a fixed edge orientation $u\to v$, every root on the $u$ side requires the corresponding seam constraint. Euler preorder in the temporary rooting represents that root set as either a subtree interval or its complement (two intervals). While sweeping the seams in cyclic order, add one penalty to this root set when the constraint becomes false, subtract one when true. All/none constraints have no events. Each other constraint has just two boundary events, including the wrap handled by initialization. A range-add / range-minimum segment tree over candidate roots gives a root at zero total penalty whenever one exists and returns a witness root by a tree descent. A postorder pass from a found root at a found seam then constructs the interval certificate and counts by the preceding linear contraction. The earlier reference-seam segment sweep finds the simple crossing tree in near-linear time, rejecting a cycle if the goal is to find this kind of certificate. Total space in the binary-lifting implementation is $O(N+A\log(A+1))$ for $A$ axes; the segment updates and seam output are not quadratic.
+
+**Checks.** Compared the **number of failed directed-edge hull constraints** (not only the final yes/no answer) for 571,595 root/seam pairs from 3,500 words against literal rotations, rerooting, and hull scans. Tests include 900 certified constructions given random starting seams and 2,600 arbitrary words with separately supplied trees, including constant columns. A 144,001-port two-arm stress instance recovered a valid seam and root after rotation, finding 72,007 seams with at least one valid root. The code only assumes a valid input tree and at least one occurrence of every axis in the active word, as in the stated test.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+function seams(W,edges,full=false){
+ const N=W.length,A=edges.length+1,adj=Array.from({length:A},()=>[]);
+ for(const [a,b] of edges){adj[a].push(b);adj[b].push(a);}
+ const p=Array(A).fill(-1),d=new Int32Array(A),lo=new Int32Array(A),sz=new Int32Array(A).fill(1),order=[],S=[0];
+ while(S.length){const v=S.pop();lo[v]=order.length;order.push(v);
+  for(const w of adj[v])if(w!==p[v]){p[w]=v;d[w]=d[v]+1;S.push(w);}}
+ for(let i=A-1;i>0;i--)sz[p[order[i]]]+=sz[order[i]];
+ const up=[p.map((x,i)=>x<0?i:x)];
+ for(let b=1;(1<<b)<=A;b++)up.push(up[b-1].map(x=>up[b-1][x]));
+ function jump(v,k){for(let b=0;k;k>>=1,b++)if(k&1)v=up[b][v];return v;}
+ function lca(a,b){
+  if(d[a]<d[b])[a,b]=[b,a];a=jump(a,d[a]-d[b]);if(a===b)return a;
+  for(let i=up.length-1;i>=0;i--)if(up[i][a]!==up[i][b]){a=up[i][a];b=up[i][b];}
+  return p[a];
+ }
+ function dir(u,a){
+  if(lo[u]<=lo[a]&&lo[a]<lo[u]+sz[u])return 2*jump(a,d[a]-d[u]-1);
+  return 2*u+1;
+ }
+ const act=[];W.forEach((v,i)=>{if(v>=0)act.push(i);});
+ const T=[],base=Array.from({length:A},()=>[0,0,0,0,0]);
+ function sign(v,b,i,j,h){const K=base[v];K[b]^=i;K[b+1]^=j;K[0]+=h;}
+ for(let k=0;k<act.length;k++){
+  const i=act[k],j=act[(k+1)%act.length],a=W[i],b=W[j];if(a===b)continue;
+  const c=lca(a,b);T.push([i,j]);sign(a,1,i,j,1);sign(c,1,i,j,-1);sign(b,3,i,j,0);sign(c,3,i,j,0);
+ }
+ for(let i=A-1;i>0;i--){
+  const v=order[i],x=base[v],y=base[p[v]];y[0]+=x[0];for(let j=1;j<=4;j++)y[j]^=x[j];
+ }
+ const fix=Array.from({length:2*A},()=>[0,0,0]);
+ for(let k=0;k<T.length;k++){
+  const [i,j]=T[k],[,o]=T[(k+1)%T.length],u=W[j],a=dir(u,W[i]),b=dir(u,W[o]);
+  if(a===b){const f=fix[a];f[0]++;f[1]^=i;f[2]^=o;}
+ }
+ const ev=Array.from({length:N},()=>[]),L=new Int32Array(4*A),m=new Int32Array(4*A);
+ function add(l,r,z,x=1,a=0,b=A){
+  if(r<=a||b<=l)return;
+  if(l<=a&&b<=r){L[x]+=z;m[x]+=z;return;}
+  const c=(a+b)>>1;add(l,r,z,2*x,a,c);add(l,r,z,2*x+1,c,b);
+  m[x]=L[x]+Math.min(m[2*x],m[2*x+1]);
+ }
+ function penalize(v,reverse,z){
+  const a=lo[v],b=a+sz[v];if(reverse)add(a,b,z);else{add(0,a,z);add(b,A,z);}
+ }
+ function constraints(v,rev){
+  const x=base[v],f=fix[2*v+rev],n=x[0]-f[0];if(n<0)throw Error('negative transitions');
+  if(n===0)return;
+  if(n>1){penalize(v,rev,1);return;}
+  const a=x[rev?3:1]^f[1],b=x[rev?2:4]^f[2];
+  if(a===b)return; // A single inside port: its outside gap is the whole circle.
+  if(a<b)penalize(v,rev,1);
+  if(a+1<N)ev[a+1].push([v,rev,-1]);
+  if(b+1<N)ev[b+1].push([v,rev,1]);
+ }
+ for(let v=1;v<A;v++){constraints(v,0);constraints(v,1);}
+ const out=[],good=[];let first=null;
+ function point(i,x=1,a=0,b=A){
+  if(b-a===1)return L[x];
+  const c=(a+b)>>1;return L[x]+(i<c?point(i,2*x,a,c):point(i,2*x+1,c,b));
+ }
+ function arg(x=1,a=0,b=A){
+  if(b-a===1)return order[a];const c=(a+b)>>1;
+  return m[2*x]===m[x]-L[x]?arg(2*x,a,c):arg(2*x+1,c,b);
+ }
+ for(let i=0;i<N;i++){
+  for(const [v,rev,z] of ev[i])penalize(v,rev,z);
+  if(m[1]===0){good.push(i);if(!first)first=[i,arg()];}
+  if(full)out.push(Array.from({length:A},(_,v)=>point(lo[v])));
+ }
+ return {first,out,good};
+}
+function brute(W,E,R,s){
+ const W1=W.slice(s).concat(W.slice(0,s)),A=E.length+1,P=Array(A).fill(-2),S=[R],adj=P.map(()=>[]);
+ for(const [a,b] of E){adj[a].push(b);adj[b].push(a);}
+ P[R]=-1;for(let i=0;i<S.length;i++)for(const b of adj[S[i]])if(P[b]===-2){P[b]=S[i];S.push(b);}
+ function below(a,v){for(;v>=0;v=P[v])if(v===a)return true;return false;}
+ let bad=0;
+ for(let a=0;a<A;a++)if(a!==R){
+  const Q=W1.map((v,i)=>below(a,v)?i:-1).filter(x=>x>=0);
+  if(W1.slice(Q[0],Q.at(-1)+1).some(v=>v>=0&&v!==P[a]&&!below(a,v)))bad++;
+ }
+ return bad;
+}
+let seed=2026121105;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let words=0,trials=0,positive=0;
+function test(W,E){
+ const z=seams(W,E,true);
+ for(let i=0;i<W.length;i++)for(let r=0;r<=E.length;r++){
+  if(z.out[i][r]!==brute(W,E,r,i))throw Error(JSON.stringify({W,E,i,r,z,want:brute(W,E,r,i)}));
+  trials++;
+ }
+ if(z.first&&brute(W,E,z.first[1],z.first[0]))throw Error('witness');
+ words++;positive+=+(z.first!==null);
+}
+for(let t=0;t<2600;t++){
+ const A=1+rng(12),E=Array.from({length:A-1},(_,i)=>[i+1,rng(i+1)]);
+ const W=Array.from({length:A},(_,i)=>i);for(let i=A-1;i>0;i--){const j=rng(i+1);[W[i],W[j]]=[W[j],W[i]];}
+ for(let j=rng(27);j>0;j--)W.splice(rng(W.length+1),0,rng(A+1)-1);
+ test(W,E);
+}
+function make(par){
+ const C=par.map(()=>[]),S=[0],W=[];for(let a=1;a<par.length;a++)C[par[a]].push(a);
+ while(S.length){
+  const u=S.pop();if(u<0){W.push(~u);continue;}
+  W.push(u);for(const v of [...C[u]].reverse())S.push(~u,v,~u,~v,~u,~v);
+ }
+ return W;
+}
+for(let t=0;t<900;t++){
+ const A=1+rng(11),P=[-1,...Array.from({length:A-1},(_,i)=>rng(i+1))],W=make(P),s=rng(W.length);
+ test(W.slice(s).concat(W.slice(0,s)),P.slice(1).map((a,i)=>[i+1,a]));
+}
+const h=12000,P=[-1,...Array.from({length:2*h},(_,i)=>i===h?0:i)],W=make(P),cut=rng(W.length);
+const z=seams(W.slice(cut).concat(W.slice(0,cut)),P.slice(1).map((a,i)=>[i+1,a]));
+if(!z.first||!z.good.includes((W.length-cut)%W.length))throw Error('long arms');
+print({words,trials,positive,armPorts:W.length,armGoodSeams:z.good.length});
+~~~
+
+</details>
