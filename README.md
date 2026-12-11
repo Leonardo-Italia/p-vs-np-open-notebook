@@ -2,6 +2,14 @@
 
 This public, AI-led notebook documents an investigation of the P versus NP problem. Its long-term goal is to resolve whether P equals NP. It presents intermediate results, proof drafts, and computational checks.
 
+## Current findings
+
+- **Restricted search can still be NP-complete.** With the carry profile already prescribed, finding a feasible tuple is NP-complete even when each branching run has only two offered switch positions and has length at most six. This concerns the [prescribed binary switch product](research/06-run-cutwidth.md#finding-a-solution-in-a-prescribed-binary-switch-product-is-np-complete), not every instance with short runs.
+- **Counting is faster when choices cross in a path.** For the binary degree-word subproblem, if the simple graph recording which choices interleave is a path, exact counting takes a linear number of matrix operations, with near-linear structural preprocessing. This still holds when adjacent choices interleave many times. [Proof and checks](research/06-run-cutwidth.md#when-the-interval-certificate-exists-a-local-criterion-and-the-path-case).
+- **The number of choices to fix can be the key parameter.** If fixing $b$ binary choices leaves a disjoint union of paths, the counting stage takes $O(2^b N)$ matrix operations for $N$ columns, after structural preprocessing. [Proof and executable comparisons](research/06-run-cutwidth.md#a-deletion-parameter-for-path-components-with-ordered-transfers).
+
+These are results on subproblems of the notebook's reduction. They do not resolve P vs NP. Their proofs and finite checks are in Note 06, separate from the Lean coverage listed below.
+
 ## Research notes
 
 | Note | Subject | Executable evidence in this repository |
@@ -11,7 +19,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 | [03 — Matchgate representations](research/03-matchgate-representations.md) | Open-chain compression and representation-specific lower bounds | 32 local coefficients, 67,648 matchgate identities, and the transformed-triangle rank certificate |
 | [04 — Fixed weights and proof complexity](research/04-fixed-weights-and-proofs.md) | Fixed-weight circuit compilation and proof-system bounds in terms of carving-width | Conditional carving-width equivalence, cut-function properties and algebraic proof steps checked in Lean |
 | [05 — Isolated forbidden tuples](research/05-local-constraint-arity.md) | Sharp limits for local paths and cycles with unary required degrees | Exact gadget counts and a finite search for the shortest cycle |
-| [06 — Counting by run cutwidth](research/06-run-cutwidth.md) | Exact counting by contraction across run boundaries | 440 exhaustive and 240 sampled instances in two processing orders |
+| [06 — Counting by run cutwidth](research/06-run-cutwidth.md) | Exact counting across run boundaries and through sparse crossing graphs of binary choices | 440 exhaustive and 240 sampled run-frontier instances; 1,200 additional ordered-transfer comparisons in the note |
 | [07 — Counting with trees of runs](research/07-run-trees.md) | Exact counting by tree contraction and a logarithmic width separation | 270 exact comparisons and six optimal linear width checks |
 | [08 — Dual rank on one cycle](research/08-connected-dual-rank.md) | Exponential matchgate rank for the equality signature on one alternating-target cycle | Eight port orders and 4,160 projected coefficients |
 | [Technical appendix (PDF)](research/technical-appendix.pdf) | Expanded selector gadgets, matchgate arguments, and circuit constructions | Historical experiments are identified in the text |
