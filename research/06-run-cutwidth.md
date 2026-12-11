@@ -7955,3 +7955,171 @@ print({weightedCases,bChoices,forestCases,sum,stressPorts:W.length,ops:z.ops});
 ~~~
 
 </details>
+
+
+## Realizing the crossing-path separation with numerical carry runs
+
+The previous two-arm construction was a degree word. Its port geometry can also be realized by one actual cycle of binary weights, with prescribed carries at run boundaries, in a way that avoids the degeneracy of infeasible patterns. The construction below allows **every** binary assignment of the original switch choices. It is not a reduction from an arbitrary binary degree function, nor a hardness claim.
+
+Start with any cyclic port word of length $L$ in which each of its $A$ labels has multiplicity $m_a\ge2$. For label $a$ allocate a numerical zero run of length $m_a$ with boundary carries $0\to1$, followed by a singleton one run with carry $1\to0$. Use the positions of that zero run as the ports of $a$, aligned in their occurrence order in the given word. Restrict its switch to the earliest and latest slots. The original matrix lists are therefore the following actual degree profiles:
+$$
+\text{early: }(2,1,\ldots,1),\qquad \text{late: }(0,\ldots,0,2).
+$$
+A singleton closing one has degree zero. Any fixed degree-one columns needed below can come from **one leading numerical one run** with carry $0\to0$. Thus the target can be written as $1^F$ followed by the blocks $0^m1$ for every original or auxiliary axis. All carries return to zero at the end. Nothing in that prescription requires the selection-cycle order to agree with numerical bit order.
+
+**An exact all-ones transfer from two physical switches.** Write $P_0,P_1$ for the pins at the two selection bits and $X$ for the swap, so the matrices for degrees 0, 1, 2 are $P_0,X,P_1$. Allocate two auxiliary length-two zero runs $a,b$ of the above type. Their four ports and two fixed degree-one columns appear in the selection order
+$$
+a_0,\ 1,\ a_1,\ b_1,\ 1,\ b_0 ,
+$$
+where each subscript is the **numerical** slot in that auxiliary run. Summing early and late for the first three columns gives
+$$
+P_1XX+P_0XP_1=\begin{pmatrix}0&1\\0&1\end{pmatrix}.
+$$
+For the last three it gives
+$$
+XXP_1+P_1XP_0=\begin{pmatrix}0&0\\1&1\end{pmatrix}.
+$$
+Multiplying gives $J$, the all-ones matrix with each entry **exactly one**. Thus every pair of boundary selection bits has exactly one local realization. The singleton closing columns of the auxiliary runs are actual, separate vertices: include them with the original closing columns in one consecutive zero-degree block elsewhere on the selection cycle. Put that block between two copies of the six-column transfer. Since $JP_0^kJ=J$ for every positive $k$, the pooled closing columns do not change the transfer. No two auxiliary axes cross each other or any original axis: each one's pair of ports stays within its own consecutive three-column strip after ignoring constants.
+
+Insert one all-ones transfer between each consecutive pair of original ports; in one gap use the doubled transfer with pooled closers as above. With $L+1$ copies this has $L+6(L+1)+A+2(L+1)=9L+A+8$ total binary columns. Order the selection cycle by the resulting list of actual positions, and emit the weights $2^i+2^j$ for its successive pairs, including the wraparound pair. For any assignment of original switches the cyclic count is
+$$
+\operatorname{tr}(M_1J M_2J\cdots M_LJ)
+  = \prod_{i=1}^{L} \left(\sum_{p,q}(M_i)_{pq}\right).
+$$
+Indeed $J$ is the outer product of two all-ones vectors. Each original degree-one port supplies a factor two, while each degree-zero or degree-two port supplies a factor one. For each original switch assignment the profiled exact count is therefore $2^{\sum_{\text{early }a}(m_a-1)}$, strictly positive. Its sum over the original assignments is $\prod_a(1+2^{m_a-1})$. Counts here restrict to the **prescribed product** and carry boundaries, not all numerical subsets with the given target.
+
+In particular, apply this to the two-arm port word. The original axes still form one path with the same two-label projections, so every opening seam needs at least $h$ conditioned axes to reach an event forest and has live-axis width at least $h$ within that component. Auxiliary axes add only isolated crossing vertices and cannot reduce those lower bounds. The physical construction has nonzero restricted solutions for each of the $2^{2h+1}$ original assignments. It is deliberately *easy* after the local transfers are recognized; the purpose is to realize the geometric separation without using fictitious degree profiles or empty solution spaces, not to make every hard case trivial.
+
+**Checks.** Compared the marginal counts by original choice against explicit enumeration of 241,024 joint original/auxiliary switch vectors on 42 words. Independently assembled the actual integer weights and used meet-in-the-middle subset-sum search on 27 and 36 binary columns; after imposing the prescribed choices and carry profile, the respective histograms were $(2,1)$ and $(4,1)$, as predicted. There were respectively 4 and 8 unfiltered numerical subsets, demonstrating the importance of specifying the restriction. Verified that the auxiliary ports add no crossings in the two-arm examples for arm lengths 1 through 18. The 24,001-original-port stress construction yielded 220,018 total columns; this stress does not enumerate its solutions.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+function complete(W){
+ const A=[...new Set(W)],P=new Map(A.map((a,i)=>[a,i])),L=W.length,H=L+1;
+ const lengths=Array(A.length+2*H).fill(2);
+ for(let a=0;a<A.length;a++)lengths[a]=0;
+ for(const a of W)lengths[P.get(a)]++;
+ if(lengths.some(m=>m<2))throw Error('need two ports per axis');
+ const one=2*H,T=Array(one).fill(1),pos=[],mark=[],runs=[];
+ for(const m of lengths){
+  const a=T.length;for(let i=0;i<m;i++)T.push(0);
+  runs.push([a,T.length-1]);pos.push(a);mark.push(T.length);T.push(1);
+ }
+ const O=[],deg=[],at=Array(A.length).fill(0);
+ function port(a,t){
+  O.push(pos[a]+t);deg.push([a,t===0?2:1,t===lengths[a]-1?2:0]);
+ }
+ function bridge(j){
+  const a=A.length+2*j,b=a+1;
+  port(a,0);O.push(2*j);deg.push(1);port(a,1);
+  port(b,1);O.push(2*j+1);deg.push(1);port(b,0);
+ }
+ W.forEach((v,i)=>{const a=P.get(v);port(a,at[a]++);bridge(i);});
+ for(const v of mark){O.push(v);deg.push(0);}
+ bridge(L);
+ if(new Set(O).size!==T.length||O.length!==T.length)throw Error('columns');
+ return {T,O,runs,one,deg,A:A.length,lengths};
+}
+function allowed(D,c){
+ const {T,runs,one}=c,up=new Array(T.length+1).fill(-1);up[0]=0;
+ for(let i=1;i<=one;i++)up[i]=0;
+ for(const [a,b] of runs){up[a]=0;up[b+1]=1;up[b+2]=0;}
+ let carry=0;
+ for(let i=0;i<T.length;i++){
+  if(carry!==up[i]&&up[i]!==-1)return false;
+  const next=(D[i]+carry-T[i])/2;if(next!==0&&next!==1)return false;
+  carry=next;
+ }
+ if(carry!==0)return false;
+ for(const [a,b]of runs)if(D[a]===2){if(D.slice(a+1,b+1).some(d=>d!==1))return false;}
+ else if(D[b]!==2||D.slice(a,b).some(x=>x!==0))return false;
+ return true;
+}
+const I=[1n,0n,0n,1n],K=[[1n,0n,0n,0n],[0n,1n,1n,0n],[0n,0n,0n,1n]];
+const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]];
+function mitm(c){
+ const {T,O,runs}=c,N=T.length,h=N>>1,tab=new Map(),res=Array(2**runs.length).fill(0n);
+ const pow=i=>1n<<BigInt(i);
+ const weight=O.map((i,p)=>pow(i)+pow(O[(p+1)%N]));
+ const target=T.reduce((s,t,i)=>t?s+pow(i):s,0n);
+ function sums(a,b,cb){
+  for(let m=0;m<2**(b-a);m++){
+   let x=0n;for(let i=a;i<b;i++)if(m>>(i-a)&1)x+=weight[i];cb(x,m);
+  }
+ }
+ sums(0,h,(x,m)=>{if(!tab.has(x))tab.set(x,[]);tab.get(x).push(m);});
+ let num=0n;
+ sums(h,N,(x,m)=>{for(const t of tab.get(target-x)??[]){
+  num++;const D=Array(N).fill(0);for(let i=0;i<N;i++)if((i<h?t>>i:m>>(i-h))&1){
+   D[O[i]]++;D[O[(i+1)%N]]++;
+  }
+  if(!allowed(D,c))continue;
+  const b=runs.reduce((x,[a],i)=>x+((D[a]===2?0:1)<<i),0);res[b]++;
+ }});
+ return {num,res};
+}
+function graph(W){
+ const A=[...new Set(W)],E=[];
+ for(let i=0;i<A.length;i++)for(let j=0;j<i;j++){
+  const a=A[j],b=A[i],Q=W.filter(x=>x===a||x===b);
+  const k=Q.filter((x,p)=>x!==Q[(p+Q.length-1)%Q.length]).length;
+  if(k>=4)E.push([a,b,k/2]);
+ }return E;
+}
+function family(h){
+ let next=1,W=[0];
+ for(let side=0;side<2;side++){
+  for(let i=0;i<h;i++){
+   const a=i?next-1:0,b=next++;W.push(b,a,b,a,b);
+  }
+  for(let i=next-2;i>next-1-h;i--)W.push(i);W.push(0);
+ }
+ return W;
+}
+
+function marginal(H,A){
+ const M=Array(2**A).fill(0n);for(let i=0;i<H.length;i++)M[i%M.length]+=H[i];return M;
+}
+function raw(c){
+ const g=c.runs.length,H=Array(2**g).fill(0n);
+ for(let m=0;m<2**g;m++){
+  let M=I;for(const x of c.deg)M=mul(M,K[Array.isArray(x)?x[1+(m>>x[0]&1)]:x]);
+  H[m]=M[0]+M[3];
+ }
+ return marginal(H,c.A);
+}
+function exp(c){
+ return Array.from({length:2**c.A},(_,m)=>{
+  let w=0;for(let a=0;a<c.A;a++)if(!(m>>a&1))w+=c.lengths[a]-1;
+  return 1n<<BigInt(w);
+ });
+}
+let seed=2026121108;function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let weighted=0,candidates=0;
+for(let t=0;t<42;t++){
+ const A=1+rng(2),W=Array.from({length:2*A},(_,i)=>i%A);
+ for(let k=rng(6-W.length);k;k--)W.push(rng(A));
+ for(let j=W.length-1;j>0;j--){const i=rng(j+1);[W[j],W[i]]=[W[i],W[j]];}
+ const c=complete(W);if(String(raw(c))!==String(exp(c)))throw Error('weighted mismatch');
+ candidates+=2**c.runs.length;weighted++;
+}
+const numeric=[];
+for(const m of [2,3]){
+ const c=complete(Array(m).fill(0)),q=mitm(c),M=marginal(q.res,c.A);
+ if(String(M)!==String(exp(c)))throw Error('numerical mismatch');
+ numeric.push({m,columns:c.T.length,total:String(q.num),retained:M.map(String)});
+}
+for(let h=1;h<=18;h++){
+ const W=family(h),c=complete(W),E=graph(W);
+ if(E.length!==2*h||E.some(e=>e[2]!==3))throw Error('path');
+ const pairs=graph(c.deg.filter(Array.isArray).map(x=>x[0]));
+ if(String(pairs)!==String(E))throw Error('new crossing');
+}
+const W=family(2000),c=complete(W);
+if(c.T.length!==9*W.length+(2*2000+1)+8)throw Error('columns formula');
+print({weighted,candidates,numeric,armPorts:W.length,binaryColumns:c.T.length});
+~~~
+
+</details>
