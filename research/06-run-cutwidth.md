@@ -8607,3 +8607,120 @@ print({words,assignments,positive,infeasible,multiple,accepted,unfiltered,colMax
 ~~~
 
 </details>
+
+
+## A fixed carry profile is NP-complete with every switch slot offered
+
+The binary-product hardness above can be strengthened. **Given a cycle instance and the prescribed carry at each maximal target-run boundary, deciding whether there is a compatible subset is NP-complete even when every switch slot is allowed, every branching run is a zero run, and all maximal target runs have length at most six.** No restriction on an internal switch slot is part of the input.
+
+Use the same bounded-occurrence positive one-in-three formulas and the same two anchored block words as in the binary-product reduction. The private variable block now also excludes unwanted slots. In numerical order its slots are $L$, the occurrence columns, $P$, and $H$. In the selection-cycle block the order is `anchor, P, L, g1, H, g2`. Local indices are 0 to 5; the two anchors at indices 0 and 6 have colour zero. If the switch is at an occurrence, $P$ has degree one and $L$ has degree zero, so the first pin after the anchor is $L$, at even index 2 and of the same colour. If the switch is at $P$, the degree-two pin at odd index 1 likewise has colour zero. Neither choice can close the interval. A switch at $L$ or $H$ satisfies the interval exactly as before. The clause blocks then enforce exactly one $H$ among their three occurrences. Because the fixed anchors prescribe both incident edge bits, every satisfying assignment of the bounded formula has exactly one feasible edge subset in this abstract word.
+
+Here is a physical layout that avoids both a designated slot in a down run and any long target run. For each variable, allocate a numerical block $0^m1$, with $m$ its number of occurrences plus three. Start it at carry zero, prescribe carry one at the end of the zero run, and return to zero at the singleton one. The latter is forced degree zero and is its variable block's anchor. The choices in the zero run are unrestricted. A numerical pair `01` with carry zero at all boundaries supplies a fixed degree-zero and a fixed degree-one column. Take $2(r+q)+4$ such pairs for $r$ variables and $q$ clauses. Allocate $q$ zeros to clause anchors, $2(r+q)$ ones to spacers and the remaining four ones to the physical identity of the preceding section. Also allocate its three length-two up runs as three numerical `001` blocks with carries $0,1,0$ at their boundaries.
+
+Place every excess zero from the pairs and all three auxiliary closers in the identity's pin pool. Insert the complete identity at a single gap of the abstract cycle. Its two given auxiliary slots on each axis are **all** the slots of that axis. Its unique realization for each equal boundary bit preserves the edge subset count, not just feasibility. This is important: simply inserting the spare degree-zero pins would impose new constraints. All physical columns have now been placed exactly once. Numerical blocks begin with zero, end with one and return to carry zero, so runs cannot merge across blocks. One runs are all singleton, and the zero runs have length at most six by bounded occurrence. The construction has $8r+7q+17$ columns, with each cycle edge carrying the integer weight formed by summing the two endpoint powers of two. It has polynomial bit size.
+
+Membership in NP follows by taking the selected edges as the certificate and checking the numerical carry at each run boundary. The reduction proves hardness for a **supplied** carry profile; it does not assert hardness with only the length bound and the profile omitted. Occurrence splitting above preserves feasibility; the exact count statement here is relative to the already bounded formula, not the original unbounded input.
+
+**Checks.** For 80 bounded formulas, verified all 265,874 original slot tuples, including interior slots, and all 2,126,992 combinations with the three auxiliaries; 371 had an extension, all unique and corresponding to satisfying assignments. A separate numerical search generated actual subsets using only the target residue and tested the profile afterwards, never filtering slots. On five instances of 25, 33, 48, 55 and 62 columns it found respectively 4, 8, 7, 8 and 8 unprofiled solutions; imposing only the run boundaries left 2, 4, 3, 3 and 3. A bounded-occurrence conversion of 500 input clauses passed the layout checks at 60,427 columns.
+
+<details>
+<summary>Reproducible compiler and numerical verification</summary>
+
+~~~js
+function build(n,C){
+ const T=[],R=[],mk=t=>(T.push(t),T.length-1),B=[];
+ const run=(len)=>{let l=T.length;for(let i=0;i<len;i++)mk(0);R.push([l,len]);B.push([T.length,1]);let a=mk(1);B.push([T.length,0]);return [l,a];};
+ const O=C.map(q=>q.map(()=>-1)),V=[],P=[],Q=[],K=[];
+ const occ=Array.from({length:n},()=>[]);
+ C.forEach((q,j)=>q.forEach((v,k)=>occ[v].push([j,k])));
+ for(let i=0;i<n;i++){
+  const [l,a]=run(occ[i].length+3),h=a-1;
+  occ[i].forEach(([j,k],s)=>O[j][k]=l+1+s);
+  V.push([l,h]);K.push([a,h-1,l,-1,h,-1]);
+ }
+ for(const [x,y,z] of O)K.push([-2,x,-1,y,-1,z]);
+ const [a,ap]=run(2),[b,bp]=run(2),[r,rp]=run(2);
+ for(let i=0;i<2*K.length+4;i++){P.push(mk(0));B.push([T.length,0]);Q.push(mk(1));B.push([T.length,0]);}
+ const core=K.flat().map(j=>j===-2?P.pop():j===-1?Q.pop():j);
+ const perm=core.concat(r,a,Q.pop(),a+1,b+1,Q.pop(),b,ap,bp,rp,...P,Q.pop(),r+1,Q.pop());
+ const N=T.length;
+ if(perm.length!==N||new Set(perm).size!==N||Q.length||/0{7,}|11/.test(T.join('')))throw Error('partition');
+ const pow=Array.from({length:N},(_,i)=>1n<<BigInt(i));
+ return {T,V,R,B,perm,N,target:T.reduce((s,t,i)=>s+BigInt(t)*pow[i],0n),weights:perm.map((p,i)=>pow[p]+pow[perm[(i+1)%N]])};
+}
+function scan(F,slots){
+ const c=Array(F.N+1).fill(0);
+ F.R.forEach(([l,m],i)=>{for(let j=l+slots[i]+1;j<=l+m;j++)c[j]=1});
+ const d=F.T.map((t,i)=>t+2*c[i+1]-c[i]);let b=0,s=0n;
+ // Start at the fixed anchor at index zero; both incident bits are zero.
+ for(let i=0;i<F.N;i++){b=d[F.perm[i]]-b;if(b<0||b>1)return 0;if(b)s+=F.weights[i];}
+ if(b!==0)return 0;
+ if(s!==F.target)throw Error('reconstructed sum');
+ return 1;
+}
+function numerical(F){
+ const {T,B,perm,N,target,weights}=F;const at=Array(N);
+ perm.forEach((v,i)=>at[v]=[(i+N-1)%N,i]);
+ const bits=Array(N).fill(-1), carries=Array(N+1).fill(0);
+ let count=0,all=0,nodes=0;
+ function go(i,s){nodes++;
+  if(i===N){
+   if(s!==target)return;
+   all++;if(B.every(([k,c])=>carries[k]===c))count++;
+   return;
+  }
+  const [a,b]=at[i], unknown=[a,b].filter(e=>bits[e]<0);
+  for(let m=0;m<2**unknown.length;m++){
+   let t=s;unknown.forEach((e,j)=>{bits[e]=m>>j&1;if(bits[e])t+=weights[e];});
+   // Check only the target residue, not the prescribed profile.
+   const u=bits[a]+bits[b]+carries[i]-T[i];
+   if(u===0||u===2){carries[i+1]=u/2;go(i+1,t);}
+  }
+  for(const e of unknown)bits[e]=-1;
+ }
+ go(0,0n);return {count,all,nodes};
+}
+function sat(C,x){return C.every(q=>q.reduce((s,v)=>s+x[v],0)===1);}
+function split(n,C){
+ const A=Array.from({length:n},()=>[]);let m=0;
+ const Z=C.map(q=>q.map(v=>(A[v].push(m),m++)));
+ for(const a of A)for(let i=1;i<a.length;i++){
+  const p=m++,q=m++;Z.push([a[i-1],p,q],[a[i],p,q]);
+ }return [m,Z];
+}
+let random=551371;
+function rng(n){random=(Math.imul(random,1664525)+1013904223)>>>0;return (random>>>12)%n;}
+let slotsChecked=0,auxChecked=0,positive=0;
+for(let z=0;z<80;z++){
+ const n=3+rng(4),C=[],uses=Array(n).fill(0);
+ for(let j=0;j<1+z%6;j++){
+  const q=Array.from({length:n},(_,i)=>i).filter(i=>uses[i]<3);
+  if(q.length<3)break;
+  const clause=Array.from({length:3},()=>q.splice(rng(q.length),1)[0]);
+  clause.forEach(v=>uses[v]++);C.push(clause);
+ }
+ const F=build(n,C);
+ function walk(v,x){
+  if(v<n){for(let j=0;j<F.R[v][1];j++)walk(v+1,x.concat(j));return;}
+  const wanted=Number(x.every((s,i)=>s===0||s===F.R[i][1]-1)&&sat(C,x.map(s=>Number(s>0))));
+  let count=0;
+  for(let a=0;a<8;a++){count+=scan(F,x.concat(a&1,a>>1&1,a>>2&1));auxChecked++;}
+  if(count!==wanted)throw Error('slot-by-slot mismatch');
+  slotsChecked++;positive+=count;
+ }
+ walk(0,[]);
+}
+const small=[];
+for(const [n,C] of [[1,[]],[2,[]],[3,[[0,1,2]]],[3,[[0,1,2],[0,2,1]]],[3,[[0,1,2],[0,1,2],[0,1,2]]]]){
+ const F=build(n,C), u=numerical(F);let want=0;
+ for(let a=0;a<2**n;a++)want+=Number(sat(C,Array.from({length:n},(_,i)=>a>>i&1)));
+ if(want!==u.count)throw Error('unprofiled numerical search mismatch');
+ small.push([F.N,u]);
+}
+const [n,C]=split(3,Array.from({length:500},()=>[0,1,2]));
+const F=build(n,C);
+if(F.R.some(([,m])=>m>6)||C.some(q=>new Set(q).size!==3))throw Error('split stress');
+print({slotsChecked,auxChecked,positive,small,stress:F.N});
+~~~
+
+</details>
