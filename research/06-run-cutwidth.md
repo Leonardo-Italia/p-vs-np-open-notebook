@@ -7617,3 +7617,103 @@ print({words,trials,positive,armPorts:W.length,armGoodSeams:z.good.length});
 ~~~
 
 </details>
+
+
+## When the interval certificate exists: a local criterion and the path case
+
+For a **connected** simple crossing tree the seam constraints simplify further. Call an orientation $u\to v$ *locally impossible* if, after deleting the ports of $u$, the $v$ side of the tree edge has two or more cyclic inside runs in the inside/outside projection. Such a direction has no permitted seam at all. The following are equivalent for any chosen root $r$:
+
+1. There is a seam at which this rooting is a valid interval certificate.
+2. None of the edges directed away from $r$ is locally impossible.
+
+Necessity follows from the preceding projection test. Here is why the nonempty seam constraints cannot conflict within a rooting that passes the local tests. If the root is a leaf, choose a seam immediately before a root port. The root's sole child constraint has no outside port after deleting the root. Any deeper direction still has the root port as an outside port, so the seam lies in the unique allowed outside gap. The single-vertex case is unconstrained.
+
+If $r$ has at least two children, project out $r$ itself. Every top-level child subtree occupies one cyclic block in that projection, by its local test, and the blocks are disjoint. Choose **any** seam between adjacent top-level blocks. These seams pass all root-to-child constraints. For a deeper direction, all inside ports are within one of the top-level blocks $C$. Its complement on the circle, running from the last to the first port of $C$, contains the chosen seam. Moreover it contains a root port: select another top-level child $w$. The axis of $w$ crosses $r$, because this is an edge of the **actual** simple crossing tree. Hence a root port lies between two occurrences of $w$ within the block of $w$. This port survives the deeper projection, whose deleted axis is not $r$, and it is an outside port. The complement of $C$ lies in one gap between inside ports and contains that outside port, so the seam is in the unique allowed gap of the deeper direction as well. This proves sufficiency and does not apply to arbitrary supplied trees whose edges need not be crossings.
+
+There is consequently no need for the all-seams range-min sweep when the goal is to find *one* certificate on a connected crossing tree. Use the previous path-count and run-correction procedure just to obtain the run counts (ignore the XOR fields). Every locally impossible direction $u\to v$ forces the root to lie on the $v$ side of its edge. Conversely a root in the intersection of these sides works. Test the intersection by Euler-interval difference additions and one prefix sum. For a surviving root, obtain a seam by scanning the top blocks as above. If no root survives, at most **two** impossible directions already witness failure: the permitted root-side sets are connected subtrees, and connected subtrees of a tree have the Helly property. For an elementary proof, root the tree arbitrarily, take the deepest of the vertices closest to that temporary root in the given subtrees, and note that every other subtree intersecting its subtree must contain that vertex. Thus pairwise intersection would imply a common root.
+
+**Every connected simple crossing path passes.** For any directed edge $u\to v$ of a path, removing $u$ leaves the $v$ side and at most one other connected component. These two components have no pair of crossing axes. Their projected port sets cannot alternate: join consecutive same-axis ports by chords inside the disk, so the union for each component is connected (crossing pairs have intersecting chords) and the two unions are disjoint. Alternating boundary ports would give disjoint connecting paths in a disk with alternating endpoints, which is impossible. The projection therefore has at most one inside run. This applies to every direction, so **every root has some valid seam**. The resulting exact counting bound on simple crossing paths is $O(N\log(N+1))$ structural time and $O(N)$ matrix arithmetic, even with arbitrarily many ports per axis and crossings per pair. This subsumes the previous constructed two-arm separation as a counting case, without taking its interval arrangement on trust.
+
+**Counterexamples among trees.** For the word $a\,b\,c\,d\,e\,a\,e\,d\,c\,b$, the actual graph is a star at $a$. Both directions $a\to c$ and $a\to d$ are locally impossible, each with four projected inside/outside transitions. They force the root into two disjoint singleton sides. More generally the two-port star with $h\ge4$ leaves in reverse order about its central ports has $h-2$ such directions to interior leaves; any two suffice. The more restricted degree-three tree from the word $a\,b\,a\,c\,d\,b\,e\,f\,d\,f\,e\,c$ has edges $ab,bc,bd,de,df$. The two impossible directions $b\to c$ and $d\to e$ again require disjoint singleton roots. These particular two-port obstructions are still solvable by the earlier crossing-event forest routine; they refute universality of this interval certificate, not tractability of crossing trees.
+
+**Checks.** Enumerated consecutive-distinct, cyclically reduced words in first-occurrence label order through 13 ports, retaining connected simple crossing trees with at least two axes. Every one of their 58,667 rootings was tested against the prior all-seam algorithm: 28,781 roots failed the local test and precisely those roots failed at every seam; the constructive seam rule was checked at **all** top-block boundaries for the remaining roots. No failed word occurred before 10 ports, and no maximum-degree-three failed word before 12. The 1,221 words failing overall through size 13 had nonempty sets of locally impossible directions with contradictory root requirements. Suppressing neighboring equal labels on the circle does not change any projection's cyclic run count, so it cannot hide a smaller obstruction. These minimum-size statements are finite exhaustive checks; the specific failures and the crossing-path theorem have the proofs above.
+
+<details>
+<summary>Executable enumeration (reuse seams from the preceding section)</summary>
+
+~~~js
+function tree(W,A){
+ let n=A-1;const E=[],P=Array.from({length:A},(_,i)=>i);
+ const r=x=>P[x]===x?x:r(P[x]);
+ for(let a=0;a<A;a++)for(let b=0;b<a;b++){
+  const Q=W.filter(x=>x===a||x===b);
+  if(Q.filter((x,i)=>x!==Q[(i+Q.length-1)%Q.length]).length<4)continue;
+  const u=r(a),v=r(b);if(u===v)return null;
+  P[u]=v;E.push([a,b]);
+ }
+ return E.length===n?E:null;
+}
+function status(W,E){
+ const V=seams(W,E,true),A=E.length+1;
+ const P=Array.from({length:A},()=>[]);
+ for(let a=0;a<A;a++)for(let s=0;s<W.length;s++)P[a].push(V.out[s][a]);
+ return P;
+}
+let found=null,total=0;
+function enumWords(n,fn){
+ const W=[0],C=[1];function go(m){
+  if(W.length===n){if(C.length!==m||W.at(-1)===0||C.filter(x=>x>=2).length!==m)return;fn(W,m);return;}
+  if(C.filter(x=>x===1).length>n-W.length)return;
+  for(let a=0;a<=m;a++)if(a!==W.at(-1)){if(a===m)C.push(1);else C[a]++;
+   W.push(a);go(Math.max(a+1,m));W.pop();if(a===m)C.pop();else C[a]--;
+  }
+ }go(1);
+}
+
+function firstRootTests(W,E){
+ const V=seams(W,E,true),A=E.length+1,adj=Array.from({length:A},()=>[]);
+ for(const[a,b]of E){adj[a].push(b);adj[b].push(a);}
+ let hardRoots=0,checked=0;
+ for(let r=0;r<A;r++){
+  const p=Array(A).fill(-2),S=[r],top=Array(A).fill(-1);p[r]=-1;
+  for(let i=0;i<S.length;i++)for(const b of adj[S[i]])if(p[b]===-2){
+   p[b]=S[i];top[b]=i===0?b:top[S[i]];S.push(b);
+  }
+  const below=(a,v)=>{for(;v>=0;v=p[v])if(v===a)return true;return false;};
+  let hard=false;
+  for(let a=0;a<A;a++)if(a!==r){
+   const Q=W.filter(x=>x!==p[a]).map(x=>below(a,x));
+   if(Q.filter((x,i)=>x!==Q[(i+Q.length-1)%Q.length]).length>2){hard=true;break;}
+  }
+  hardRoots+=+hard;checked++;
+  if(hard===V.out.some(x=>x[r]===0))throw Error(JSON.stringify({W,E,r,hard,V}));
+  if(!hard){
+   if(adj[r].length<=1){
+    const c=W.indexOf(r);if(V.out[c][r])throw Error('at root port');
+   }else{
+    const C=W.flatMap((a,i)=>a===r?[]:[i]);let ok=0;
+    for(let i=0;i<C.length;i++){
+     const a=C[i],b=C[(i+1)%C.length];
+     if(top[W[a]]===top[W[b]])continue;
+     ok++;for(let j=(a+1)%W.length;;j=(j+1)%W.length){
+      if(V.out[j][r])throw Error('at child boundary');
+      if(j===b)break;
+     }
+    }
+    if(!ok)throw Error('no boundary');
+   }
+  }
+ }
+ return [checked,hardRoots,V.first===null?1:0];
+}
+const totals=[0,0,0],sizes=[];
+for(let n=4;n<=13;n++){
+ const c=[0,0,0,0];enumWords(n,(W,A)=>{
+ const E=tree(W,A);if(!E)return;
+ const q=firstRootTests(W,E);c[0]++;for(let i=0;i<3;i++){c[i+1]+=q[i];totals[i]+=q[i];}
+ });sizes.push([n,...c]);
+}
+print({sizes,totals});
+~~~
+
+</details>
