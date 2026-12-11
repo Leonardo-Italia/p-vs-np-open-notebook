@@ -6761,3 +6761,135 @@ print({checked,positive,orderReject});
 ~~~
 
 </details>
+
+
+## Optimizing the seam for the crossing-event rank
+
+The simple crossing graph is seam-invariant, but the number of crossing events between two axes need not be. There is an exact interval formula for this variation. It yields an $O(N\log(N+1))$ recognition algorithm for **existence of a seam with a crossing-event forest**, including instances where the initially chosen seam gives a large cycle rank.
+
+Fix two axes $a,b$. Project the cyclic word onto their changing ports; all other columns are ignored. If one axis is absent or the projection has just one cyclic run of each, the pair never crosses. Otherwise let $k\ge2$ be the number of cyclic $a$-runs, also the number of cyclic $b$-runs. Let $I_{ab}(s)$ be 1 if the predecessor and successor of seam $s$ in the two-label projection have the **same** label, and 0 otherwise. Then the multiplicity in the open-path crossing graph at seam $s$ is
+$$
+m_{ab}(s)=2k-3+I_{ab}(s).
+$$
+
+**Proof.** Temporarily draw the cyclic successor chords, including one closing chord per axis. The endpoints of a chord within a run cannot alternate with the endpoints of a chord of the other color. Each chord traversing a gap between successive $a$-runs has precisely one entire $b$-run in its forward open arc, so it crosses the two successor chords entering and leaving that $b$-run, and no others. There are accordingly $2k$ crossing pairs in the closed construction. If an axis has just two ports, its two directed cyclic successor chords are counted as distinct copies here; alternation of endpoints, rather than a drawing with overlapping edges, defines the pairs. The open construction deletes the one successor chord of each axis whose forward arc contains the seam. If the projected neighbors have the same label, these two chords have respectively zero and two incident crossing pairs. Otherwise both have two, and cross each other: their endpoints alternate across the two adjacent runs separated by the seam. The two deletions remove respectively two or three distinct crossing pairs. When $k=1$, the only inter-run chord of one label has all opposite-label ports on one side, so there is no crossing even before deletion. This proves the formula in every case.
+
+For the simple crossing graph $G$, write $\beta(G)=|E(G)|-|V(G)|+c(G)$, including isolated axes. The rank of the crossing-event multigraph is therefore
+$$
+r(s)=\beta(G)+\sum_{ab\in E(G)}(2k_{ab}-4)+\sum_{ab\in E(G)} I_{ab}(s).
+$$
+For example, the word $aabab$ has one crossing at a seam between different labels, but two between the initial two $a$'s. The difference between the maximum and minimum rank is at most $|E(G)|$, and this is tight: the cyclic word $aa\,b_1\cdots b_h\,a\,b_h\cdots b_1$ has rank $h$ between the initial $a$'s, and zero just before the first $a$. The leaves do not cross each other. In contrast, the word $ababab$ has rank two **at every seam**. A zero-rank seam exists exactly when $G$ is a forest, every edge has $k_{ab}=2$, and a seam avoids all of the same-label arcs for those edges.
+
+**Computing an optimal seam, or rejecting a rank threshold.** At any starting seam enumerate crossing pairs of the open chords by sweeping the endpoints. Store live chords in order of their opening endpoints. When a chord closes, every still-live chord opened after it crosses it; scan exactly that suffix, remove the closing chord by a linked-list deletion, and only then open the chord starting at the same port, if any. This also handles degenerate input such as singleton axes or constant columns. Pair multiplicities at this reference seam recover $G$, since every true edge has at least one event at every seam.
+
+For a prescribed budget $R$, keep a union-find of discovered **simple** edges, and the multiplicity $d_e$ observed so far on each. At all times
+$$
+\beta(G_{\rm seen})+\sum_{e\in E(G_{\rm seen})}\max(0,d_e-2)
+$$
+is a lower bound on $r(s)$ at **every** seam, since an edge's multiplicity can drop by at most one from the reference seam. Stop immediately when the bound exceeds $R$. Otherwise, with $p$ edges found and $A$ axes, the number of reports so far is at most $2p+R-\beta(G_{\rm seen})$, hence at most $2(A-1)+2R$ when $A\ge1$. Thus even a dense instance can be rejected without enumerating all its crossings.
+
+To compute the ranks when the first pass does not reject, scan each retained pair using the less frequent label's sorted positions. For each arc between cyclically consecutive positions of this label, binary search for the opposite-label positions in the arc. An empty arc adds 1 over the entire interval of seams between its endpoints. A nonempty arc adds 1 only over the interval from its first to its last opposite-label port (empty as an interval when there is just one such port). The number of nonempty arcs is $k_{ab}$. Use one shared cyclic difference array for the additions, with seam $s$ immediately before column $s$: an arc from column $x$ to column $y$ includes seams $(x,y]$ in the cyclic index order. A prefix sum plus the seam-independent terms gives all ranks and a minimizing seam. The interval work is $O(\log(N+1)\sum_{ab\in E(G)}\min(n_a,n_b))$, where $n_a$ counts the ports of axis $a$. For a forest the sum is at most $N$: root each tree and charge an edge to its child's port count. More generally, under budget $R$ any retained simple graph has at most $R$ non-tree edges, giving the coarser bound $O((R+1)N\log(N+1))$ including the sweep. If there are no ports, all ranks are zero.
+
+Combined with the preceding tree contraction, this gives the near-linear structural and linear-arithmetic counting bounds whenever **some** seam yields an event forest. For rank up to $R$, take a spanning forest of the optimized multigraph, choose one incident axis for each of its at most $R$ non-tree edges, and branch once on the chosen distinct axes. Conditioning deletes all their open chords; the remaining multigraph is a subgraph of that spanning forest. This is safe even if a single pair had multiple events, and it gives at most $2^R$ forest counts. No choice or subset is duplicated. The seam rotates the trace of the compatibility matrices, not the numerical bit-column order used in carry arithmetic.
+
+**Checks.** All seams of all nonempty three-label words up to length eight, plus 2,000 random words (with constant positions), independently compared to explicitly constructing and intersecting the open chords. Also tested 37,224 threshold decisions against the brute minimum. The 40,003-port star with 20,000 leaves gives rank zero at the good seam and rank 20,000 at the bad seam; starting the computation at either still finds a forest, with respectively 20,000 and 40,000 crossing reports. A dense 20,000-axis word is rejected for budget zero by the early lower bound.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+function optimal(W,r=Infinity){
+ const n=W.length,P=[],id=new Map(),X=W.map(a=>{
+  if(a<0)return -1;if(!id.has(a)){id.set(a,P.length);P.push([]);}return id.get(a);
+ });
+ X.forEach((a,i)=>{if(a>=0)P[a].push(i);});
+ const L=[],R=[];P.forEach((S,a)=>{for(let j=1;j<S.length;j++){L[S[j]]=S[j-1];R[S[j-1]]=S[j];}});
+ const p=[],t=[],U=P.map((_,i)=>i),S=P.map(()=>1),E=P.map(()=>new Map());
+ const root=a=>{while(U[a]!==a){U[a]=U[U[a]];a=U[a];}return a;};
+ let h=-1,bound=0,base=0,steps=0;
+ for(let i=0;i<n;i++){
+  const l=L[i];
+  if(l!==undefined){
+   for(let j=t[l];j!==-1;j=t[j]){
+    steps++;const a=X[i],b=X[j],m=E[a].get(b)??0;
+    if(a===b)throw Error('self cross');
+    if(!m){
+     let u=root(a),v=root(b);
+     if(u===v){bound++;base++;}
+     else {if(S[u]<S[v])[u,v]=[v,u];U[v]=u;S[u]+=S[v];}
+    }else if(m>=2)bound++;
+    if(bound>r)return null;
+    E[a].set(b,m+1);E[b].set(a,m+1);
+   }
+   if(p[l]!==-1)t[p[l]]=t[l];
+   if(t[l]!==-1)p[t[l]]=p[l];else h=p[l];
+  }
+  if(R[i]!==undefined){p[i]=h;t[i]=-1;if(h!==-1)t[h]=i;h=i;}
+ }
+ const dif=Array(n+1).fill(0);
+ function add(x,y){
+  if(x===y)return;
+  if(x<y){dif[x+1]++;dif[y+1]--;}
+  else{dif[x+1]++;dif[n]--;dif[0]++;dif[y+1]--;}
+ }
+ function lower(A,x){let l=0,h=A.length;while(l<h){let m=(l+h)>>1;if(A[m]<x)l=m+1;else h=m;}return l;}
+ for(let a=0;a<P.length;a++)for(const [b] of E[a])if(b>a){
+  let A=P[a],B=P[b];if(A.length>B.length)[A,B]=[B,A];
+  let k=0;
+  for(let j=0;j<A.length;j++){
+   const x=A[j],y=A[(j+1)%A.length],u=lower(B,x),v=lower(B,y);
+   const m=x<y?v-u:B.length-u+v;
+   if(!m)add(x,y);
+   else {k++;if(m>1)add(B[u%B.length],B[(v+B.length-1)%B.length]);}
+  }
+  if(k<2)throw Error('spurious pair');
+  base+=2*k-4;
+ }
+ let h0=0,min=Infinity;const ranks=X.map((_,i)=>{h0+=dif[i];min=Math.min(min,base+h0);return base+h0;});
+ return min<=r?{min,ranks,steps}:null;
+}
+function direct(W,s){
+ const n=W.length,prev=new Map(),G=new Map(),P=[];
+ for(let i=0;i<n;i++){
+  const a=W[(s+i)%n];if(a<0)continue;
+  if(prev.has(a))P.push([prev.get(a),i,a]);else G.set(a,a);
+  prev.set(a,i);
+ }
+ const root=a=>G.get(a)===a?a:root(G.get(a));
+ let rank=0;
+ for(let i=0;i<P.length;i++)for(let j=0;j<i;j++){
+  const [l,h,a]=P[i],[x,y,b]=P[j];
+  if((l<x&&x<h&&h<y)||(x<l&&l<y&&y<h)){
+   const u=root(a),v=root(b);if(u===v)rank++;else G.set(v,u);
+  }
+ }
+ return rank;
+}
+let words=0,seams=0,cutoffs=0,varying=0,zeroVarying=0;
+function check(W){
+ const D=W.map((_,s)=>direct(W,s)),m=Math.min(...D),z=optimal(W);
+ if(z.min!==m||z.ranks.some((r,i)=>r!==D[i]))throw Error('ranks '+JSON.stringify({W,D,z}));
+ for(const r of new Set([0,1,2,m,m-1].filter(r=>r>=0))){if((optimal(W,r)!==null)!==(m<=r))throw Error('threshold');cutoffs++;}
+ words++;seams+=W.length;
+ if(Math.max(...D)>m){varying++;zeroVarying+=+(m===0);}
+}
+for(let n=1;n<=8;n++)for(let x=0;x<3**n;x++){
+ let k=x;check(Array.from({length:n},()=>{const r=k%3;k=(k-r)/3;return r;}));
+}
+let seed=2026121101;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+for(let k=0;k<2000;k++){
+ const n=1+rng(30),a=2+rng(10);
+ check(Array.from({length:n},()=>rng(a+1)-1));
+}
+const m=20000,B=Array.from({length:m},(_,i)=>i+1);
+const tier=[0,0,...B,0,...B.slice().reverse()];
+const z=optimal(tier,0);
+if(!z||z.ranks[1]!==m||z.ranks[0]!==0||z.steps!==m)throw Error('star');
+const v=optimal(tier.slice(1).concat(0),0);
+if(!v||v.ranks[0]!==m||v.min!==0||v.steps!==2*m)throw Error('rotation');
+if(optimal([...B,...B],0)!==null)throw Error('dense');
+print({words,seams,cutoffs,varying,zeroVarying,starN:tier.length,starCrossings:[z.steps,v.steps],starRanks:[z.ranks[0],v.ranks[0]]});
+~~~
+
+</details>
