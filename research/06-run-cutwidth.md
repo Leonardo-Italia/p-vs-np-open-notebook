@@ -9348,3 +9348,130 @@ print({exhaustiveChain,parallelChain,portCases});
 ~~~
 
 </details>
+
+## Three normalized occurrences already give hardness
+
+**For a supplied profile of maximum run length two, with every switch slot offered, allowing three surviving literal positions per normalized free representative makes feasibility NP-complete and exact counting #P-complete under parsimonious reductions.** Thus the decision threshold is sharp between two and three **after** the fixed-column and parity normalization, even in the physically compiled family. In the hard instances only zero runs branch; every representative of multiplicity three can be oriented so that all three occurrences are positive.
+
+Start with the positive exact-one formula of arity at most three supplied by the [parsimonious circuit gadgets above](#parsimonious-counting-hardness-with-every-switch-slot-offered). Use the AND/NOT, pin, and negation gadgets described in the run-length-six counting construction, before its occurrence splitting; each accepting input has exactly one circuit-formula extension. For every variable $x$ with $k$ literal positions, replace them by separate copies $x_1,\ldots,x_k$. For $1\le i<k$, introduce a fresh $p_i$ and put in the two **binary** exact-one clauses
+$$
+x_i+p_i=1,\qquad x_{i+1}+p_i=1.
+$$
+They enforce equality and fix $p_i=1-x_i$ uniquely. Each copy occurs once in an original row and in at most two binary ties; the tie auxiliaries occur twice. If a declared variable has no position at all, substitute a private binary clause $x+y=1$ with a fresh $y$ so both original choices still contribute once. Splitting operates on literal positions, so repeated variables in a source clause cause no ambiguity.
+
+Apply the signed physical compiler of the two-occurrence section, which accepts positive clauses of sizes one, two, and three as a special case. It realizes each clause with an anchored strip of length determined by its arity, and each variable with its own first-slot chain. Each intervening $J$ transfer has a unique completion for any two boundary bits. Thus this composition preserves counts, not just feasibility.
+
+The abstract occurrence bound alone would not establish the physical promise. In the **actual normalized word**, all first-slot copies of a split variable form just its own parity representative. In each $J$ transfer the two appearances of a boundary representative cancel as a complementary pair; it therefore has no extra surviving literal position there. A strip's internal edge representatives connect only adjacent second-slot ports and have at most two positions, while the anchors pin its endpoints. No auxiliary of a transfer has more than two surviving positions. The only possible multiplicity-three representatives are consequently the split-variable chains with three source appearances. Those positions share one sign up to the choice of orientation of their representative, because the clauses use positive literals and no sign-changing column is inserted along such a chain. All numerical blocks are still `001` or `01`; the longest target run is two. The construction uses a linear number of columns in the explicit clause list.
+
+Verification of a selected edge subset gives membership in NP and #P; checking the normalization promise is polynomial. The existing two-occurrence matching reduction gives polynomial feasibility and the known approximation scheme there. An FPRAS valid for the three-occurrence counts would imply NP = RP: under the parsimonious reduction, query it on circuits with successive input bits fixed, implement the prefix by hardwired bits, amplify the estimates' success probabilities so all polynomially many prefix tests are simultaneously correct with probability at least $3/4$, and verify the resulting input on the original circuit. A zero estimate versus a positive one distinguishes empty and nonempty branches on the success event. This is a conditional obstruction, not a separation claim or a result for the unprofiled model.
+
+**Checks.** Compared count and verified the literal-position bound on 320 small positive formulas (including mixed arities, repeated source positions and unused variables), 72 independently evaluated Boolean circuits, and a 1,000-occurrence source-variable stress test (50,986 columns and 998 multiplicity-three representatives). Also compared four cases directly against the actual integer weights and supplied boundary carries (112,125 states in the search). The counts and chain-representative identities agreed in every tested case.
+
+<details>
+<summary>Executable checks</summary>
+
+Use `normalize`, `compileSigned`, and `fromSums` from the two-occurrence section, and `eoCircuit` from the run-length-six counting construction. Append the following to those function definitions.
+
+~~~js
+function splitThree(n,C){
+ const copies=Array.from({length:n},()=>[]);let m=0;
+ const Z=C.map(q=>q.map(v=>(copies[v].push(m),[m++,0])));
+ for(const a of copies){
+  if(!a.length){Z.push([[m++,0],[m++,0]]);continue;}
+  for(let j=1;j<a.length;j++){
+   const p=m++;
+   Z.push([[a[j-1],0],[p,0]],[[a[j],0],[p,0]]);
+  }
+ }
+ return Z;
+}
+function reduced(F){
+ if(!F.ok)return null;
+ const pos=new Map(), canceled=new Set(), C=[];
+ for(const raw of F.clauses){
+  let d=1,q=[];
+  for(const [v,s] of raw){
+   if(v===F.K){d-=s;continue;}
+   const j=q.findIndex(([u,t])=>u===v&&s!==t);
+   if(j<0)q.push([v,s]);else{q.splice(j,1);d--;canceled.add(v);}
+  }
+  for(const [v] of q)pos.set(v,(pos.get(v)||0)+1);
+  C.push([d,q]);
+ }
+ return {C,pos,f:F.free+[...canceled].filter(v=>!pos.has(v)).length};
+}
+function normalizedCount(R){
+ const variables=[...R.pos.keys()];
+ function go(V){
+  let changed=true;
+  while(changed){
+   changed=false;
+   for(const [d,q] of R.C){
+    let s=0;const todo=[];
+    for(const [v,t] of q)if(V.has(v))s+=V.get(v)^t;else todo.push([v,t]);
+    if(s>d||s+todo.length<d)return 0;
+    if(todo.length&&(s===d||s+todo.length===d)){
+     const b=Number(s!==d);
+     for(const [v,t] of todo){
+      if(V.has(v)&&V.get(v)!==(b^t))return 0;
+      V.set(v,b^t);changed=true;
+     }
+    }
+   }
+  }
+  const v=variables.find(v=>!V.has(v));
+  return v===undefined ? 1 : go(new Map([...V,[v,0]]))+go(new Map([...V,[v,1]]));
+ }
+ return go(new Map())*2**R.f;
+}
+function verify(n,C,want){
+ const Z=splitThree(n,C),F=compileSigned(Z),D=normalize(F.W),R=reduced(D);
+ if(!R)throw Error('compiler affine contradiction');
+ const q=Z.flat(),p=D.clauses.slice(0,q.length),a=new Map(),b=new Map(),occ=new Map();
+ for(let i=0;i<q.length;i++){
+  const [v,s]=q[i],[r,t]=p[i][0];
+  occ.set(v,(occ.get(v)||0)+1);
+  if(r===D.K||s!==0)throw Error('unexpected port');
+  if(a.has(v)&&(a.get(v)[0]!==r||a.get(v)[1]!==t))throw Error('split variable chain');
+  if(b.has(r)&&b.get(r)!==v)throw Error('distinct chains merged');
+  a.set(v,[r,t]);b.set(r,v);
+ }
+ let max=0,three=0;
+ for(const [r,k] of R.pos){max=Math.max(max,k);three+=k===3;if(k>3||k===3&&!b.has(r))throw Error('normalized bound');}
+ for(const [v,[r]] of a)if(R.pos.get(r)!==occ.get(v))throw Error('normalized count differs');
+ if(want!==null&&normalizedCount(R)!==want)throw Error('count mismatch');
+ return {F,max,three};
+}
+let seed=981022;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let sat=0,withThree=0,maxCols=0,sum=0;
+for(let j=0;j<320;j++){
+ const n=1+rng(7),C=Array.from({length:rng(10)},()=>Array.from({length:1+rng(3)},()=>rng(n)));
+ let want=0;
+ for(let x=0;x<2**n;x++)if(C.every(q=>q.reduce((s,v)=>s+(x>>v&1),0)===1))want++;
+ const r=verify(n,C,want);sat+=want>0;withThree+=r.three>0;sum+=want;maxCols=Math.max(maxCols,r.F.T.length);
+}
+let accepts=0,circuitMax=0;
+for(let j=0;j<72;j++){
+ const n=1+rng(5),G=Array.from({length:rng(5)},(_,i)=>[rng(2)?'N':'A',rng(n+i),rng(n+i)]);
+ const o=rng(n+G.length);let want=0;
+ for(let x=0;x<2**n;x++){
+  const w=Array.from({length:n},(_,i)=>x>>i&1);
+  for(const [op,a,b] of G)w.push(op==='N'?1-w[a]:w[a]&w[b]);
+  want+=w[o];
+ }
+ const [m,C]=eoCircuit(n,G,o),r=verify(m,C,want);accepts+=want;circuitMax=Math.max(circuitMax,r.F.T.length);
+}
+print({positiveFormulas:320,sat,withThree,solutions:sum,maxCols,circuits:72,accepts,circuitMax});
+let numericalNodes=0;
+for(const [n,C,want] of [[1,[],2],[1,[[0]],1],[1,[[0,0]],0],[2,[[0,1]],2]]){
+ const q=fromSums(verify(n,C,want).F);
+ if(q.count!==want)throw Error('actual integer mismatch');
+ numericalNodes+=q.nodes;
+}
+const stress=verify(1,Array.from({length:1000},()=>[0]),null);
+if(stress.max!==3||stress.three!==998)throw Error('stress');
+print({integerChecks:4,numericalNodes,stressColumns:stress.F.T.length});
+~~~
+
+</details>
