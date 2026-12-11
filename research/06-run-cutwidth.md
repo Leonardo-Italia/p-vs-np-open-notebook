@@ -7717,3 +7717,241 @@ print({sizes,totals});
 ~~~
 
 </details>
+
+
+## A deletion parameter for path components, with ordered transfers
+
+Let $b$ be the minimum number of axes to delete from the simple crossing graph so that the remainder is a disjoint union of paths, allowing singleton vertices. Once given such a deletion set of size $b$, the weighted cyclic count uses $O(2^bN)$ matrix arithmetic after structural preprocessing. This uses the simple **path** algorithm, not the event-forest algorithm: a remaining path can have arbitrarily many parallel crossing events and large cycle rank at every seam.
+
+**Recovering the prescribed ordered product from cyclic traces.** The local counting primitive actually needs the matrix sum $M$ with both boundary indices open, in the order specified by its containing interval. That prescribed seam may not admit an interval certificate, even for a simple path. For example, before the second $b$ in $a\,b\,a\,c\,b\,d\,c\,d$, there is no valid root at that seam. Insert the constant matrix unit $E_{ji}$ at this specified gap. The entry $M_{ij}$ is the trace with this marker, since $\operatorname{tr}(E_{ji}M)=M_{ij}$. Now choose **any** valid seam for the path certificate. Cyclically rotate the entire product, including the marker; trace is unchanged even though the ordered product is not. Repeat for the four pairs $(i,j)$. All four evaluations use the same structure, since gap matrices and the marker are not changing ports. For a path an endpoint axis is a leaf of the crossing tree, so the seam immediately before any of its ports works. Arbitrary constant and bit-dependent $2\times2$ matrices are allowed in this algebraic extension. The identities use only addition and multiplication of matrix entries (over a commutative coefficient semiring).
+
+**Composition.** Condition on the deleted axes. The remaining crossing components are noncrossing blocks of ports. Their hulls in the original order are disjoint or nested, and a nested immediate child hull lies wholly in a gap between consecutive ports of its parent. Otherwise two components would have four alternating boundary ports; their disjoint connected chord unions would have to meet inside the disk. Since fixing an axis replaces every one of its columns by a known matrix, it does not change this residual decomposition between branches. Process hulls bottom-up, precompose constant-column and already-computed child matrices in each gap, and compute the path's full ordered matrix by the four-marker method. Insert the latter back into its parent's gap. Then perform the final ordered product and trace at the top. Each original column and each child matrix slot is handled only a bounded number of times per branch. Summing over the assignments to the deletion set counts each original assignment once. This works also for several nested components whose valid seams differ; no physical carry order is permuted, because only individual cyclic **trace evaluations** rotate.
+
+**Finding a small deletion set.** For a simple forest the optimum is obtained by a linear tree DP. At vertex $v$, keep costs for $v$ deleted, $v$ retained with a deleted parent (or no parent), and $v$ retained with a retained parent. If $v$ is deleted, charge one and minimize each child independently with no retained parent. If $v$ is kept, take the base cost where every child is deleted; one may retain at most $2-p$ children, where $p$ is the parent's retention bit. Choose the most negative $2-p$ differences between the cost of retaining a child with retained parent and the cost of deleting that child. A constant-size selection and then traceback suffice. The optimum can be much smaller than the number of branching vertices: join a central vertex to $h$ neighbors, each with two additional leaf neighbors. Removing the center leaves paths, so the optimum is one for $h\ge3$, though there are $h+1$ branching vertices.
+
+For general simple graphs, a budget-$b$ search branches on a vertex of degree at least three and any three of its neighbors: at least one of these four must be deleted, or its degree remains at least three. Once the degree is at most two, delete an arbitrary vertex from each remaining cycle, which is independently necessary and sufficient. This gives an elementary $O(4^b(A+|E|))$ search on the graph. The graph itself can be recovered with a budget-sensitive reference-seam sweep: if the path-deletion budget is at most $b$, the crossing-event count at that seam is at most $2(b+1)N$. Edges in the residual path forest charge their lesser port count to their child, as before. Each of the $b$ deleted axes charges each incident edge at most the other endpoint's port count, at most $N$ in total per deleted axis (assign each edge with two deleted endpoints only once). Multiply this bound by two for the number of reports. Thus reject the budget immediately if the sweep exceeds that many reports. For a simple forest the same bound holds with no deleted vertices for the purpose of **graph enumeration** (not for counting). In that case the optimal deletion set and the marker/hull setup give near-linear structural work, and the counting work is linear per branch.
+
+The two parameters are different: the earlier two-arm crossing path has $b=0$ and requires linearly many deletions to achieve an event forest, even after seam optimization. This extension also gives a way to count even when the prescribed seam of an inner component fails the simple path certificate test.
+
+**Checks.** All four entries compared with explicit full ordered products on 1,200 mixed words with random integer matrix entries (74,032 full assignments). The checks include nested components, arbitrary simple crossing graphs reduced by an optimum deletion set, and verification of the bounded search at the true budget and the budget one smaller. The linear DP was also compared with exhaustive deletion on 1,000 additional synthetic forests. A 24,002-port path with $b=0$ used 960,033 matrix products and returned the expected diagonal transfer. The reference graph sweep is checked in the earlier sections; the small weighted test driver computes the graph by pair projections.
+
+<details>
+<summary>Executable JavaScript check (define print as needed)</summary>
+
+~~~js
+const I=[1n,0n,0n,1n],Z=[0n,0n,0n,0n];
+const mm=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3]];
+const plus=(a,b)=>a.map((x,i)=>x+b[i]);
+function forestDelete(E){
+ const C=E.map(()=>[]),P=E.map(()=>-2),order=[],roots=[];
+ for(let a=0;a<E.length;a++)if(P[a]===-2){
+  roots.push(a);P[a]=-1;const l=order.length;order.push(a);
+  for(let i=l;i<order.length;i++)for(const b of E[order[i]])if(b!==P[order[i]]){
+   if(P[b]!==-2)return null;P[b]=order[i];C[order[i]].push(b);order.push(b);
+  }
+ }
+ const F=[],keep=[];
+ for(let i=order.length-1;i>=0;i--){
+  const v=order[i],best=[],A=C[v];let gone=1,delAll=0;
+  for(const w of A){
+   const f=F[w];gone+=Math.min(f[0],f[1]);delAll+=f[0];
+   const diff=f[2]-f[0];if(diff<0){best.push([diff,w]);best.sort((a,b)=>a[0]-b[0]);if(best.length>2)best.pop();}
+  }
+  F[v]=[gone,delAll+(best[0]?.[0]??0)+(best[1]?.[0]??0),delAll+(best[0]?.[0]??0)];keep[v]=best;
+ }
+ const S=roots.map(r=>[r,F[r][0]<=F[r][1]?0:1]),D=new Set();
+ while(S.length){
+  const [v,s]=S.pop();if(!s)D.add(v);
+  for(const w of C[v]){
+   if(!s)S.push([w,F[w][0]<=F[w][1]?0:1]);
+   else S.push([w,keep[v].slice(0,3-s).some(x=>x[1]===w)?2:0]);
+  }
+ }
+ return D;
+}
+function graph(W,A){
+ const P=Array.from({length:A},()=>[]),E=P.map(()=>[]);
+ W.forEach((v,i)=>{if(v>=0)P[v].push(i);});
+ for(let a=0;a<A;a++)for(let b=0;b<a;b++){
+  const S=W.filter(x=>x===a||x===b);
+  if(S.filter((x,i)=>x!==S[(i+S.length-1)%S.length]).length<4)continue;E[a].push(b);E[b].push(a);
+ }
+ return E;
+}
+function feasible(E,D){
+ const P=new Set();
+ for(let i=0;i<E.length;i++)if(!D.has(i)&&!P.has(i)){
+  const S=[[i,-1]];
+  while(S.length){
+   const [a,p]=S.pop();if(P.has(a))return false;P.add(a);
+   const K=E[a].filter(x=>!D.has(x));if(K.length>2)return false;
+   for(const b of K)if(b!==p)S.push([b,a]);
+  }
+ }
+ return true;
+}
+function opt(E){
+ let best=E.length,B=new Set(E.map((_,i)=>i));
+ for(let m=0;m<2**E.length;m++){
+  const D=new Set(E.flatMap((_,i)=>m>>i&1?[i]:[]));
+  if(D.size<best&&feasible(E,D)){best=D.size;B=D;}
+ }
+ return B;
+}
+function bounded(E,b,dead=new Set()){
+ if(b<0)return null;
+ for(let a=0;a<E.length;a++)if(!dead.has(a)){
+  const C=E[a].filter(x=>!dead.has(x));
+  if(C.length>=3){
+   for(const v of [a,...C.slice(0,3)]){
+    dead.add(v);const z=bounded(E,b-1,dead);dead.delete(v);
+    if(z)return z;
+   }
+   return null;
+  }
+ }
+ const seen=new Set(),D=new Set(dead);
+ for(let a=0;a<E.length;a++)if(!dead.has(a)&&!seen.has(a)){
+  const Q=[a];let cycle=true;seen.add(a);
+  for(let i=0;i<Q.length;i++){
+   const C=E[Q[i]].filter(x=>!dead.has(x));if(C.length!==2)cycle=false;
+   for(const v of C)if(!seen.has(v)){seen.add(v);Q.push(v);}
+  }
+  if(cycle){if(!b--)return null;D.add(a);}
+ }
+ return D;
+}
+function plan(W,E,D){
+ if(!feasible(E,D))throw Error('not a path deletion set');
+ const A=E.length,n=W.length,V=Array(A).fill(null),labels=Array(A).fill(-1),deg=E.map(N=>N.filter(a=>!D.has(a)).length),all=[];
+ for(let a=0;a<A;a++)if(!D.has(a)&&!V[a]&&deg[a]<=1){
+  const C={areas:[],ports:[],children:[]};
+  for(let p=-1,v=a;v!==undefined;){
+   labels[v]=C.areas.length;C.areas.push(v);V[v]=C;
+   const w=E[v].find(w=>w!==p&&!D.has(w));p=v;v=w;
+  }
+  all.push(C);
+ }
+ const top={lo:0,hi:n-1,children:[]},first=[],stack=[top];
+ W.forEach((a,i)=>{if(a>=0&&V[a]){
+  const C=V[a];if(!C.ports.length){first.push(C);C.lo=i;}
+  C.ports.push(i);C.hi=i;
+ }});
+ for(const C of first){
+  while(stack.length>1&&C.lo>stack.at(-1).hi)stack.pop();
+  if(C.hi>stack.at(-1).hi)throw Error('crossing hulls');
+  stack.at(-1).children.push(C);stack.push(C);
+ }
+ for(const C of first){
+  const Q=[-1],port=[],gaps=[];let k=0;
+  for(const i of C.ports){
+   Q.push(labels[W[i]]);port.push(i);
+   if(++k<C.ports.length){Q.push(-1);gaps.push([i+1,C.ports[k]-1]);}
+  }
+  const s=Q.indexOf(0),T=Q.slice(s).concat(Q.slice(0,s)),r=C.areas.length;
+  const lo=Array(r),hi=Array(r);
+  T.forEach((a,i)=>{if(a>=0){if(lo[a]===undefined)lo[a]=i;hi[a]=i;}});
+  for(let a=r-1;a>0;a--){lo[a-1]=Math.min(lo[a-1],lo[a]);hi[a-1]=Math.max(hi[a-1],hi[a]);}
+  const exposed=Array.from({length:r},()=>[]),outer=[];
+  for(let i=0;i<T.length;){
+   if(i===lo[0]){outer.push(-1);i=hi[0]+1;}else outer.push((s+i++)%T.length);
+  }
+  for(let a=0;a<r;a++)for(let i=lo[a];i<=hi[a];){
+   if(a+1<r&&i===lo[a+1]){exposed[a].push(-1);i=hi[a+1]+1;}
+   else{
+    if(T[i]>=0&&T[i]!==a&&T[i]!==a-1)throw Error('path certificate');
+    exposed[a].push((s+i++)%T.length);
+   }
+  }
+  C.Q=Q;C.exposed=exposed;C.outer=outer;C.gaps=gaps;
+ }
+ return {first,top,V,D};
+}
+function weighted(W,E,M,D){
+ const {first,top,V}=plan(W,E,D),A=E.length,B=[...D],where=new Map(B.map((a,i)=>[a,i]));
+ let ops=0;
+ function mul(a,b){ops++;return mm(a,b);}
+ let answer=Z;
+ for(let f=0;f<2**B.length;f++){
+  const subs=new Map();
+  function gap(l,r,L,j){
+   let F=I;
+   for(let i=l;i<=r;){
+    const c=L[j[0]];
+    if(c&&i===c.lo){
+     if(c.hi>r)throw Error('child straddles port');
+     F=mul(F,subs.get(c));i=c.hi+1;j[0]++;
+    }else{
+     if(W[i]>=0&&V[W[i]])throw Error('unremoved active port');
+     F=mul(F,W[i]<0?M[i]:M[i][f>>where.get(W[i])&1]);i++;
+    }
+   }
+   return F;
+  }
+  for(let j=first.length-1;j>=0;j--){
+   const C=first[j],N=C.areas.length,T=Array(C.Q.length),g=[0],out=[];
+   for(let k=1;k<T.length;k++)T[k]=k&1?M[C.ports[(k-1)/2]]:gap(...C.gaps[k/2-1],C.children,g);
+   if(g[0]!==C.children.length)throw Error('not all children');
+   for(let entry=0;entry<4;entry++){
+    T[0]=[0n,0n,0n,0n];T[0][(entry%2)*2+(entry>>1)]=1n;
+    let child=null;
+    for(let a=N-1;a>=0;a--){
+     const paths=[];
+     for(let r=0;r<(a?2:1);r++){
+      let total=Z;
+      for(let q=0;q<2;q++){
+       let F=I;
+       for(const k of C.exposed[a]){
+        const v=C.Q[k];
+        F=mul(F,k<0?child[q]:v<0?T[k]:T[k][v===a?q:r]);
+       }
+       total=plus(total,F);
+      }
+      paths.push(total);
+     }
+     child=paths;
+    }
+    let X=I;
+    for(const k of C.outer)X=mul(X,k<0?child[0]:T[k]);
+    out.push(X[0]+X[3]);
+   }
+   subs.set(C,out);
+  }
+  answer=plus(answer,gap(0,W.length-1,top.children,[0]));
+ }
+ return {answer,ops};
+}
+function exhaustive(W,M,A){
+ let T=Z;
+ for(let f=0;f<2**A;f++){
+  let h=I;for(let i=0;i<W.length;i++)h=mm(h,W[i]<0?M[i]:M[i][f>>W[i]&1]);T=plus(T,h);
+ }
+ return T;
+}
+let seed=2026121107;
+function rng(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;}
+let weightedCases=0,bChoices=0,forestCases=0,sum=0;
+for(let t=0;t<1200;t++){
+ const A=1+rng(8),W=Array.from({length:A},(_,i)=>i);
+ for(let j=rng(25);j>0;j--)W.splice(rng(W.length+1),0,rng(A+1)-1);
+ const E=graph(W,A),O=opt(E),F=forestDelete(E),D=F??O;
+ if(F&&(!feasible(E,F)||F.size!==O.size))throw Error('forest optimum');
+ const mat=()=>Array.from({length:4},()=>BigInt(rng(4))),M=W.map(x=>x<0?mat():[mat(),mat()]);
+ const z=weighted(W,E,M,D);if(String(z.answer)!==String(exhaustive(W,M,A)))throw Error(JSON.stringify({W,E,A}));
+ const B=bounded(E,O.size);if(!B||B.size!==O.size||!feasible(E,B)||bounded(E,O.size-1))throw Error('bounded optimum');
+ weightedCases++;bChoices+=2**D.size;sum+=2**A;
+}
+for(let t=0;t<1000;t++){
+ const A=rng(12)+1,E=Array.from({length:A},()=>[]);
+ for(let a=1;a<A;a++)if(rng(5)){const p=rng(a);E[a].push(p);E[p].push(a);}
+ const D=forestDelete(E);if(!D||!feasible(E,D)||D.size!==opt(E).size)throw Error('synthetic forest optimum');
+ forestCases++;
+}
+const h=12000,A=h+1,E=Array.from({length:A},()=>[]),W=[0];
+for(let i=1;i<A;i++){E[i].push(i-1);E[i-1].push(i);W.push(i,i-1);}W.push(A-1);
+const z=weighted(W,E,W.map(()=>[[1n,0n,0n,0n],[0n,0n,0n,1n]]),new Set());
+if(String(z.answer)!=='1,0,0,1')throw Error('long path');
+print({weightedCases,bChoices,forestCases,sum,stressPorts:W.length,ops:z.ops});
+~~~
+
+</details>
