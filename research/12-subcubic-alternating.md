@@ -507,3 +507,184 @@ print(sample,lift)
 ~~~
 
 </details>
+
+
+## Planarity retained at three-column overlap
+
+**The bound of three also holds simultaneously with planarity.** The proof uses a different operation: split just those shared links that join two terminal pairs in the planar four-column construction. Treat the two bits on such a link as a single input sum, not as two bits that must each be transmitted unchanged.
+
+Insert 18 numerical columns on each shared inter-block edge of the planar A construction. Route the selector through the same new columns, with local order from the lower endpoint to the upper endpoint
+
+    0, 3, 4, 7, 8, 9, 12, 13, 6, 5, 2, 1, 16, 15, 14, 11, 10, 17.
+
+Let \(s\) be the sum of incoming carry and selector bit, \(d,r\) the outgoing carry and selector bit separately, and \(w_j=2^{p_j}+2^{p_{j+1}}\) the 17 internal weights along the displayed selector path. The local identity is determined by the coefficients at
+\[
+  U_t+2^{18}d-s-2^{17}r
+  \quad\text{in}\quad \prod_{j=0}^{16}(1+z^{w_j}),
+  \qquad U_0=174762,\quad U_1=87381.
+\]
+At phase zero, the only nonzero entries for \(s\in\{0,1,2\}\) and \(d,r\in\{0,1\}\) are:
+
+| \(s\) | \(d\) | \(r\) | Unique internal mask |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 63032 |
+| 1 | 0 | 1 | 16865 |
+| 2 | 1 | 1 | 127014 |
+
+Bit zero corresponds to the first path edge. Complement all internal and boundary bits for the other phase: \(s\) changes to \(2-s\), and the all-selected weight, including both terminals, is \(2(2^{18}-1)\). Thus **each incoming sum has exactly one continuation and \(d+r=s\)**. In particular the mixed outgoing pair depends on the phase.
+
+**Bijection.** Restrict a solution on the subdivided selector cycle to the old choices, reading each split selection bit at the lower end of that split. In a scan by numerical order, the old carry at each original column agrees with the subdivided carry there if it is not preceded by an insertion. If an insertion precedes it, the two arriving bits may change individually, but their contribution to the column agrees in sum. In either case the outgoing carry of the original column is therefore recovered exactly. Induction over the original columns establishes all old column equations. Conversely, for a known old solution, each insertion can be filled from the lower carry and old selection bit; the coefficient table fixes the internal subset and both output bits uniquely. There is no need to identify the two selector bits at the two ends of an insertion.
+
+**Disk embedding.** Augment the simple union of the numerical path and this local selector path by edge \((0,17)\). These neighbor lists give a rotation system on vertices \(0,\ldots,17\):
+
+    (1,3,17) (16,2,0) (5,3,1) (2,4,0) (5,7,3) (2,6,4)
+    (13,7,5) (6,8,4) (7,9) (8,12,10) (9,11,17) (10,12,14)
+    (9,13,11) (12,6,14) (13,15,11) (16,14) (17,15,1) (0,10,16)
+
+The directed-edge face walk has 10 faces, with 18 vertices and 26 edges. The connected augmented graph is planar by Euler characteristic. Delete \((0,17)\) to put the terminals on a common face. The insertion can therefore be placed in a thin disk around the edge it replaces. At each end its external neighbor is attached by only one simple edge, even though that edge carries both bits. This construction needs no permutation of other incident edges in the old drawing.
+
+**Degree and overlap.** The new internal common edges have lower endpoints \(1,3,5,7,8,10,12,14,15\). They cover every interior column, have components of at most three vertices, and leave the two terminal columns internally unpaired. Each terminal is joined externally by a common edge to a terminal pair of an A block, producing a three-vertex component. All other common components from the A construction stay unchanged. These observations also prove maximum simple degree three. The inserted width is even, the internal selector alternates numerical parity, and both terminal selector links step one numerical column. Thus bipartiteness and alternation are retained. The highest two columns remain unjoined by an old or new selector edge, so no weight exceeds or equals the target. The selector is still a simple cycle. The width is \(13N-12+18S\), where \(S\le N-2\) is the number of shared inter-block edges split. Therefore the map is parsimonious with linear width blowup, preserving the conditional planar width exponent as well.
+
+The checker verifies both phases, all local masks, the planar rotation certificate, and 115 exact lifts among 222,400 old subsets. Its structural tests include 129 instances with at least one split. The general inverse and the ability to do the substitution in a disk follow from the arguments above, independent of the tests. The matching case remains unclassified.
+
+<details>
+<summary>Executable checker (Python)</summary>
+
+~~~python
+from collections import defaultdict
+import random
+
+P=(0,3,4,7,8,9,12,13,6,5,2,1,16,15,14,11,10,17)
+R=((1,3,17),(16,2,0),(5,3,1),(2,4,0),(5,7,3),(2,6,4),
+   (13,7,5),(6,8,4),(7,9),(8,12,10),(9,11,17),(10,12,14),
+   (9,13,11),(12,6,14),(13,15,11),(16,14),(17,15,1),(0,10,16))
+N=len(P)
+edge=lambda a,b:tuple(sorted((a,b)))
+num=lambda n:{(i,i+1) for i in range(n-1)}
+C=set(edge(a,b) for a,b in zip(P,P[1:]))
+E={(a,b) for a,ns in enumerate(R) for b in ns}
+assert E=={(a,b) for b,a in E}
+assert {edge(a,b) for a,b in E}==C|num(N)|{(0,N-1)}
+faces=0
+while E:
+    a,b=min(E); faces+=1
+    while (a,b) in E:
+        E.remove((a,b)); L=R[b];a,b=b,L[(L.index(a)+1)%len(L)]
+assert N-sum(map(len,R))//2+faces==2
+assert all((a^b)&1 for a,b in C)
+assert len(C&num(N))==9 and (0,1) not in C and (16,17) not in C
+def tr(n,t=0):return sum(1<<j for j in range(n) if (j+t)%2)
+A=(0,1,8,9,10,5,6,7,2,3,4,11,12) # reverse of the A block
+def hists(path):
+    hs=defaultdict(list)
+    S=[0]
+    for v,w in zip(path,path[1:]):
+        z=(1<<v)+(1<<w);S+= [x+z for x in S]
+    for i,x in enumerate(S):hs[x].append(i)
+    return hs
+H=hists(P); HA=hists(A); tab={}
+for t in range(2):
+    for s in range(3):
+        q=[]
+        for d in range(2):
+            for r in range(2):
+                q.extend((d,r,z) for z in H[tr(N,t)+(d<<N)-s-(r<<(N-1))])
+        assert len(q)==1 and sum(q[0][:2])==s
+        tab[t,s]=q[0]
+def conf(n,p):
+    sel={edge(x,y) for x,y in zip(p,p[1:]+p[:1])}
+    start=[13*j for j in range(n)]; m=start[-1]+1
+    adj=[set() for _ in range(n)]
+    for x,y in sel:adj[x].add(y);adj[y].add(x)
+    paths=[]
+    for j in range(n):
+        pv=p[p.index(j)-1]
+        q=[start[j]+i for i in A] if j<n-1 else [start[j]]
+        if (j-1 in adj[j] and pv!=j-1) or (j+1 in adj[j] and pv==j+1):q.reverse()
+        paths.append(q)
+    q=[x for j in p for x in paths[j]]
+    EE=set(edge(x,y) for x,y in zip(q,q[1:]+q[:1]))
+    gaps={start[j+1]-1 for j in range(n-2) if (j,j+1) in sel}
+    assert gaps=={x for x,y in EE & num(m) if x//13!=y//13}
+    F=[j+N*sum(i<j for i in gaps) for j in range(m)]
+    EE2=set()
+    for x,y in EE:
+        if x in gaps and y==x+1:
+            Q=[F[x]]+[F[x]+1+i for i in P]+[F[y]]
+            EE2.update(edge(a,b) for a,b in zip(Q,Q[1:]))
+        else:EE2.add(edge(F[x],F[y]))
+    M=F[-1]+1
+    assert len(EE2)==M and all((x^y)&1 for x,y in EE2)
+    assert max((1<<x)+(1<<y) for x,y in EE2)<tr(M)
+    degree=[0]*M
+    for x,y in EE2|num(M):degree[x]+=1;degree[y]+=1
+    assert max(degree)<=3
+    k=1
+    for j in range(M-1):
+        k=k+1 if (j,j+1) in EE2 else 1
+        assert k<=3
+    return sel,start,paths,EE,gaps,F,EE2
+def liftA(n,p,sel,start,paths,chosen):
+    on=set();c=0
+    for j in range(n):
+        idx=p.index(j)
+        pv,nx=p[idx-1],p[(idx+1)%n]
+        l,r=(edge(j,other) in chosen for other in (pv,nx))
+        t=j%2; assert (c+l+r)%2==t;d=(c+l+r)//2
+        q=paths[j]
+        if j<n-1:
+            a,b=(l,r) if q[0]==start[j] else (r,l)
+            ids,=HA[tr(13,t)+(d<<13)-c-a-(b<<12)]
+            on.update(edge(start[j]+x,start[j]+y) for i,(x,y) in enumerate(zip(A,A[1:])) if ids>>i&1)
+        if r:on.add(edge(q[-1],paths[nx][0]))
+        c=d
+    assert c==0
+    return on
+def liftC(EE,gaps,F,on):
+    shifted=set();incoming={}
+    for x,y in EE:
+        bit=(x,y) in on
+        if x in gaps and y==x+1:
+            if bit:shifted.add((F[x],F[x]+1))
+        else:
+            incoming.setdefault(x,[]).append(bit);incoming.setdefault(y,[]).append(bit)
+            if bit:shifted.add((F[x],F[y]))
+    c=0
+    for j in range(len(F)):
+        bits=incoming.get(j,[]).copy()
+        if j in gaps:bits.append(int((j,j+1) in on))
+        assert len(bits)==2
+        v=c+sum(bits);assert v%2==j%2
+        c=v//2
+        if j in gaps:
+            phase=(F[j]+1)%2
+            c,r,z=tab[phase,c+((j,j+1) in on)]
+            Q=F[j]+1
+            shifted.update(edge(Q+x,Q+y) for i,(x,y) in enumerate(zip(P,P[1:])) if z>>i&1)
+            if r:shifted.add((Q+N-1,F[j+1]))
+            incoming.setdefault(j+1,[]).append(r)
+    assert c==0
+    return shifted
+rng=random.Random(826363)
+tests=lifts=split_cases=0
+for _ in range(280):
+    h=rng.randrange(2,7); n=2*h
+    a,b=list(range(0,n,2)),list(range(1,n,2))
+    rng.shuffle(a);rng.shuffle(b);p=[j for xy in zip(a,b) for j in xy]
+    W=[(1<<x)+(1<<y) for x,y in zip(p,p[1:]+p[:1])]
+    if max(W)>=tr(n):continue
+    sel,start,paths,EE,gaps,F,EE2=conf(n,p)
+    split_cases+=bool(gaps)
+    for z in range(1<<n):
+        tests+=1
+        if sum(w for j,w in enumerate(W) if z>>j&1)!=tr(n):continue
+        chosen={edge(x,y) for j,(x,y) in enumerate(zip(p,p[1:]+p[:1])) if z>>j&1}
+        on=liftA(n,p,sel,start,paths,chosen)
+        assert on<=EE and sum((1<<x)+(1<<y) for x,y in on)==tr(len(F))
+        out=liftC(EE,gaps,F,on)
+        assert out<=EE2 and sum((1<<x)+(1<<y) for x,y in out)==tr(F[-1]+1)
+        lifts+=1
+print({'faces':faces,'split_instances':split_cases,'subsets':tests,'lifts':lifts})
+~~~
+
+</details>
