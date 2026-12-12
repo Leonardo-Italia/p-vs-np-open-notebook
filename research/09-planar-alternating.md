@@ -1,0 +1,216 @@
+# Alternating Subset Sum with a planar column graph
+
+The alternating single-cycle problem of [Note 01](01-alternating-target.md) remains NP-complete for decision and #P-complete under parsimonious reductions for counting when the **union of the numerical path and the selection cycle is planar**. The construction below replaces a crossing between a carry and a selection edge by a twelve-column block. It uses quadratic, rather than linear, column overhead. It is an executable proof draft, not an independently reviewed or fully formalized theorem.
+
+## The local crossover
+
+Let \(p=(p_0,\ldots,p_{n-1})\) be the selection path through a block of \(n\) consecutive numerical columns. In selection order the two terminal selections and the \(n-1\) internal selections are \(q_0,\ldots,q_n\). For incoming and outgoing carry \(c,d\), respectively, the exact condition is
+\[
+ c+\sum_{j=0}^{n-1}(q_j+q_{j+1})2^{p_j}=U+2^n d .
+\]
+Here \(U\) is the alternating local target with least significant bit \(s\). The weighted equality characterizes the binary carry chain uniquely, using the [column and composition lemmas of Note 01](01-alternating-target.md#the-carry-equation). Write \(C_i,S_i,C_o,S_o\) for the numerical and selection input and output ports.
+
+A transparent block accepts exactly the four boundary settings \((c,b,c,b)\) in port order \(C_i,S_i,C_o,S_o\), each with one extension. A pin additionally requires \(c=b_0\) for its specified carry \(b_0\), without restricting the selection. The following finite tables work. A pin's listed carry is for \(s=0\).
+
+| Block | Selection order \(p\) | Carry required | Disk boundary order |
+|---|---|---|---|
+| even transparent | \(3,1,0,2,7,5,4,6\) | none | \(C_i,S_i,S_o,C_o\) |
+| odd transparent | \(1,2,3,7,6,5,4,9,0,10,8\) | none | \(C_i,S_i,S_o,C_o\) |
+| crossing | \(1,2,6,7,0,8,5,3,11,4,10,9\) | none | \(C_i,S_i,C_o,S_o\) |
+| odd aligned pin | \(3,0,1,2,5,6,4\) | 0 | \(C_i,S_i,S_o,C_o\) |
+| odd opposed pin | \(1,0,3,4,2,5,8,7,6\) | 1 | \(C_i,S_i,S_o,C_o\) |
+| even aligned pin | \(1,3,2,4,0,5,6,9,8,7\) | 0 | \(C_i,S_i,S_o,C_o\) |
+| even opposed pin | \(1,0,3,4,2,6,5,8,9,7\) | 1 | \(C_i,S_i,S_o,C_o\) |
+
+For the crossing, \(s=0\) gives \(U=2730\); the only selection words, listed for \((c,b)=(0,0),(0,1),(1,0),(1,1)\), are
+\[
+ 0000111010000,\quad 1100111000011,\quad
+ 0000100011110,\quad 1101101111011 .
+\]
+Checking all selection words against the weighted equation verifies absence of additional boundary settings. Complement every bit to get the opposite phase, since the total possible contribution at a column is two selection bits and one input carry. Reflecting a disk reverses its port order, and reversing the selection path exchanges \(S_i,S_o\) while leaving the signature unchanged. Thus either geometric orientation of the straight pairing is available.
+
+For the disk check, augment each template's union of paths by a four-spoke wheel. Attach its four rim vertices to the associated ports by one edge each, and put the rim in the required order. The augmented graph is planar iff the block can be drawn in a disk with the given four external connections. For the reverse implication, the internals of the template are connected and lie in a single face of the embedded wheel after it is restricted to that subgraph. Only the rim face of the wheel touches all four rim vertices; each other face is triangular. Remove the hub to obtain the prescribed disk drawing. Shared edges of the two paths can be drawn as parallel edges in a narrow neighborhood, without altering the embedding condition. The checker below verifies embeddings and rotations. An arithmetic crossover does not give two vertex-disjoint opposite routes: alternating ports exclude that geometrically.
+
+## Planarize an arbitrary input cycle
+
+Start from \(N\ge3\) distinct columns with any target bits, a simple selection cycle, and optionally prescribed binary carries at some internal numerical boundaries. Draw the old column in the \(j\)-th selection position at \(x=j\); choose strictly increasing \(y\)-coordinates in numerical order. Connect consecutive numerical vertices by straight segments (a \(y\)-monotone path). Connect consecutive selection vertices by straight segments (an \(x\)-monotone path), and close it outside the enclosing rectangle, leaving the first vertex toward smaller \(x\) and the last toward larger \(x\). Each layer is individually embedded. Use rational perturbations with no three old points collinear, separating a shared edge into parallel curves within a sufficiently narrow tube. For example, choose each \(y\) from a disjoint interval in numerical order with more than \(\binom N2\) grid points, avoiding the ordinates of lines through pairs already chosen. This gives polynomial bit and construction bounds; separate shared edges locally without introducing any unrelated crossings. Every new intersection is an isolated crossing between one numerical and one selection edge, with at most \((N-1)^2\) such crossings.
+
+Replace each intersection by a crossing block. Its columns appear consecutively in the numerical path, and the same block appears consecutively on the selection path when it reaches that crossing. Within an old numerical gap the numerical order is the order of its intersections along the numerical segment; within each selection edge use its own traversal order. The crossing block has even length, so it leaves the phase of the alternating string unchanged. No relationship between the two traversal orders is required.
+
+At the beginning of each old internal numerical gap, place a straight block if needed for parity or to pin its carry. It fits in a sector near the old endpoint bounded by the outgoing numerical ray and an adjacent selector ray. Of the three other rays at that vertex only one is numerical, so at least one of the two neighbors is a selector. A disk in that sector cuts two short parallel segments with noninterleaved ports. Choose the numerical length odd if the old bits agree, even if they differ; if the old bits differ and no carry is specified, no straight block is needed. The phase \(s\) of the straight block is the complement of the preceding old bit; choose the appropriate aligned or opposed pin, or a transparent block of the requisite parity. Every crossing later in that gap starts in the phase of the next old target bit. Because all crossing blocks are even, reaching that next target bit still has the right phase.
+
+If the first old target bit is one, add an odd straight prefix starting at zero along a short incoming numerical leaf at the first vertex. If that first vertex also needs a first-gap gadget, its two numerical rays can be matched to distinct adjacent selector rays in their circular order. This holds both when the two kinds of rays alternate and when the two numerical rays are consecutive. The two sectors can therefore be used independently. At the final vertex append a straight suffix starting with the complement of the final old bit: use the odd transparent block after zero and the even transparent block after one. The final target bit is then one. These endpoint operations preserve the required carry zero. The two most significant columns are not consecutive in the suffix's selection order, for either suffix and either traversal direction; thus the largest pair never occurs as a weight. The resulting even-width target is \(2(2^M-1)/3\), and every weight is at most \(2^{M-1}+2^{M-3}\), strictly smaller than the target for \(M\ge8\). The output cycle remains simple and all weights distinct.
+
+Every old selection bit and every old carry is transmitted undisturbed through its chain of replacements. Chosen pins impose exactly the prescribed values, and every valid old setting has a unique internal completion in every disk. Conversely, contract each disk to its transmitted values and recover the original column equations and pins. The carry chain is unique for each numerical subset, so this is a bijection of subsets, not merely of feasible boundary states. The output needs no prescribed carries or auxiliary constraints. The overall width satisfies
+\[
+ M\le N+12(N-1)^2+11(N-1)+22 .
+\]
+Its explicit integers have polynomial total bit length. In particular, composing with Note 01 proves both hardness statements, including the usual membership bounds. This result is consistent with the separator upper bounds for planar instances: quadratic expansion does not turn a \(2^{O(\sqrt M)}\) bound into a subexponential bound in the original \(N\). Unlike [the treewidth-preserving construction](06-run-cutwidth.md#alternating-compilation-with-controlled-treewidth), the planar construction does not preserve the old graph as a minor in general.
+
+## Verification
+
+The arithmetic search enumerated path orders up to reversal, keeping distinct attachment vertices. For widths 4 through 11, it found 833 transparent paths before the embedding test (8, 3, 241, and 581 at widths 8 through 11). None has the crossing port order in a disk. Width 12 gives the explicit example above. This finite minimality check concerns the specified straight numerical interval with distinct attachment vertices and one selection path; the hardness proof needs only the positive certificate, not minimality.
+
+The independent checker below exhausts both phases of all seven local tables, checks wheel planarity using [NetworkX's documented embedding test](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.planarity.check_planarity.html), and verifies layouts on 360 instances up to 1,226 output columns. All 73 valid original assignments among 49,984 examined subsets in the small instances extended to exact integer sums. A separate meet-in-the-middle search on 16 unprofiled outputs of up to 34 columns independently recovered their exact old prescribed counts, including ten zero-count cases. The finite checks support, but do not replace, the composition argument.
+
+<details>
+<summary>Executable template and composition checks (Python 3 + NetworkX)</summary>
+
+~~~python
+from random import Random
+from fractions import Fraction
+from itertools import product
+import networkx as nx
+W8=(3,1,0,2,7,5,4,6)
+W11=(1,2,3,7,6,5,4,9,0,10,8)
+X12=(1,2,6,7,0,8,5,3,11,4,10,9)
+P7=(3,0,1,2,5,6,4)
+P9=(1,0,3,4,2,5,8,7,6)
+P10a=(1,3,2,4,0,5,6,9,8,7)
+P10b=(1,0,3,4,2,6,5,8,9,7)
+W={}
+def weighted_table(p,s):
+ n=len(p); t=sum((s^(i%2))<<i for i in range(n)); out={}
+ for q in product(range(2),repeat=n+1):
+  z=sum((q[i]+q[i+1])<<j for i,j in enumerate(p))
+  for c in range(2):
+   d,u=divmod(z+c,1<<n)
+   if u==t: out.setdefault((c,d,q[0],q[-1]),[]).append(q)
+ return out
+for p,b in [(W8,None),(W11,None),(X12,None),(P7,0),(P9,1),(P10a,0),(P10b,1)]:
+ n=len(p); g=nx.Graph()
+ g.add_edges_from(zip(range(n-1),range(1,n)))
+ g.add_edges_from(zip(p,p[1:]))
+ port=[0,p[0],n-1,p[-1]]
+ rim=[n+i for i in ([0,1,2,3] if p==X12 else [0,1,3,2])]
+ g.add_edges_from((n+i,x) for i,x in enumerate(port))
+ g.add_edges_from(zip(rim,rim[1:]+rim[:1]))
+ g.add_edges_from((n+4,x) for x in rim)
+ ok,emb=nx.check_planarity(g); assert ok
+ emb.check_structure()
+ for s in range(2):
+  rows=weighted_table(p,s)
+  assert rows.keys()=={(c,c,l,l) for c in range(2) for l in range(2) if b is None or c==b^s}
+  assert all(len(q)==1 for q in rows.values())
+  W[p,s]={j:q[0] for j,q in rows.items()}
+  W[p[::-1],s]={(c,d,b,a):q[0][::-1] for (c,d,a,b),q in rows.items()}
+print("Seven exact planar templates; both phases checked.",flush=True)
+def cross(A,B):return A[0]*B[1]-A[1]*B[0]
+def sub(A,B):return (A[0]-B[0],A[1]-B[1])
+rng=Random(967023)
+def planarize(T,O,P):
+ n=len(T); pos={v:i for i,v in enumerate(O)}; Q=[]
+ for i in range(n):
+  while True:
+   p=(pos[i],(n*n+1)*i+rng.randrange(n*n+1))
+   if all(cross(sub(u,v),sub(p,v)) for j,u in enumerate(Q) for v in Q[:j]): break
+  Q.append(p)
+ blocks=[]; gap=[[] for _ in range(n+1)]; edges=[[] for _ in range(n)]
+ def put(i,e,u,v,p,s):
+  k=len(blocks);blocks.append((i,e,p,s));gap[i].append((u,k));edges[e].append((v,k))
+ for i in range(1,n):
+  a,b=Q[i-1:i+1]
+  for e in range(n-1):
+   x,y=O[e:e+2]
+   if len({x,y,i-1,i})!=4:continue
+   c,d=Q[x],Q[y]; ab=sub(b,a); cd=sub(d,c); ac=sub(c,a); z=cross(ab,cd)
+   if z:
+    u=Fraction(cross(ac,cd),z);v=Fraction(cross(ac,ab),z)
+    if 0<u<1 and 0<v<1:put(i,e,u,v,X12,T[i])
+ # A noncrossing disk between the numeric successor and an adjacent selector
+ # ray. Both planar selector orientations are available by reflection.
+ import math
+ for k in range(n+1):
+  if k==0:
+   if not T[0]:continue
+   p=W11;s=0;i=0;direction=(0,-1)
+  elif k==n:
+   p=W8 if T[-1] else W11;s=1-T[-1];i=n-1;direction=(0,1)
+  else:
+   s=1-T[k-1];odd=T[k-1]==T[k];i=k-1;direction=sub(Q[k],Q[k-1])
+   if k in P:p=(P7 if s==P[k] else P9) if odd else (P10a if s==P[k] else P10b)
+   elif odd:p=W11
+   else:continue
+  j=pos[i]
+  R={}
+  for e,i2 in [((j-1)%n,O[(j-1)%n]),(j,O[(j+1)%n])]:
+   D=sub(Q[i2],Q[i]) if e<n-1 else ((-1,0) if j==0 else (1,0))
+   R[e]=(D,2 if e==(j-1)%n else -1)
+  A=sub(Q[i-1],Q[i]) if i else (0,-1)
+  B=sub(Q[i+1],Q[i]) if i+1<n else (0,1)
+  vv=sorted([((math.atan2(D[1],D[0])+(1e-8 if z<0 else -1e-8))%(2*math.pi),e) for e,(D,z) in R.items()]+
+            [(math.atan2(A[1],A[0])%(2*math.pi),-2),(math.atan2(B[1],B[0])%(2*math.pi),-1)])
+  q=-2 if k==0 else -1
+  ii=next(z for z,(_,e) in enumerate(vv) if e==q)
+  cs=[vv[(ii+z)%4][1] for z in (-1,1)]
+  cs=[e for e in cs if e>=0]
+  if k==1 and T[0]:cs=[e for e in cs if e!=blocks[gap[0][0][1]][1]]
+  e=cs[0];v=R[e][1]
+  put(k,e,-1,v,p[::-1] if (v>0) != (k==0) else p,s)
+ bits=[]; originals=[]; idx={}
+ for k in range(n+1):
+  for _,j in sorted(gap[k]):
+   p,s=blocks[j][-2:];idx[j]=len(bits);bits.extend(s^(v%2) for v in range(len(p)))
+  if k<n: originals.append(len(bits));bits.append(T[k])
+ order=[]
+ for e,x in enumerate(O):
+  order.append(originals[x])
+  for _,j in sorted(edges[e]):order.extend(idx[j]+v for v in blocks[j][-2])
+ assert bits==[i%2 for i in range(len(bits))] and len(bits)%2==0
+ assert sorted(order)==list(range(len(bits)))
+ g=nx.Graph()
+ g.add_edges_from(zip(range(len(bits)-1),range(1,len(bits))))
+ g.add_edges_from(zip(order,order[1:]+order[:1]))
+ assert nx.check_planarity(g)[0], (T,O,P)
+ target=sum(b<<i for i,b in enumerate(bits));w=[(1<<a)+(1<<b) for a,b in zip(order,order[1:]+order[:1])]
+ assert len(set(w))==len(bits) and all(x<target for x in w)
+ return blocks,edges,target,w
+checked=accepted=trials=largest=0
+for k in range(360):
+ n=3+rng.randrange(7) if k<320 else 10+rng.randrange(19)
+ O=list(range(n));rng.shuffle(O);T=[rng.randrange(2) for _ in O];P={i:rng.randrange(2) for i in range(1,n) if rng.randrange(3)==0}
+ B,E,t,w=planarize(T,O,P);checked+=1;largest=max(largest,len(w))
+ if k>=320:continue
+ for m in range(1<<n):
+  slots=[(m>>i)&1 for i in range(n)]; deg=[0]*n
+  for e,v in enumerate(O):deg[v]+=slots[e-1]+slots[e]
+  c=0;C=[0];trials+=1
+  for i in range(n):
+   z=deg[i]+c-T[i]
+   if z not in (0,2):break
+   c=z//2;C.append(c)
+   if i+1 in P and P[i+1]!=c:break
+  else:
+   if c:continue
+   out=[]
+   for e,d in enumerate(slots):
+    for _,j in sorted(E[e]):
+     i,_,p,s=B[j];out.extend(W[p,s][C[i],C[i],d,d][:-1])
+    out.append(d)
+   assert len(out)==len(w) and sum(x*b for x,b in zip(w,out))==t
+   accepted+=1
+print(dict(checked=checked,largest=largest,trials=trials,accepted=accepted))
+def half(w):
+ a=[0]
+ for x in w:a += [s+x for s in a]
+ return a
+from collections import Counter
+cases=zeros=biggest=0
+for T in product(range(2),repeat=3):
+ O=[0,1,2]
+ for P in ({},{1:0},{1:1}):
+  B,E,t,w=planarize(T,O,P)
+  if len(w)>34:continue
+  p0=sum(b<<i for i,b in enumerate(T));a=[3,6,5];old=0
+  for bits in product(range(2),repeat=3):
+   if sum(v*b for v,b in zip(a,bits))!=p0:continue
+   if P and (bits[0]+bits[2]-T[0])//2!=P[1]:continue
+   old+=1
+  m=len(w)//2;D=Counter(half(w[:m]))
+  new=sum(D[t-y] for y in half(w[m:]))
+  assert old==new
+  cases+=1; zeros+=not old;biggest=max(biggest,len(w))
+print(dict(cases=cases,zeros=zeros,biggest=biggest))
+~~~
+
+</details>
