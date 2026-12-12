@@ -260,3 +260,142 @@ console.log({tested,exact,large,yes,no,sat,max,maxCount,example,contrasted});
 ~~~
 
 </details>
+
+
+## Hardness with overlap components of at most four columns
+
+The simultaneous planar, bipartite, degree-three hardness result also holds when every connected component of the shared-edge graph has **at most four vertices**. The map is parsimonious and has width \(13N-12\). This leaves a gap between the shared matching case and the four-vertex bound; the proof does not give hardness at three vertices.
+
+Replace each old column except the highest by 13 consecutive columns. In local numerical coordinates \(0,\ldots,12\), use this selection path or its reversal:
+
+
+    12, 11, 4, 3, 2, 7, 6, 5, 10, 9, 8, 1, 0
+
+Write \(l\) for the selection bit at local 12 and \(r\) for the bit at 0, irrespective of the path's traversal. With the carry conventions above, the block equation is
+\[
+ c+4096l+r+\sum_{j=0}^{11}w_jx_j=U_t+8192d,
+ \qquad U_0=2730,\quad U_1=5461.
+\]
+The internal weights in path order are
+
+
+    6144, 2064, 24, 12, 132, 192, 96, 1056, 1536, 768, 258, 3
+
+The table below gives, for \(t=0\), the sole bit mask of the internal choices for each boundary admitting a continuation. Bit zero denotes the first listed weight.
+
+| \(c\) | \(d\) | \(l\) | \(r\) | Mask |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 | 1820 |
+| 1 | 1 | 1 | 0 | 3185 |
+| 1 | 1 | 0 | 1 | 455 |
+| 0 | 1 | 1 | 1 | 3185 |
+
+For verification, expand \(\prod_j(1+z^{w_j})\), or initialize \(D[0]=1\) and for each weight add the old \(D[s]\) to the new \(D[s+w_j]\). Read the coefficient at \(2730+8192d-c-4096l-r\), interpreting out-of-range coefficients as zero. The four table rows have coefficient one and all other boundaries have coefficient zero. Complementing the choices and boundary bits gives phase one, since the total of the internal weights plus the two terminal weights is \(2(8192-1)\). Thus the signature is exactly \(c+l+r=t+2d\) with unique internal choices and, as before, unique carries.
+
+**Simple graph and shared components.** The internal shared runs have vertex sets \(\{0,1\}\), \(\{2,3,4\}\), \(\{5,6,7\}\), \(\{8,9,10\}\), and \(\{11,12\}\). Every replacement vertex has an incident shared edge and at most three simple neighbors. At a join of two blocks, a new shared edge can only join the final pair of one block to the initial pair of the next. Neither terminal pair touches any other run within its block by a shared edge. Consequently no shared component contains more than four vertices. The old highest column stays alone, since a selection edge across its numerical input would require the original forbidden highest pair. This also guarantees all new weights are strictly below the new target. Both selector terminals have even local parity; every internal edge crosses parity, and a block has odd width, so bipartiteness is preserved.
+
+**Planarity.** The following rotation system gives a graph in a disk that can replace an old vertex in any port order. Attach leaves 13 and 14 for the numerical input and output, and 15 and 16 for selector ports at 12 and 0, respectively. The cyclic neighbor lists for vertices 0 through 16 are:
+
+
+    (1,16,13) (0,8,2) (1,7,3) (2,4) (3,5,11) (4,6,10)
+    (5,7) (2,8,6) (1,9,7) (8,10) (5,9,11) (4,10,12)
+    (11,14,15) (0) (12) (12) (0)
+
+Following each directed edge \(u\to v\) by \(v\to\operatorname{next}_v(u)\) gives five faces on 17 vertices and 20 edges, with leaves 13, 14, 15, 16 in that order on one face (up to reversal). Reversing just the list at vertex 12 again gives five faces, now with leaves 13, 15, 14, 16 in order on one face. These are the two types of cyclic order, adjacent numerical ports or alternating numerical and selector ports. Swapping the two selector labels and reflecting the embedding supplies every required order. Parallel arcs can be drawn in narrow strips along shared edges of the old or the new drawing without affecting planarity of the simple graph. At the bottom omit the unused incoming carry port.
+
+The remaining composition and inverse are the same as for the seven-column replacement: lift each old solution by its unique block choices and recover it from the inter-block choices and carries. Composing with Note 11 proves decision and counting hardness in the stated class, preserving the conditional width exponent. The checks enumerated 4,096 internal masks per phase, traced both disk embeddings, and validated 93 exact lifts among 184,192 old subsets, also checking overlap size and bipartiteness on the expanded cycles.
+
+<details>
+<summary>Executable checker (Python)</summary>
+
+~~~python
+from collections import Counter
+import random
+
+P = [12,11,4,3,2,7,6,5,10,9,8,1,0]
+W = [(1<<a)+(1<<b) for a,b in zip(P,P[1:])]
+def alternating(n, phase=0):
+    return sum(((i+phase)%2)<<i for i in range(n))
+U = alternating(13)
+D = Counter(sum(w for j,w in enumerate(W) if z>>j&1) for z in range(4096))
+for t in range(2):
+    target = alternating(13,t)
+    for z in range(16):
+        c,d,l,r = ((z>>j)&1 for j in range(4))
+        s = target + (d<<13) - c - (l<<12) - r
+        assert D[s] == (c+l+r == t+2*d)
+
+R0 = [[1,16,13],[0,8,2],[1,7,3],[2,4],[3,5,11],[4,6,10],[5,7],
+      [2,8,6],[1,9,7],[8,10],[5,9,11],[4,10,12],[11,14,15],
+      [0],[12],[12],[0]]
+for rev in range(2):
+    R = [a.copy() for a in R0]
+    if rev: R[12].reverse()
+    E = {(a,b) for a,ns in enumerate(R) for b in ns}
+    assert E == {(b,a) for a,b in E}
+    assert {tuple(sorted((a,b))) for a,b in E} == (
+        set(zip(range(12),range(1,13))) |
+        {tuple(sorted((a,b))) for a,b in zip(P,P[1:])} |
+        {(0,13),(12,14),(12,15),(0,16)})
+    left=E.copy(); faces=[]
+    while left:
+        a,b=min(left); ports=[]
+        while (a,b) in left:
+            left.remove((a,b))
+            if b>=13: ports.append(b)
+            L=R[b]
+            a,b=b,L[(L.index(a)+1)%len(L)]
+        faces.append(ports)
+    assert len(R)-len(E)//2+len(faces)==2
+    want=[13,14,15,16] if not rev else [13,15,14,16]
+    assert any((f+f)[f.index(13):f.index(13)+4] in (want,[13]+want[:0:-1])
+               for f in faces if len(f)==4)
+
+lookup={sum(w for j,w in enumerate(W) if z>>j&1):z for z in range(4096)}
+rng=random.Random(960526); sample=lift=0
+for _ in range(240):
+    h=rng.randrange(2,7); n=h*2
+    a,b=list(range(0,n,2)),list(range(1,n,2))
+    rng.shuffle(a);rng.shuffle(b); p=[j for xy in zip(a,b) for j in xy]
+    Q=alternating(n)
+    ow=[(1<<p[j])+(1<<p[(j+1)%n]) for j in range(n)]
+    if max(ow)>=Q: continue
+    paths=[]
+    for j in range(n):
+        v=[13*j+i for i in P] if j<n-1 else [13*j]
+        if rng.randrange(2): v.reverse()
+        paths.append(v)
+    q=[x for j in p for x in paths[j]]; N=len(q);T=alternating(N)
+    edges=list(zip(q,q[1:]+q[:1])); pairs={frozenset(e) for e in edges}
+    assert len(pairs)==N and N==13*n-12 and max((1<<x)+(1<<y) for x,y in edges)<T
+    assert all((x^y)&1 for x,y in edges)
+    degree=[0]*N
+    for pair in pairs|{frozenset((i,i+1)) for i in range(N-1)}:
+        for i in pair:degree[i]+=1
+    assert max(degree)<=3
+    run=1
+    for i in range(N-1):
+        run=run+1 if frozenset((i,i+1)) in pairs else 1
+        assert run<=4
+    for s in range(1<<n):
+        sample+=1
+        if sum(w for j,w in enumerate(ow) if s>>j&1)!=Q:continue
+        incoming={p[(j+1)%n]:(s>>j)&1 for j in range(n)}
+        outgoing={p[j]:(s>>j)&1 for j in range(n)}
+        c=x=0
+        for j in range(n):
+            l,r=incoming[j],outgoing[j]
+            d=(c+l+r)//2
+            assert (c+l+r)&1==j%2
+            if j<n-1:
+                if paths[j][0]==13*j:l,r=r,l
+                z=lookup[alternating(13,j%2)+(d<<13)-c-(l<<12)-r]
+                x+=(sum(w for i,w in enumerate(W) if z>>i&1)+(l<<12)+r)<<(13*j)
+            else:x+=(l+r)<<(13*j)
+            c=d
+        assert c==0 and x==T
+        lift+=1
+print(sample,lift)
+~~~
+
+</details>
