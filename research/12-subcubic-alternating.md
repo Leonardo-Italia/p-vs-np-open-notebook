@@ -399,3 +399,111 @@ print(sample,lift)
 ~~~
 
 </details>
+
+
+## Three-column overlap components without the planarity requirement
+
+The alternating single-cycle problem is NP-complete for decision and #P-complete for counting on **bipartite subcubic simple unions whose common-edge components have at most three vertices**, if planarity is not imposed. The reduction is parsimonious and has the same width \(13N-12\). This does not lower the simultaneous planar bound of four.
+
+Use the previous 13-column block, called A, except when the old vertex has a shared edge to its preceding numerical vertex. In that case use block B with selector path from its low terminal to its high terminal in the following order:
+
+    0, 3, 4, 9, 10, 1, 2, 7, 8, 5, 6, 11, 12
+
+The phase-zero block equation with the low selector bit \(l\) and high selector bit \(r\) is
+\[
+  c+l+4096r+\sum_{j=0}^{11} w_jx_j=2730+8192d.
+\]
+The twelve weights in path order are:
+
+    9, 24, 528, 1536, 1026, 6, 132, 384, 288, 96, 2112, 6144
+
+The coefficient test used for A gives precisely the old relation \(c+l+r=2d\): the unique internal masks in boundary order \((c,d,l,r)=0000,1110,1101,0111\) are \(1760,3640,2433,2433\), and every other coefficient is zero. Complementation gives phase one. Both blocks allow reversal as a selector path, because the local relation treats the selector terminals symmetrically.
+
+At each old vertex, attach any selector edge shared with its preceding numerical vertex to the block's low terminal. Attach any selector edge shared with its following numerical vertex to its high terminal. If both requirements apply they use distinct ports, so one of the two orientations meets them both; otherwise choose the orientation satisfying the one requirement, or either if there is none. It follows that the common edges crossing block boundaries are **exactly** the old common edges. The old highest vertex is left unchanged, and the final boundary cannot be shared under the strict weight bound.
+
+Block B has no internal common edge at its low terminal, but does have a common edge across that boundary by construction. Its remaining common components are pairs \(\{1,2\},\{3,4\},\ldots,\{11,12\}\). Block A has an internal shared edge at every vertex, with runs of at most three and a pair at its high terminal. Thus each cross-boundary common edge joins a high-end pair of an A or B block to a low-end singleton of a B block. The resulting component has three vertices and cannot continue across a second boundary. Every expanded vertex, other than the unchanged top, therefore has an incident common edge and simple degree at most three. Bipartiteness, the target, the weight constraint, and the bijection of solutions follow as with A alone. No disk embedding is required or claimed here. Composing with Note 11 proves hardness and preserves its conditional width exponent for the bipartite case.
+
+An independent enumerator checked both phases of both block signatures, the exact old-to-new shared boundary rule, and 97 exact lifts among 191,424 old subsets.
+
+<details>
+<summary>Executable checker (Python)</summary>
+
+~~~python
+from collections import Counter
+import random
+
+P = [12,11,4,3,2,7,6,5,10,9,8,1,0]
+B = [0,3,4,9,10,1,2,7,8,5,6,11,12]
+P=P[::-1]
+weights=lambda p:[(1<<a)+(1<<b) for a,b in zip(p,p[1:])]
+def alternating(n, phase=0):
+    return sum(((i+phase)%2)<<i for i in range(n))
+for path in (P,B):
+    W=weights(path)
+    D = Counter(sum(w for j,w in enumerate(W) if z>>j&1) for z in range(4096))
+    for t in range(2):
+        target = alternating(13,t)
+        for z in range(16):
+            c,d,l,r = ((z>>j)&1 for j in range(4))
+            s = target + (d<<13) - c - l - (r<<12)
+            assert D[s] == (c+l+r == t+2*d)
+    
+
+lookup=[{sum(w for j,w in enumerate(weights(path)) if z>>j&1):z for z in range(4096)} for path in [P,B]]
+rng=random.Random(960526); sample=lift=0
+for _ in range(240):
+    h=rng.randrange(2,7); n=h*2
+    a,b=list(range(0,n,2)),list(range(1,n,2))
+    rng.shuffle(a);rng.shuffle(b); p=[j for xy in zip(a,b) for j in xy]
+    Q=alternating(n)
+    ow=[(1<<p[j])+(1<<p[(j+1)%n]) for j in range(n)]
+    if max(ow)>=Q: continue
+    paths=[]
+    selected=[set() for _ in range(n)]
+    for j in range(n):
+        x,y=p[j],p[(j+1)%n]
+        selected[x].add(y);selected[y].add(x)
+    variant=[int(j-1 in selected[j]) for j in range(n)]
+    for j in range(n):
+        v=[13*j+i for i in [P,B][variant[j]]] if j<n-1 else [13*j]
+        prev=p[(p.index(j)-1)%n]
+        if (j-1 in selected[j] and prev!=j-1) or (j+1 in selected[j] and prev==j+1):
+            v.reverse()
+        elif abs(prev-j)!=1 and not ({j-1,j+1}&selected[j]) and rng.randrange(2):
+            v.reverse()
+        paths.append(v)
+    q=[x for j in p for x in paths[j]]; N=len(q);T=alternating(N)
+    edges=list(zip(q,q[1:]+q[:1])); pairs={frozenset(e) for e in edges}
+    assert len(pairs)==N and N==13*n-12 and max((1<<x)+(1<<y) for x,y in edges)<T
+    assert all((x^y)&1 for x,y in edges)
+    degree=[0]*N
+    for pair in pairs|{frozenset((i,i+1)) for i in range(N-1)}:
+        for i in pair:degree[i]+=1
+    assert max(degree)<=3
+    assert all((frozenset((13*j-1,13*j)) in pairs) == bool(variant[j]) for j in range(1,n))
+    run=1
+    for i in range(N-1):
+        run=run+1 if frozenset((i,i+1)) in pairs else 1
+        assert run<=3
+    for s in range(1<<n):
+        sample+=1
+        if sum(w for j,w in enumerate(ow) if s>>j&1)!=Q:continue
+        incoming={p[(j+1)%n]:(s>>j)&1 for j in range(n)}
+        outgoing={p[j]:(s>>j)&1 for j in range(n)}
+        c=x=0
+        for j in range(n):
+            l,r=incoming[j],outgoing[j]
+            d=(c+l+r)//2
+            assert (c+l+r)&1==j%2
+            if j<n-1:
+                if paths[j][0]!=13*j:l,r=r,l
+                z=lookup[variant[j]][alternating(13,j%2)+(d<<13)-c-l-(r<<12)]
+                x+=(sum(w for i,w in enumerate(weights([P,B][variant[j]])) if z>>i&1)+l+(r<<12))<<(13*j)
+            else:x+=(l+r)<<(13*j)
+            c=d
+        assert c==0 and x==T
+        lift+=1
+print(sample,lift)
+~~~
+
+</details>
