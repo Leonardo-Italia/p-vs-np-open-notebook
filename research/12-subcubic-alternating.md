@@ -895,3 +895,85 @@ console.log({rows:[...rows],cases,subsets,lifts,full});
 ~~~
 
 </details>
+
+
+## Planar hardness with a shared matching
+
+The alternating single-cycle problem remains **NP-complete for decision and #P-complete for exact counting** with all of the following restrictions together: a planar bipartite simple column graph of maximum degree three, common edges forming a matching, and each weight strictly below the target. The map is parsimonious with linear column overhead. This closes the planar gap identified in the preceding section. It does not settle P vs NP.
+
+**Two blocks with the same arithmetic.** Use the parity encoding from the preceding section, with the ports labeled \((C,D,A,B)\): numerical input, numerical output, selector input, selector output. Direct both old selector segments from the bottom singleton to the top singleton; these directions, including on downward numerical edges, remain fixed. In a block with \(k\) columns, local target \(U_k=(2^k-1)/3\) and selector endpoints \(a,b\), the internal subset sum must be \(U_k + 2^kD-C-2^aA-2^bB\). List each pair in ascending order, and visit pair indices in the specified order. Both blocks have precisely the same four rows as before, with one witness per row. The listed masks are ordered by input \((C,A)=00,01,10,11\), with bit zero on the first selector edge.
+
+| Columns | Pair order | Selector endpoints | Masks | Cyclic orders realized, up to reflection |
+|---:|:---|:---|:---|:---|
+| 16 | \(6,5,4,3,2,1,0,7\) | \(12,15\) | \(28867,19504,17164,781\) | \(C,D,B,A\) and \(C,A,D,B\) |
+| 22 | \(5,10,0,9,8,3,7,6,4,2,1\) | \(10,3\) | \(902924,1098508,1051847,835776\) | \(C,D,A,B\) |
+
+The two right ports \(D,B\) of the 16-column block are at the same vertex. This is deliberate: their arcs are distinct, and the two orders shown place them next to each other. The 22-column block has four distinct port vertices. Taken together, the table covers all cyclic orders up to reflection. The rotation certificates below use one auxiliary four-vertex rim and its hub, and connect each rim vertex to the corresponding port by a distinct spoke outside the hub. In a sphere embedding of this augmented graph, the connected block is in a single face of the wheel. That face must meet all four rim vertices, so it is the quadrilateral face. Thus each certificate gives the needed disk drawing, also when two attachments meet at one port vertex.
+
+**Composition.** Start with a plane drawing of the alternating bipartite hardness source. Draw coincident numerical and selector edges as two arcs in a thin strip, retaining both signals. At each interior old column, choose a block for the cyclic order of these four arcs and reflect it if needed. Replace the old column in its disk, and reconnect the arcs in the strips. Both widths are even, so every block starts on an odd global column and uses the same local phase; all arithmetic encoding and decoding on the old arcs works exactly as before. Both endpoint singletons are unchanged. The local bijections therefore yield the global bijection in either direction. The width is between \(16(n-2)+2\) and \(22(n-2)+2\).
+
+Internal common edges are the designated pairs because neither order goes directly from pair \(j\) to \(j+1\). Neither block has its selector input at its numerical bottom. Hence no inter-block selector link can coincide with a numerical boundary edge, even if a 16-column block uses its highest vertex for both output ports: to coincide, the other block would have to use its lowest vertex as its selector input. A downward selector link cannot coincide either, since its output is at an odd local position and the numerical bottom is even locally. The unchanged bottom singleton cannot acquire a shared boundary edge for the same input-port reason. At the top singleton the only possible collision would come from the old penultimate column, but that selector edge was excluded by the old strict-weight condition. This also keeps every new weight below the new target. Finally, all pairs are traversed from low to high, inter-block selector edges join opposite global parities, the selector remains one simple cycle, and each interior new column has an internal common edge, so its simple degree is at most three.
+
+The certificates independently check all \(2^{15}+2^{21}\) local subsets against the arithmetic and verify the three sphere rotation systems by counting directed face walks. An independent integration check of 91 small planar inputs exercised both blocks, preserved every structural restriction, and checked both positive lifts against the exact integer sum. The linear map also retains the conditional square-root column-exponent lower bound from Note 11; the planar separator upper bound still applies. These are statements about this restricted problem, not an unconditional time lower bound.
+
+<details>
+<summary>Arithmetic and disk certificates (JavaScript)</summary>
+
+~~~js
+const assert = (x) => { if (!x) throw Error("certificate failed"); };
+const P = [[6,5,4,3,2,1,0,7], [5,10,0,9,8,3,7,6,4,2,1]];
+const wanted = [2,7,11,12];
+const witness = [[28867,19504,17164,781], [902924,1098508,1051847,835776]];
+const certificates = ["1,16,3;0,2,14;1,3,5;2,0,4;3,7,5;4,6,2;5,7,9;6,4,8;7,11,9;8,10,6;9,11,13;10,8,12;11,19,13;12,14,10;13,15,1;14,18,17;17,20,19,0;15,18,20,16;19,20,17,15;16,20,18,12;18,19,16,17","1,16,3;0,2,14;1,3,5;2,0,4;3,7,5;4,6,2;5,7,9;6,4,8;7,11,9;8,10,6;9,11,13;10,8,12;11,17,13;12,14,10;13,15,1;14,18,19;17,0,19,20;18,12,16,20;15,17,20,19;16,15,18,20;19,18,17,16","1,21,22;0,2,18;1,3,5;2,25,4;3,9,5;4,6,2;5,7,17;6,8,14;7,9,13;8,4,10;9,24,11;10,20,12;11,15,13;12,14,8;13,15,7;14,12,16;15,19,17;16,18,6;17,19,1;18,16,20;19,11,21;20,23,0;23,26,25,0;21,24,26,22;25,26,23,10;22,26,24,3;24,25,22,23"];
+const orders = [[0,1,3,2], [0,2,1,3], [0,1,2,3]];
+for (const [j,p] of P.entries()) {
+  const Q=p.flatMap(i=>[2*i,2*i+1]), K=Q.length;
+  assert(new Set(Q).size===K && Q[0]!==0);
+  assert(j===0 ? Q.at(-1)===K-1 : Q.at(-1)!==K-1);
+  const W=Q.slice(1).map((b,i)=>(1<<b)+(1<<Q[i]));
+  assert(p.slice(1).every((v,i)=>v!==p[i]+1));
+  const rows=new Map(), tally=Array(16).fill(0);
+  for(let i=0;i<16;i++){
+    const [C,A,D,B]=[3,2,1,0].map(h=>i>>h&1);
+    const s=((1<<K)-1)/3+(D<<K)-C-(A<<Q[0])-(B<<Q.at(-1));
+    assert(!rows.has(s));rows.set(s,i);
+  }
+  const sums=new Uint32Array(1<<W.length);
+  for(let m=0;m<sums.length;m++){
+    const t=m&-m;
+    if(m)sums[m]=sums[m^t]+W[31-Math.clz32(t)];
+    const i=rows.get(sums[m]);
+    if(i!==undefined){assert(witness[j][wanted.indexOf(i)]===m);tally[i]++;}
+  }
+  assert(tally.every((v,i)=>v===Number(wanted.includes(i))));
+}
+for(const [j,O] of orders.entries()){
+  const Q=P[Number(j===2)].flatMap(i=>[2*i,2*i+1]), K=Q.length;
+  const L=[0,K-1,Q[0],Q.at(-1)];
+  const R=certificates[j].split(';').map(s=>s.split(',').map(Number));
+  const expected=new Set(), edge=(u,v)=>[Math.min(u,v),Math.max(u,v)].join(',');
+  const add=(u,v)=>expected.add(edge(u,v));
+  for(let i=1;i<K;i++){add(i-1,i);add(Q[i-1],Q[i]);}
+  for(let i=0;i<4;i++){add(K+i,L[O[i]]);add(K+i,K+(i+1)%4);add(K+i,K+4);}
+  const darts=new Set();
+  for(let u=0;u<R.length;u++)for(const v of R[u]){
+    assert(expected.has(edge(u,v)) && R[v].includes(u) && !darts.has(u+','+v));
+    darts.add(u+','+v);
+  }
+  assert(R.length===K+5 && darts.size===2*expected.size);
+  let faces=0;
+  while(darts.size){
+    const first=darts.values().next().value;
+    let [u,v]=first.split(',').map(Number);
+    do{
+      assert(darts.delete(u+','+v));
+      [u,v]=[v,R[v][(R[v].indexOf(u)+1)%R[v].length]];
+    }while(u+','+v!==first);
+    faces++;
+  }
+  assert(R.length-expected.size+faces===2);
+  console.log({K,O,faces,witness:witness[Number(j===2)]});
+}
+~~~
+
+</details>
