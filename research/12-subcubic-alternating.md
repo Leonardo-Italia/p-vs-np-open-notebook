@@ -137,7 +137,7 @@ console.log({rotations,checked,bip,trials,lifts,exact,positive,maxWidth});
 
 ## When shared edges form a matching
 
-Require bipartiteness, maximum simple degree three, and assume the common edges of the numerical path and the selection cycle form a matching. The degree-three hardness construction above does not satisfy this last requirement. In this more restricted class, an exact prefix formulation gives deterministic decision and counting in \(O^*(2^{N/3})\) time and polynomial working space, where \(O^*\) suppresses polynomial factors. This does not classify the class as polynomial-time or hard. If the graph is also planar, the separator algorithm in Note 11 is asymptotically better.
+Require bipartiteness, maximum simple degree three, and assume the common edges of the numerical path and the selection cycle form a matching. The degree-three hardness construction above does not satisfy this last requirement. In this more restricted class, an exact prefix formulation gives deterministic decision and counting in \(O^*(2^{N/3})\) time and polynomial working space, where \(O^*\) suppresses polynomial factors. This algorithm alone does not classify the class; see the [hardness proof](#hardness-when-the-common-edges-form-a-matching) below. If the graph is also planar, the separator algorithm in Note 11 is asymptotically better.
 
 Every interior numerical vertex needs at least one incident common edge, since otherwise it has four distinct neighbors. A matching of the numerical path covering all interior vertices is a tiling by consecutive pairs, with any unpaired positions confined to the two endpoints. With even \(N\) it either covers both endpoints or neither. Covering both forces the two highest columns to be paired, giving a forbidden weight larger than the alternating target. Thus there are two singletons \(0,N-1\) and \(m=(N-2)/2\) common pairs \((1,2),(3,4),\ldots,(N-3,N-2)\).
 
@@ -692,7 +692,7 @@ print({'faces':faces,'split_instances':split_cases,'subsets':tests,'lifts':lifts
 
 ## A two-half count for shared matchings
 
-For the bipartite shared-matching class above, deterministic meet-in-the-middle improves the counting and decision time to \(O^*(2^{N/4})\), at the cost of a table. More finely, let \(w\) be the number of inter-pair selection wires crossing the middle of the **numerical** order. The working space is \(O^*(2^{\min(\lfloor m/2\rfloor,w+1)})\), where \(m=(N-2)/2\). The previous \(O^*(2^{N/3})\) method still guarantees polynomial space for general layouts. Neither result decides whether the whole shared-matching class is polynomial-time.
+For the bipartite shared-matching class above, deterministic meet-in-the-middle improves the counting and decision time to \(O^*(2^{N/4})\), at the cost of a table. More finely, let \(w\) be the number of inter-pair selection wires crossing the middle of the **numerical** order. The working space is \(O^*(2^{\min(\lfloor m/2\rfloor,w+1)})\), where \(m=(N-2)/2\). The previous \(O^*(2^{N/3})\) method still guarantees polynomial space for general layouts. See the [subsequent hardness proof](#hardness-when-the-common-edges-form-a-matching) for the nonplanar-allowed shared-matching class.
 
 Fix one admissible bottom and top setting \((\beta,u,v,\gamma)\), as above. Cut the \(m\) pairs in numerical order, with \(k=\lfloor m/2\rfloor\) on the left. On the left enumerate the \(2^k\) assignments of incoming selector bits \(a_i\). Scan forward from \(\beta\): each \(a_i\) and its incoming carry determine both its outgoing bit \(b_i=\operatorname{NOR}(a_i,c_i)\) and its outgoing carry \(d_i=1\oplus a_i\oplus c_i\). Reject an assignment if it disagrees with any selector wire internal to the left half or with an incident singleton's fixed bit. For each survivor, put one count into the table at the key consisting of the middle carry and the bit on each of the \(w\) crossing wires, in a fixed order. Read a wire's bit at whichever endpoint is in the left half, using the input bit at its head or the output bit at its tail.
 
@@ -756,6 +756,142 @@ function splitCount(A,B,n){
  }
  return total;
 }
+~~~
+
+</details>
+
+
+## Hardness when the common edges form a matching
+
+The bipartite degree-three case with common edges a **matching** is already NP-complete for decision and #P-complete for exact counting, even with one simple selection cycle and every weight strictly below the alternating target. The map is parsimonious and replaces width \(n\) by \(16(n-2)+2\). This section does not claim that the map preserves planarity. The exact algorithms above still apply.
+
+The key is to reverse the encoding of bits from one old parity class to the other. Directly representing an old column by a string of pairs with all boundary bits unchanged would conflict with the pair's modular relation \(c+a-d-b=1-3b\). Instead, for the old equation \(c+a+b=t+2d\), use the block interfaces
+\[
+  (C,A,D,B)=
+  (c\mathbin{\oplus}(1-t),\ a\mathbin{\oplus}(1-t),\
+   d\mathbin{\oplus}t,\ b\mathbin{\oplus}t).
+\]
+Here \(a,b\) are the incoming and outgoing selector bits, \(c,d\) the numerical carries, and \(t\in\{0,1\}\) is the old target bit. For **either** value of \(t\), the required signature in the block variables is
+\[
+      (C,A)=(0,0),(0,1),(1,0),(1,1)
+      \quad\longmapsto\quad
+      (D,B)=(1,0),(1,1),(1,1),(0,0),
+\]
+with exactly one internal witness per row. This follows by checking \(t=1\) and complementing all four **old** variables to get \(t=0\).
+
+**An explicit block.** Use eight consecutive pairs, with local column numbers \(0,\ldots,15\) and target \(21845\) (bits at even local positions). The selection path visits pair indices
+\[
+     1,3,5,0,7,6,2,4
+\]
+in that order, traversing each pair from its low to its high position. The selector terminals are at local positions 2 and 9. In path order, the fifteen internal weights are
+
+    12, 72, 192, 1152, 3072, 2049, 3, 16386, 49152, 36864, 12288, 8208, 48, 288, 768.
+
+For each of the 16 settings, read the coefficient at \(21845+2^{16}D-C-4A-512B\) in \(\prod_j(1+z^{w_j})\). It is one precisely for the four rows above and zero otherwise. In the displayed row order the masks, with the first listed weight at bit zero, are \(3532,24001,17155,3084\). The coefficients are also directly verified by the executable checker below. Once internal selection bits are fixed, the local binary recurrence recovers carries uniquely.
+
+**Composition and restrictions.** Start with the bipartite alternating hardness source of this note. The numerical path fixes the bipartition to even versus odd columns. Its even width gives a bottom singleton of target zero and a top singleton of target one. Orient the two segments of the old selection cycle as paths from bottom to top. Their directions only tell us which port is incoming; this does not change the arithmetic. Replace each interior old column in numerical order by the above 16-column block, and replace it in its oriented selector segment by the block selector path. Keep the two singletons. The new blocks start on odd global columns, so their local even bits indeed have target one.
+
+Every internal old wire joins opposite parities. The upstream block encodes its output by XOR with its own \(t\); the downstream block encodes its input by XOR with \(1-t'\), which is the same bit since \(t'=1-t\). This applies to every numerical wire and to every directed selection wire, including a selection wire that travels downward numerically. A wire leaving the old bottom singleton has no encoding change at its other endpoint (odd input); a wire entering the old top singleton has no encoding change at its other endpoint (even output). The endpoint constraints are therefore unchanged.
+
+Within each block, the listed order never moves from pair \(j\) directly to pair \(j+1\). This excludes any additional shared numerical edge: a selection edge between pairs goes from a high position to a low position, and is numerically consecutive only for that forward succession. Between blocks, neither selector terminal is a numerical endpoint, so there is no new shared edge at a block boundary or at either singleton. The common edges are exactly the individual pairs. The selector visits every new column once in a simple cycle. All inter-pair selector wires run from even global columns to odd ones, and the bottom and top singleton attachments also cross parity. Every interior column has at most three simple neighbors because it is incident to a common pair; the singletons have at most three neighbors as well. The top has no selector edge to its immediate predecessor. Consequently any weight with the top bit has its second bit no higher than the third-highest column, and is strictly below the alternating target (which has at least three set bits); all other weights are smaller than the top bit alone.
+
+For a valid old subset, encode each old boundary wire as prescribed and insert the unique local solution. This gives a valid new subset. Conversely, find the unique numerical carries of any valid new subset, decode the boundary bits, and apply the interface equations at every block and the unchanged singletons. This yields a valid old subset and the first map recovers precisely the starting new subset. Hence the reduction is parsimonious and polynomial. Membership in NP and #P is by subset witnesses. In particular there is now no gap between common components of sizes two and three for **nonplanar-allowed** bipartite instances; the extra planar restriction at size two is not settled by this map.
+
+The checker enumerates all \(2^{15}\) internal subsets for the block, checks both old target phases, and lifts all valid old witnesses across 1,804 small legal bipartite layouts (1,788,160 old subsets, eight lifts). It also compares full reduced counts on four old width-six layouts using the two-half counter in the preceding section. Paste that counter before this checker for the four full-count controls.
+
+<details>
+<summary>Executable shared-matching hardness checker (JavaScript)</summary>
+
+~~~js
+const p=[1,3,5,0,7,6,2,4], K=16;
+const assert=(x,m)=>{if(!x)throw Error(m)};
+const e=(i,j)=>i<j?i+','+j:j+','+i;
+const bit=i=>1n<<BigInt(i);
+const target=n=>2n*(bit(n)-1n)/3n;
+const local=p.flatMap(i=>[2*i,2*i+1]);
+const W=local.slice(1).map((b,j)=>(1<<b)+(1<<local[j]));
+const sums=Array.from({length:1<<(K-1)},()=>0);
+const at=new Map();
+for(let mask=0;mask<sums.length;mask++){
+ if(mask){const b=mask&-mask;sums[mask]=sums[mask^b]+W[31-Math.clz32(b)];}
+ const s=sums[mask];
+ if(!at.has(s))at.set(s,[]);
+ at.get(s).push(mask);
+}
+const rows=new Map();
+for(let c=0;c<2;c++)for(let a=0;a<2;a++)for(let d=0;d<2;d++)for(let b=0;b<2;b++){
+ const i=8*c+4*a+2*d+b;
+ const required=21845+(d<<K)-c-(a<<local[0])-(b<<local.at(-1));
+ const all=at.get(required)??[];
+ assert(all.length===Number([2,7,11,12].includes(i)),'independent block signature');
+ if(all.length)rows.set(i,all[0]);
+}
+for(let t=0;t<2;t++)for(let c=0;c<2;c++)for(let a=0;a<2;a++)
+ for(let d=0;d<2;d++)for(let b=0;b<2;b++){
+  const i=8*(c^(1-t))+4*(a^(1-t))+2*(d^t)+(b^t);
+  assert(rows.has(i)===(c+a+b===t+2*d),'both encodings');
+ }
+function vfy(old){
+ const n=old.length, top=n-1, h=old.indexOf(top), N=K*(n-2)+2;
+ const paths=[old.slice(0,h+1),[0,...old.slice(h).reverse()]];
+ const block=v=>v===0?[0]:v===top?[N-1]:local.map(i=>1+K*(v-1)+i);
+ const [A,B]=paths.map(C=>C.flatMap(block));
+ const P=[...A,...B.slice(1,-1).reverse()];
+ assert(P.length===N&&new Set(P).size===N,'cycle');
+ const E=P.map((a,j)=>[a,P[(j+1)%N]]);
+ const ew=E.map(([a,b])=>bit(a)+bit(b)), t=target(N);
+ for(const [a,b] of E)if(Math.abs(a-b)===1)
+  assert((Math.min(a,b)&1)===1,'unexpected common edge');
+ assert(ew.every(x=>x<t)&& E.every(([a,b])=>(a^b)&1),'strict weights/parity');
+ assert(E.filter(([a,b])=>Math.abs(a-b)===1).length===(N-2)/2,'common matching');
+ const O=old.map((a,j)=>[a,old[(j+1)%n]]);
+ const ow=O.map(([a,b])=>bit(a)+bit(b)), ot=target(n);
+ if(ow.some(x=>x>=ot))return;
+ cases++;const before=lifts;
+ for(let M=0;M<1<<n;M++){
+  subsets++;
+  let s=0n;for(let i=0;i<n;i++)if(M>>i&1)s+=ow[i];
+  if(s!==ot)continue;
+  const x=new Map(O.map(([a,b],j)=>[e(a,b),M>>j&1])), y=new Map();
+  for(const C of paths)for(let j=1;j<C.length;j++){
+    const [u,v]=[C[j-1],C[j]];
+    y.set(e(block(u).at(-1),block(v)[0]),x.get(e(u,v))^(u&1));
+  }
+  const inout=new Map();
+  for(const C of paths)for(let j=1;j<C.length-1;j++){
+    const [u,v,w]=C.slice(j-1,j+2);
+    inout.set(v,[x.get(e(u,v)),x.get(e(v,w))]);
+  }
+  const t0=x.get(e(0,paths[0][1]))+x.get(e(0,paths[1][1]));
+  assert(t0%2===0,'bottom');let c=t0>>1;
+  for(let v=1;v<top;v++){
+    const [a,b]=inout.get(v), d=(c+a+b-(v&1))/2;
+    assert(d===0||d===1,'old carry');
+    const k=8*(c^((v&1)^1))+4*(a^((v&1)^1))+2*(d^(v&1))+(b^(v&1));
+    const mask=rows.get(k);assert(mask!==undefined,'local lift');
+    const L=block(v);
+    for(let i=0;i<L.length-1;i++)y.set(e(L[i],L[i+1]),mask>>i&1);
+    c=d;
+  }
+  assert(E.every(([a,b])=>y.has(e(a,b))),'missing selection label');
+  let z=0n;E.forEach(([a,b],i)=>{if(y.get(e(a,b)))z+=ew[i];});
+  assert(z===t,'numeric lifted subset');lifts++;
+ }
+ if(n===6){
+  const pair=C=>C.slice(1,-1).filter((_,j)=>j%2===0).map(i=>(i-1)/2);
+  assert(splitCount(pair(A),pair(B),(N-2)/2)===BigInt(lifts-before),'full reduced count');
+  full++;
+ }
+}
+let cases=0,subsets=0,lifts=0,full=0;
+function go(p,n,U){
+ if(p.length===n){vfy(p);return;}
+ for(let i=1;i<n;i++)if(!(U>>i&1)&&((p.length^i)&1)===0){
+   p.push(i);go(p,n,U|(1<<i));p.pop();
+ }
+}
+for(const n of [4,6,8,10])go([0],n,1);
+console.log({rows:[...rows],cases,subsets,lifts,full});
 ~~~
 
 </details>
