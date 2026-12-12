@@ -1025,3 +1025,66 @@ check(3);check(5);
 ~~~
 
 </details>
+
+## Tree groupings still obstruct single parity
+
+Group any nonempty collection of isolated-pair tensors, using only carry output-to-input and selector output-to-input wires, and assume its internal **wire graph** is a tree. The assertion refers to the wire graph, not to the underlying simple graph after collapsing parallel wires. Leave every unused port as an open binary leg; do not attach boundary singleton constraints. No independent invertible changes of basis on the open legs can put the grouped tensor on a single parity, over any field of characteristic different from two. In particular, replacing any such group by one matchgate via those changes of basis fails the parity condition.
+
+**Lifting symmetries across a cut.** Each isolated-pair tensor has rank two on each one-leg versus three-leg split, by its four listed support entries. For an internal wire, delete the wire and view either resulting component as a linear map \(Q\) from its cut leg into the tensor product of its open legs. This map is injective: root the component at the cut, use one-leg rank two at the root, and substitute the injective maps of its child branches recursively. Tensor products of injections are injective. The two sides of the cut have full rank, so the column space of the entire grouped tensor flattened across the cut is exactly \(\operatorname{im}Q\) on that side. This is the ordinary edge-cut argument for a tree tensor network; see [Shi, Duan and Vidal](https://arxiv.org/abs/quant-ph/0511070) for the corresponding Schmidt-rank viewpoint.
+
+Suppose a basis change put the grouped tensor on a single parity. Conjugate the parity operator back to the original bases. This gives on every open leg an involution \(P\) similar to \(\operatorname{diag}(1,-1)\), and their product takes the grouped tensor to itself up to sign. On either side of any cut, the product of those involutions preserves the column space \(\operatorname{im}Q\): the product on the other side is invertible and only combines its columns. Thus the product on this branch induces a matrix \(J\) on its cut leg. Explicitly, \(P_{\mathrm{branch}} Q=QJ\); injectivity and \(P_{\mathrm{branch}}^2=I\) imply \(J^2=I\).
+
+At each individual vertex, write the grouped tensor as that vertex tensor embedded by the product of all its branch maps \(Q\) and identities on its own open legs. Substituting \(P_{\mathrm{branch}}Q=QJ\) and cancelling this injective embedding shows that the vertex tensor is an eigenvector of a product of four involutions: an induced \(J\) on each internal leg and an original \(P\) on each open leg. Use the actual cut-wire pairing in these maps; an invertible binary relabeling on a cut can be absorbed into \(Q\) without changing the argument.
+
+**The free selector output.** By the previous classification, the four local eigenvalue ratios in \((c,a,d,b)\) are \(s,s,s,s^2\) in the normalized bases. Since each local matrix is an involution, \(s^2=1\). Its selector output matrix is therefore scalar. On the other hand, with \(m\) vertices there are \(m\) selector outputs but only \(m-1\) internal wires, each consuming at most one selector output. At least one selector output is an open leg. On that leg \(P\) has ratio \(-1\) and is not scalar. This contradicts the local classification.
+
+The proof does not cover clusters with cycles or additional constraints such as pinned legs. Nor does it rule out direct computation of tree blocks: the obstruction concerns a particular route to representing their open tensors, not the cost of tree contraction. The check below assembles 2,141 growing port-labeled trees of up to five vertices, tests 8,308 edge cuts, and compares each complete support size against its directly reconstructed cut support. Counts include different growth labelings, not isomorphism classes. In each nontrivial branch the two cut-bit supports are nonempty and disjoint, an independent rank-two check for these examples.
+
+<details>
+<summary>Sparse contraction and cut checks (JavaScript)</summary>
+
+~~~js
+const support=[3,4,8,14]; // c,a,d,b, all in their original wire bases
+const assert=x=>{if(!x)throw Error("tree check failed");};
+const ar=[[],[],[],[],[],[]];
+let trees=0,cuts=0,local=0;
+function test(n){
+ const adj=Array.from({length:n},()=>Array(4).fill(null));
+ for(const [u,i,v,j] of ar[n]){
+  adj[u][i]=[v,j];adj[v][j]=[u,i];
+ }
+ const bit=(x,j)=>x>>(3-j)&1;
+ const env=(u,from=-1)=>{
+  const son=adj[u].map(z=>!z||z[0]===from?null:env(z[0],u));
+  const port=adj[u].findIndex(z=>z&&z[0]===from);
+  const K=[new Set(),new Set()];
+  for(const s of support){
+   let words=[""];
+   for(let j=0;j<4;j++){
+    if(j===port)continue;
+    const q=son[j]?Array.from(son[j][bit(s,j)]):[String(bit(s,j))];
+    words=words.flatMap(a=>q.map(b=>a+b));
+   }
+   for(const w of words)K[port<0?0:bit(s,port)].add(w);
+  }
+  if(port>=0){
+    assert(K.every(a=>a.size>0) && !Array.from(K[0]).some(x=>K[1].has(x)));
+    local++;
+  }
+  return K;
+ };
+ const W=env(0)[0];assert(W.size && Array.from(W).every(x=>x.length===2*n+2));
+ assert(adj.some(x=>x[3]===null));
+ for(const [u,_,v] of ar[n]){const L=env(u,v),R=env(v,u);assert(L[0].size*R[0].size+L[1].size*R[1].size===W.size);cuts++;}
+ trees++;
+ if(n===5)return;
+ for(let u=0;u<n;u++)for(const [i,j] of [[0,2],[2,0],[1,3],[3,1]])if(adj[u][i]===null){
+  ar[n+1]=[...ar[n],[u,i,n,j]];
+  test(n+1);
+ }
+}
+test(1);
+console.log({trees,cuts,injectiveMapsTested:local});
+~~~
+
+</details>
