@@ -214,3 +214,110 @@ print(dict(cases=cases,zeros=zeros,biggest=biggest))
 ~~~
 
 </details>
+
+
+## A size lower bound for crossing independent bundles
+
+A single arithmetic crossover is possible. There is nevertheless a quadratic obstruction to treating a large batch of crossings as one transparent disk. This obstruction is about boundary information, not about demanding one disjoint route for each bit.
+
+Consider a disk network with binary wires as edges, and degree-one port vertices on the boundary. All other vertices are columns with fixed target bits and the usual local carry equation. Each column may have ports or pins on its wires, but may not have extra local states beyond those of the column equation. Four disjoint boundary arcs occur in the order \(A_i,B_i,A_o,B_o\) around the disk. Put \(r\) distinct ports each on \(A_i,A_o\), and \(s\) each on \(B_i,B_o\). Suppose the support of the boundary relation is exactly
+\[
+  (a,b,a,b),\qquad a\in\{0,1\}^r,\quad b\in\{0,1\}^s ,
+\]
+using a fixed port order within each bundle (a known output permutation within a bundle does not change the result). Other ports, if any, are fixed. Extensions need not be unique. For \(r,s\ge1\) set \(u=\lceil r/2\rceil\) and \(v=\lceil s/2\rceil\). Then the network has **at least \(uv\) columns**, and the treewidth of its interior column graph is **at least \(\min(u,v)-1\)**.
+
+**Separator capacity.** Fix \(b=0\) and choose a witness for each \(a\). Let \(Z\) be any vertex separator of \(A_i\) from \(A_o\), allowing deletion of port vertices themselves. Record the tuple of incident wire values at the vertices of \(Z\) in each witness. A column has at most four possible tuples: the three unit-weight bits must have parity equal to the fixed target bit, and they determine the outgoing carry. A port vertex has at most two tuples. So at most \(4^{|Z|}\) records are possible. If two distinct \(a,a'\) have the same record, take the connected components of the deletion graph that touch \(A_i\) from the first witness, and every other component from the second. Keep all incident bits at \(Z\) fixed. Each vertex sees the same tuple as in one original witness, so the resulting assignment satisfies every local constraint. No component crosses to \(A_o\). Ports deleted in \(Z\) have identical values in both witnesses, so the boundary is \(a,0,a',0\), a contradiction. Thus \(2^r\le4^{|Z|}\). The same proof with an edge separator gives the stronger edge-capacity bound of \(r\) wires, since each deleted wire supplies one bit. Interchanging the roles of the bundles gives the bounds \(\lceil s/2\rceil\) and \(s\) for the other pair.
+
+**Intersecting linkages.** The set-to-set vertex form of [Menger's theorem](https://doi.org/10.4064/fm-10-1-96-115) now supplies \(u\) pairwise vertex-disjoint \(A_i\)-to-\(A_o\) paths and, separately, \(v\) pairwise vertex-disjoint \(B_i\)-to-\(B_o\) paths. This theorem concerns the underlying undirected graph; the paths need not carry individual logical bits. Every path from the first family intersects every path from the second, by the alternating cyclic order of their endpoints and the Jordan curve separation of a disk by the first arc. Any intersection is an interior column because ports are distinct leaves. A column is in at most one path per family, so different pairs need different columns.
+
+**Treewidth.** Truncate the port leaves from those paths. The union of any first-family path and any second-family path is connected, and any two of these unions meet. In a tree decomposition, the bags meeting a connected vertex set form a subtree. The resulting subtrees are pairwise intersecting, hence have a common bag by the Helly property of subtrees of a tree. A bag with fewer than \(\min(u,v)\) vertices misses a path from each family, so it misses their union. This proves the claimed width bound.
+
+For general planar networks assembled from arithmetic blocks, a rectangular \(r\)-by-\(s\) array of twelve-column crossing disks has the same signature with \(12rs\) columns. This shows tight order of growth **in the disk routing model**. It does not assert that the whole array is already a single physical numerical path and selection cycle, or rule out planar reductions that change the boundary partition, encode fewer independent signals, or do not preserve boundary witnesses. The distinction is analogous to the information bottleneck in [Thompson's VLSI area arguments](https://www.cs.auckland.ac.nz/~cthombor/Pubs/PhDexamThompson1979.pdf), but the bound here counts arithmetic columns, not geometric chip area.
+
+**Checks.** Independently enumerated the local arithmetic table at both phases. Composed its tables by exhaustive wire assignments on 266 small arrays and phase patterns, testing 21,316,640 full assignments; each allowed boundary had exactly one completion and the others had none. Checked 128 vertex cuts by a unit vertex-capacity flow calculation on 64 arrays of expanded twelve-column blocks, through \(8\)-by-\(8\). The checks test the construction and capacity interpretation; the separator and intersection arguments above give the general lower bounds.
+
+<details>
+<summary>Executable array checks (JavaScript)</summary>
+
+~~~js
+const p=[1,2,6,7,0,8,5,3,11,4,10,9];
+function table(start){
+ const n=p.length,t=Array.from({length:n},(_,i)=>(start^(i&1))*(1<<i)).reduce((a,b)=>a+b),out=Array(16).fill(0);
+ for(let m=0;m<2**(n+1);m++){
+  let v=0;for(let i=0;i<n;i++)v+=((m>>i&1)+(m>>(i+1)&1))*(1<<p[i]);
+  for(let c=0;c<2;c++)for(let d=0;d<2;d++)if(c+v===t+(d<<n))
+   out[c+2*(m&1)+4*d+8*(m>>n)]++;
+ }
+ return out;
+}
+const T=[table(0),table(1)];
+for(const t of T)for(let f=0;f<16;f++)if(t[f]!==Number((f&3)===(f>>2)))throw Error("bad arithmetic table");
+function grid(r,s){
+ const v=(i,j)=>i*s+j,cell=Array.from({length:r*s},()=>Array(4).fill(-1));
+ const endpoints=[],L=[],R=[],U=[],D=[];
+ let next=r*s;
+ function edge(a,da,b,db){const e=endpoints.length;endpoints.push([a,b]);if(da>=0)cell[a][da]=e;if(db>=0)cell[b][db]=e;return e}
+ for(let i=0;i<r;i++){L.push(edge(next++,-1,v(i,0),0));for(let j=1;j<s;j++)edge(v(i,j-1),2,v(i,j),0);R.push(edge(v(i,s-1),2,next++,-1))}
+ for(let j=0;j<s;j++){U.push(edge(next++,-1,v(0,j),1));for(let i=1;i<r;i++)edge(v(i-1,j),3,v(i,j),1);D.push(edge(v(r-1,j),3,next++,-1))}
+ return {endpoints,cell,L,R,U,D,r,s};
+}
+function brute(G,phase){
+ const {cell,L,R,U,D,endpoints}=G;
+ const left=L.concat(U),right=R.concat(D),out=new Uint16Array(2**(left.length+right.length));
+ const decode=(M,E)=>E.reduce((z,e,k)=>z|((M>>e&1)<<k),0);
+ for(let m=0;m<2**endpoints.length;m++){
+  let c=1;for(let i=0;i<cell.length&&c;i++)c*=T[phase[i]][decode(m,cell[i])];
+  if(c){const a=decode(m,left),b=decode(m,right);out[a+(b<<left.length)]+=c;}
+ }
+ for(let a=0;a<2**left.length;a++)for(let b=0;b<2**right.length;b++)
+  if(out[a+(b<<left.length)]!==Number(a===b))throw Error("nontransparent grid");
+ return 2**endpoints.length;
+}
+function physical(G){
+ const {endpoints,cell,L,R,U,D}=G,n=cell.length,adj=[];
+ for(let k=0;k<n;k++){
+  const q=k*12;
+  for(let i=1;i<12;i++){
+   adj.push([q+i-1,q+i]);
+   adj.push([q+p[i-1],q+p[i]]);
+  }
+ }
+ const ports=Array(2*(G.r+G.s)).fill(-1);
+ const pos=[0,p[0],11,p.at(-1)];
+ function endpoint(v,e){
+  if(v>=n){const a=12*n+v-n;ports[v-n]=a;return a}
+  const d=cell[v].indexOf(e);if(d<0)throw Error("bad placement");
+  return v*12+pos[d];
+ }
+ endpoints.forEach(([a,b],e)=>adj.push([endpoint(a,e),endpoint(b,e)]));
+ const leaves=(E)=>E.map(e=>{const v=endpoints[e].find(x=>x>=n);return ports[v-n]});
+ return {adj,n:12*n+ports.length,L:leaves(L),R:leaves(R),U:leaves(U),D:leaves(D)};
+}
+function vertexFlow({adj,n},left,right){
+ const S=2*n,K=S+1,A=Array.from({length:K+1},()=>[]);
+ function e(u,v,c){const x=[v,c,A[v].length],y=[u,0,A[u].length];A[u].push(x);A[v].push(y)}
+ for(let i=0;i<n;i++)e(2*i,2*i+1,1);
+ for(const [x,y] of adj){e(2*x+1,2*y,n);e(2*y+1,2*x,n);}
+ for(const x of left)e(S,2*x,n);
+ for(const x of right)e(2*x+1,K,n);
+ let flow=0;
+ for(;;){
+  const Q=[S],pred=Array(K+1).fill(null);pred[S]=[-1,-1];
+  for(const u of Q)A[u].forEach(([v,c],i)=>{if(c&&pred[v]===null){pred[v]=[u,i];Q.push(v)}});
+  if(!pred[K])return flow;
+  flow++;for(let v=K;v!==S;){const [u,i]=pred[v],x=A[u][i];x[1]--;A[v][x[2]][1]++;v=u;}
+ }
+}
+let grids=0,bits=0,cuts=0;
+for(let r=1;r<=8;r++)for(let s=1;s<=8;s++){
+ const G=grid(r,s),P=physical(G);
+ if(vertexFlow(P,P.L,P.R)!==r||vertexFlow(P,P.U,P.D)!==s)throw Error("unexpected physical cut");
+ cuts+=2;
+ if(G.endpoints.length<=17){
+  for(let q=0;q<2**G.cell.length;q++){bits+=brute(G,G.cell.map((_,i)=>q>>i&1));grids++;}
+ }
+}
+print({cuts,grids,bits});
+~~~
+
+</details>
