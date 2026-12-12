@@ -9791,3 +9791,144 @@ print({trials:800,assignments,accepted,positive,maxCols,exact,zeros,states});
 ~~~
 
 </details>
+
+## Alternating compilation with controlled treewidth
+
+Let $G$ be the simple graph obtained by taking the union of the numerical path and the selection cycle on the original columns. One can choose the alternating compiler above so that its analogous graph $G'$ contains a subdivision of $G$ and satisfies
+$$
+\operatorname{tw}(G)\;\le\;\operatorname{tw}(G')\;\le\;
+\max\{2\operatorname{tw}(G)+3,26\}.
+$$
+The reduction still uses at most $17N+8$ columns, subdivides one selection edge, and preserves each old solution and its carries. This compares the specified union graphs, not the exact cutwidth or the raw occurrence count.
+
+**Disjoint routes in each template.** Use the preceding pins and two-bit wires, except replace the opposite odd pin by order $(1,0,4,8,2,5,6,7,3)$. For the alternating target starting at zero its only words are `0011111000` and `1101100011`, both with carry one in and out and with identical terminal selection bits. Its complement gives the other start as before. Also insert an even two-bit wire at unchanged alternating boundaries that do not have a prescribed carry. Thus each internal numerical gap has at least one template, with the same upper bound of sixteen columns in the gap.
+
+Locally form the union of the numerical and selection paths. The following internal routes have the stated endpoints of their respective paths; the routes in a row are vertex-disjoint. The route may use edges from either local path since this is an assertion about the undirected union, not the arithmetic semantics.
+
+| Template | Route from numerical start to end | Route between selection terminals |
+|---|---|---|
+| even pin | $(0,4,5)$ | $(1,2,3)$ |
+| odd aligned pin | $(0,4,6)$ | $(1,2,3)$ |
+| odd opposite pin (new) | $(0,4,8)$ | $(1,2,5,6,7,3)$ |
+| even wire | $(0,5,6,1,7)$ | $(2,3,4)$ |
+| odd wire | $(0,3,6,5,8)$ | $(1,2)$ |
+
+Use the numerical routes to join consecutive old numerical vertices, and the selection routes through all the same blocks to join the two old endpoints of the subdivided selection edge. Between blocks these routes follow the corresponding inter-block edges. Prefix and suffix templates need only their selection routes. Leave the other old selection edges alone. This is a subdivision of the two systems of edges with disjoint internal vertices (if an old edge belongs to both systems, ignore one of its two routed copies). Thus $G$ is a minor of $G'$ and gives the lower bound. The replacement path preserves the exact local arithmetic table, so this graph argument does not weaken the solution bijection.
+
+**Lift a supplied decomposition.** Write $v_0,\ldots,v_{N-1}$ for the old numerical order. Partition the expanded numerical list into cells: cell $i$ consists of $v_i$ and its following internal-gap templates, with any prefix in cell zero and all trailing templates in the last cell. The internal order of the new selection path is also the order of the cells. Let $s_i$ be the first selection vertex of the new template chain in cell $i$; every cell has one, because the last cell includes the closing even wire. Aside from old selection edges and the two edges attaching the new selection chain to the original endpoints $u,v$, the only inter-cell edges are between neighboring cells. For the crossing from cell $i$ to $i+1$, their right endpoints are $v_{i+1}$ for the numerical path and $s_{i+1}$ for the selection path.
+
+Take a tree decomposition of $G$ of width $w$. In each old bag replace every column label $i$ by $\{v_i,s_i\}$, then add $u,v$ to all these core bags. For each nonfinal cell attach a new leaf bag to a core bag whose original bag contained $i,i+1$. The leaf contains every vertex of the cell and $v_{i+1},s_{i+1}$, plus $u$ if this is cell zero. Attach the final cell bag to a core bag originally containing $N-1$ and include $v$ for the last selection link. This covers all edges. A vertex occurring in more than one new leaf is a pair member or one of $u,v$, and the core bags connect its occurrences: the original column bags are connected and every leaf containing a repeated vertex attaches to a core bag containing it. The largest core bag has at most $2(w+1)+2$ vertices; cell zero has at most $1+7+16+2+1=27$ including its two lookahead vertices and attachment endpoint; the other cell bags are smaller. Thus the certificate has the stated width and can be constructed in polynomial time from the supplied decomposition.
+
+**Checks.** Enumerated the accepted words for both start bits of all five routed templates. Checked explicit subdivisions and all tree decomposition axioms on 500 compiled instances with random source cycles, targets and subsets of prescribed carries, up to 5,184 output columns; the maximum local bag width was 26. Re-ran the original full numerical extension check with the new templates on 800 cases and 124,600 input subsets. All 170 valid original subsets extended to an exact integer sum. These are certificate checks, not estimates of optimal treewidth or independent peer review.
+
+<details>
+<summary>Executable minor and tree-decomposition checks</summary>
+
+Use `oracle` from the preceding section. Use its `pinParts` and `lift` code with the following two changes: set `P9=[1,0,4,8,2,5,6,7,3]`, and replace `else if(odd)add({s:b,p:W9,pin:null});` by `else add({s:b,p:odd?W9:W8,pin:null});`. Then run the following.
+
+~~~js
+function linkage(P){
+ const n=P.length,l=P[0],r=P[n-1];
+ if([l,r].some(v=>v===0||v===n-1))return null;
+ const A=P.map(()=>new Set());
+ for(const Q of [P,Array.from({length:n},(_,i)=>i)])for(let i=1;i<n;i++){A[Q[i-1]].add(Q[i]);A[Q[i]].add(Q[i-1]);}
+ function* paths(u,v,used){if(u===v){yield [v];return;}for(const w of A[u])if(!used.has(w))for(const q of paths(w,v,new Set([...used,w])))yield [u,...q];}
+ for(const a of paths(0,n-1,new Set([0,l,r])))for(const b of paths(l,r,new Set([...a,l])))return [a,b];
+ return null;
+}
+
+function graph(N,O){
+ const a=Array.from({length:N},()=>new Set());
+ function add(i,j){a[i].add(j);a[j].add(i);}
+ for(let i=1;i<N;i++)add(i-1,i);
+ O.forEach((v,j)=>add(v,O[(j+1)%N]));
+ return a;
+}
+function greedy(A){
+ const n=A.length,adj=A.map(q=>new Set(q)),bags=[],order=[],active=new Set(A.keys());
+ while(active.size){
+  let x=-1;for(const z of active)if(x<0||adj[z].size<adj[x].size)x=z;
+  const N=[...adj[x]];bags.push([x,...N]);order.push(x);active.delete(x);
+  for(const u of N){adj[u].delete(x);for(const v of N)if(u!==v)adj[u].add(v);}
+ }
+ const idx=new Map(order.map((v,i)=>[v,i]));
+ return {bags,edges:bags.slice(0,-1).map(([v,...q],i)=>[i,Math.min(...q.map(u=>idx.get(u)))])};
+}
+function verifyTree(A,{bags,edges}){
+ const D=bags.map(()=>[]),seen=A.map(()=>[]);
+ if(edges.length!==bags.length-1)throw Error('wrong tree edge count');
+ for(const [u,v] of edges){D[u].push(v);D[v].push(u);}
+ function reaches(adj,root,good){
+  const Q=[root],S=new Set(Q);for(const x of Q)for(const y of adj[x])if(!S.has(y)&&good(y)){Q.push(y);S.add(y);}
+  return Q.length;
+ }
+ if(reaches(D,0,()=>true)!==D.length)throw Error('tree disconnected');
+ for(let i=0;i<bags.length;i++)for(const x of bags[i])seen[x].push(i);
+ let width=0;
+ for(const B of bags)width=Math.max(width,B.length-1);
+ for(let v=0;v<A.length;v++){
+  const S=new Set(seen[v]);
+  if(!S.size||reaches(D,seen[v][0],u=>S.has(u))!==S.size)throw Error('running intersection');
+  for(const u of A[v])if(!seen[u].some(i=>S.has(i)))throw Error('edge uncovered');
+ }
+ return width;
+}
+const templates=new Map();
+for(const p of [P6,P7,P9,W8,W9]){
+ const r=linkage(p);if(!r)throw Error('no disjoint routing');templates.set(p,r);
+ for(let s=0;s<2;s++){
+  const U=p.reduce((a,_,i)=>a+((s^(i&1))<<i),0),q=oracle(p,U).words,n=(p===W8||p===W9)?4:2;
+  const c0=p===P9?1-s:s;
+  if(q.length!==n||q.some(([c,d,l,r])=>c!==d||l!==r||n===2&&c!==c0)||new Set(q.map(([c,d,l])=>2*c+l)).size!==n)throw Error('incorrect path signature');
+ }
+}
+function topology(L,O){
+ const M=L.bits.length,N=O.length,p=L.index,A=graph(M,L.walk),paths=[];
+ for(let i=0;i<N-1;i++){
+  const q=L.blocks.filter(({o})=>p[i]<o&&o<p[i+1]);
+  if(!q.length)throw Error('empty gap');
+  paths.push([p[i],...q.flatMap(({o,p})=>templates.get(p)[0].map(j=>o+j)),p[i+1]]);
+ }
+ for(let i=0;i<N-1;i++)paths.push([p[O[i]],p[O[i+1]]]);
+ paths.push([p[O[N-1]],...L.blocks.flatMap(({o,p})=>templates.get(p)[1].map(j=>o+j)),p[O[0]]]);
+ const S=new Set(p);
+ for(const q of paths)for(let i=1;i<q.length;i++){
+  if(!A[q[i-1]].has(q[i]))throw Error('bad routed edge');
+  if(i<q.length-1){if(S.has(q[i]))throw Error('overlapping inner path');S.add(q[i]);}
+ }
+ return A;
+}
+function certificate(L,O,B){
+ const N=O.length,p=L.index,M=L.bits.length,cell=[],portal=[];
+ const first=p[O[N-1]],last=p[O[0]];
+ for(let i=0;i<N;i++){
+  const a=i?p[i]:0,b=i+1<N?p[i+1]:M;
+  cell.push(Array.from({length:b-a},(_,j)=>a+j));
+  const R=L.blocks.find(({o})=>a<=o&&o<b);if(!R)throw Error('cell has no block');
+  portal.push(R.o+R.p[0]);
+ }
+ const bags=B.bags.map(q=>[...new Set(q.flatMap(i=>[p[i],portal[i]]).concat([first,last]))]),edges=B.edges.slice();
+ for(let i=0;i<N;i++){
+  const x=bags.length,t=i+1<N,
+   base=B.bags.findIndex(q=>q.includes(i)&&(!t||q.includes(i+1)));
+  if(base<0)throw Error('no base bag');
+  bags.push([...new Set(cell[i].concat(t?[p[i+1],portal[i+1]]:[],i===0?[first]:[],t?[]:[last]))]);
+  edges.push([x,base]);
+ }
+ return {bags,edges};
+}
+let state=133147;
+function random(n){state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;}
+let ntest=0,Mmax=0,localMax=0;
+for(let k=0;k<500;k++){
+ const n=k===499?511:3+random(29),O=Array.from({length:n},(_,i)=>i),T=O.map(()=>random(2)),P={};
+ for(let i=n-1;i>0;i--){const j=random(i+1);[O[i],O[j]]=[O[j],O[i]];if(random(2))P[i]=random(2);}
+ const L=lift(T,O,P),source=graph(n,O),A=topology(L,O);
+ const B=greedy(source),w=verifyTree(source,B),U=certificate(L,O,B),w1=verifyTree(A,U);
+ if(w1>Math.max(2*w+3,26))throw Error('width bound');
+ ntest++;Mmax=Math.max(Mmax,L.bits.length);localMax=Math.max(localMax,...U.bags.slice(B.bags.length).map(q=>q.length-1));
+}
+print({ntest,Mmax,localMax,routes:[...templates.values()]});
+~~~
+
+</details>
