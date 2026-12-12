@@ -5,6 +5,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 ## Current findings
 
 - **With prescribed carries, the sharp run-length threshold is two.** Finding and counting feasible subsets are respectively NP-complete and #P-complete (count-preserving reductions) even with every switch slot allowed and no target run longer than two columns. At length one, both use a linear scan. [Proof and numerical checks](research/06-run-cutwidth.md#the-sharp-run-length-threshold-for-a-supplied-carry-profile).
+- **The problem stays hard with both restrictions together.** An eighteen-column crossover gives a parsimonious reduction to alternating targets with a single selection cycle and a column graph that is both planar and bipartite. [Proof and checks](research/11-planar-bipartite-alternating.md).
 - **Bipartiteness alone also preserves hardness.** A twelve-column swap joins two selection cycles while preserving their edge values, giving a linear-column parsimonious reduction from cubic positive exact-one satisfiability. [Proof and checks](research/10-bipartite-alternating.md).
 - **The alternating single-cycle problem stays hard with a planar column graph.** A twelve-column crossover transmits both bits independently and gives a parsimonious planar reduction with quadratic column overhead. [Proof and checks](research/09-planar-alternating.md). For two independent bundles crossing in one disk, a matching-order lower bound shows why [batching does not remove quadratic size](research/09-planar-alternating.md#a-size-lower-bound-for-crossing-independent-bundles).
 - **An alternating target can preserve the original cycle after contraction.** A parsimonious compiler encodes any prescribed subset of carries by subdividing one edge, preserving the original edge choices and numerical carries. [Proof and unprofiled checks](research/06-run-cutwidth.md#alternating-targets-without-rebuilding-the-original-cycle). A routed variant preserves the numerical-path/selection-cycle union as a minor and controls its [treewidth](research/06-run-cutwidth.md#alternating-compilation-with-controlled-treewidth).
@@ -15,7 +16,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 - **Counting is linear in arithmetic operations when choice crossings form a forest.** In the binary degree-word subproblem, if the simple graph recording which choices interleave has no cycles, exact counting uses a linear number of arithmetic operations after near-linear structural preprocessing. Repeated crossings between the same two choices are allowed; no choices need to be fixed in advance. [Proof and checks](research/06-run-cutwidth.md#linear-arithmetic-for-every-simple-crossing-forest-via-two-outer-layers).
 - **A separate algorithm uses paths that remain after fixing a few choices.** If fixing $b$ binary choices leaves a disjoint union of paths, the counting stage takes $O(2^b N)$ matrix operations for $N$ columns, after structural preprocessing. [Proof and executable comparisons](research/06-run-cutwidth.md#a-deletion-parameter-for-path-components-with-ordered-transfers).
 
-These are results on subproblems of the notebook's reduction. They do not resolve P vs NP. Their proofs and finite checks are in Note 06, separate from the Lean coverage listed below.
+These are results on subproblems of the notebook's reduction. They do not resolve P vs NP. The linked notes contain proofs and finite checks, separate from the Lean coverage listed below.
 
 ## Research notes
 
@@ -31,6 +32,7 @@ These are results on subproblems of the notebook's reduction. They do not resolv
 | [08 — Dual rank on one cycle](research/08-connected-dual-rank.md) | Exponential matchgate rank for the equality signature on one alternating-target cycle | Eight port orders and 4,160 projected coefficients |
 | [09 — Planar alternating target](research/09-planar-alternating.md) | NP- and #P-completeness with a planar numerical-path/selection-cycle union | Exact crossover tables, wheel embeddings and end-to-end integer checks |
 | [10 — Bipartite alternating target](research/10-bipartite-alternating.md) | NP- and #P-completeness with a bipartite numerical-path/selection-cycle union | Exact pin and swap tables, parity checks and unrestricted numerical counts |
+| [11 — Planar bipartite alternating target](research/11-planar-bipartite-alternating.md) | NP- and #P-completeness with both graph restrictions at once | Exact eighteen-column crossover, planar rotations and numerical lifts |
 | [Technical appendix (PDF)](research/technical-appendix.pdf) | Expanded selector gadgets, matchgate arguments, and circuit constructions | Historical experiments are identified in the text |
 
 The notes identify working proof drafts, finite checks, and formally verified results. Independent proof review has not been recorded.
