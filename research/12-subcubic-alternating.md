@@ -688,3 +688,74 @@ print({'faces':faces,'split_instances':split_cases,'subsets':tests,'lifts':lifts
 ~~~
 
 </details>
+
+
+## A two-half count for shared matchings
+
+For the bipartite shared-matching class above, deterministic meet-in-the-middle improves the counting and decision time to \(O^*(2^{N/4})\), at the cost of a table. More finely, let \(w\) be the number of inter-pair selection wires crossing the middle of the **numerical** order. The working space is \(O^*(2^{\min(\lfloor m/2\rfloor,w+1)})\), where \(m=(N-2)/2\). The previous \(O^*(2^{N/3})\) method still guarantees polynomial space for general layouts. Neither result decides whether the whole shared-matching class is polynomial-time.
+
+Fix one admissible bottom and top setting \((\beta,u,v,\gamma)\), as above. Cut the \(m\) pairs in numerical order, with \(k=\lfloor m/2\rfloor\) on the left. On the left enumerate the \(2^k\) assignments of incoming selector bits \(a_i\). Scan forward from \(\beta\): each \(a_i\) and its incoming carry determine both its outgoing bit \(b_i=\operatorname{NOR}(a_i,c_i)\) and its outgoing carry \(d_i=1\oplus a_i\oplus c_i\). Reject an assignment if it disagrees with any selector wire internal to the left half or with an incident singleton's fixed bit. For each survivor, put one count into the table at the key consisting of the middle carry and the bit on each of the \(w\) crossing wires, in a fixed order. Read a wire's bit at whichever endpoint is in the left half, using the input bit at its head or the output bit at its tail.
+
+On the right enumerate the \(2^{m-k}\) incoming-selector assignments and scan **backward** from \(\gamma\). Knowing \(a_i\) and \(d_i\) fixes \(c_i=1\oplus a_i\oplus d_i\), and then fixes \(b_i\) by the same NOR rule. Perform the corresponding right-half wire and singleton checks. For each survivor add the count stored for its key. For an empty selector chain, enforce equality of its two singleton bits before either scan.
+
+A matched key reconciles the only numerical carry at the cut and every crossing selector wire, in either selector direction. Together with the local checks this recovers all equations of the instance; the pair table recovers the unique internal choices. Conversely, every valid subset gives one setting and exactly one pair of surviving half assignments with equal keys. Thus multiplicities are retained and no subset is counted twice. A binary trie on the \(w+1\) key bits supports deterministic polynomial work per candidate; its number of leaves is at most \(\min(2^k,2^{w+1})\). Counts have \(O(N)\) bits. The two scans cost \(O^*(2^{\lceil m/2\rceil})\) in all, and the space is polynomial whenever \(w=O(\log N)\). For the planar subclasses the separate separator bound remains preferable in the general asymptotic comparison.
+
+The following function can be inserted into the shared-overlap JavaScript checker above. Add `assert(splitCount(A,B,n)===BigInt(s.length),'split count');` immediately after `const s=solve(A,B,n);` in its test function. It agreed on all 1,787 legal layouts, including the 1,648 independently checked against unrestricted integer meet-in-the-middle and 139 larger checks up to 40 columns.
+
+<details>
+<summary>Executable two-half counter (JavaScript)</summary>
+
+~~~js
+function splitCount(A,B,n){
+ const k=n>>1, X=new Uint8Array(n), Y=new Uint8Array(n);
+ const edges=[A,B].flatMap(C=>C.slice(1).map((v,j)=>[C[j],v]));
+ const split=edges.filter(([u,v])=>(u<k)!==(v<k));
+ const local=[edges.filter(([u,v])=>u<k&&v<k),edges.filter(([u,v])=>u>=k&&v>=k)];
+ let total=0n;
+ for(const beta of [0,1])for(const u of [0,1])for(const v of [0,1]){
+  const gamma=1-u-v;
+  if(gamma<0||(!A.length&&u!==beta)||(!B.length&&v!==beta))continue;
+  const ends=[[A,u],[B,v]], left=[];
+  function visit(side,mid){
+   for(const [C,f] of ends)if(C.length){
+    const j=C[0],h=C[C.length-1];
+    if(Number(j>=k)===side&&X[j]!==beta)return;
+    if(Number(h>=k)===side&&Y[h]!==f)return;
+   }
+   for(const [i,j] of local[side])if(Y[i]!==X[j])return;
+   let key=String(mid);
+   for(const [i,j] of split)key+=Number(i>=k)===side?Y[i]:X[j];
+   let node=left;
+   for(const digit of key){
+    const j=Number(digit);
+    if(!node[j]){
+     if(side===1)return;
+     node[j]=[];
+    }
+    node=node[j];
+   }
+   if(side===0)node[2]=(node[2]??0n)+1n;
+   else total+=node[2]??0n;
+  }
+  function forward(i,c){
+   if(i===k){visit(0,c);return;}
+   for(let a=0;a<2;a++){
+    X[i]=a;Y[i]=Number(!(a||c));
+    forward(i+1,1^a^c);
+   }
+  }
+  function backward(i,d){
+   if(i<k){visit(1,d);return;}
+   for(let a=0;a<2;a++){
+    const c=1^a^d;
+    X[i]=a;Y[i]=Number(!(a||c));
+    backward(i-1,c);
+   }
+  }
+  forward(0,beta);backward(n-1,gamma);
+ }
+ return total;
+}
+~~~
+
+</details>
