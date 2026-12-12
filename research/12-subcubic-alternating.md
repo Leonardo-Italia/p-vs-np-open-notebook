@@ -977,3 +977,51 @@ for(const [j,O] of orders.entries()){
 ~~~
 
 </details>
+
+## A local obstruction to parity and matchgates
+
+The four-leg signature of an isolated shared pair cannot be made even or odd by independently changing the binary basis on each of its four legs (over the complex numbers, or any field of characteristic different from two). In particular, changing the bases of the carry and selector wires cannot make the **individual pair** a matchgate signature: fixed support parity is necessary for such signatures, regardless of the port order. See [Cai and Gorenstein, *Matchgates Revisited*, Section 2](https://theoryofcomputing.org/articles/v010a007/). This only rules out this local strategy; it does not rule out grouping factors, other algorithms, or transformations that are not independent invertible changes of the four binary bases.
+
+In the order \((c,a,d,b)\), the equation \(d-c=a+2b-1\) gives the support \(0011,0100,1000,1110\), with every coefficient one. Flip the first, second, and fourth bits. In this basis let the tensor be
+\[
+  T=|1110\rangle+|1001\rangle+|0101\rangle+|0011\rangle .
+\]
+There are three weight-two terms, one on each of the first three legs paired with the fourth. The remaining term uses all of the first three legs without the fourth. The same argument applies to the opposite phase by the previously described bit complementation.
+
+**All product symmetries.** Suppose invertible matrices \(P_1,\ldots,P_4\) satisfy \((\bigotimes_i P_i)T=\lambda T\) for some nonzero \(\lambda\). For each pair \((i,4)\), \(i=1,2,3\), contract those two legs with a covector and regard the result as a linear map to the other two legs. The \(00\) column vanishes. The other three columns are independent: up to exchanging the first three legs, they are \(|01\rangle+|10\rangle, |11\rangle, |00\rangle\), respectively for columns \(01,10,11\). Thus each kernel is the line spanned by \(\langle00|\). The product symmetry preserves each such kernel under composition with \(P_i\otimes P_4\). Since the spanning covector is decomposable, the \(\langle0|\) line on each of the four legs is preserved. Therefore every \(P_i\) is lower triangular.
+
+Up to nonzero local scalars write \(P_i=\left(\begin{smallmatrix}1&0\\r_i&s_i\end{smallmatrix}\right)\), \(s_i\ne0\). Comparing the three weight-two coefficients gives \(\lambda=s_1s_4=s_2s_4=s_3s_4\), so \(s_1=s_2=s_3=s\). The coefficient of \(1110\) gives \(\lambda=s^3\), because the three weight-two terms already contain the fourth leg and cannot contribute there. Consequently \(s_4=s^2\). The three weight-three coefficients that contain the fourth leg must vanish; they give \(r_1+r_2=r_1+r_3=r_2+r_3=0\). Since the characteristic is not two, \(r_1=r_2=r_3=0\). Finally the coefficient of \(1111\) is \(s^3r_4\) and must vanish, giving \(r_4=0\). Conversely, these diagonal matrices do multiply every supported entry by \(s^3\). This lists the entire product symmetry group modulo the four local scalars.
+
+If a change of basis made \(T\) supported on a single parity, the transformed tensor would be an eigenvector of \(Z^{\otimes 4}\) for \(Z=\operatorname{diag}(1,-1)\). Conjugating back would give a product symmetry with local eigenvalue ratio \(-1\) on **every** leg. The ratios in the classification are \(s,s,s,s^2\), so the first three would require \(s=-1\) and the fourth would then have ratio \(+1\), a contradiction. The surviving symmetry is a weighted one: each supported tuple has weight \(3\) when the fourth leg is counted twice.
+
+The proof is algebraic. As separate checks below, exhaust all \(24^4=331776\) projective matrix tuples over \(\mathbb F_3\) and all \(20^4=160000\) lower-triangular projective tuples over \(\mathbb F_5\), finding precisely the predicted \(2\) and \(4\) symmetries respectively.
+
+<details>
+<summary>Finite-field cross-check (JavaScript)</summary>
+
+~~~js
+const support=[14,9,5,3], bits=(n,i)=>n>>(3-i)&1;
+const check=p=>{
+ const G=[];
+ for(let a=0;a<p;a++)for(let b=0;b<p;b++)for(let c=0;c<p;c++)for(let d=0;d<p;d++){
+   const k=[a,b,c,d].find(x=>x);if((p>3 && b!==0)||k!==1 || (a*d-b*c)%p===0)continue;
+   G.push([a,b,c,d]);
+ }
+ const out=[];
+ for(const a of G)for(const b of G)for(const c of G)for(const d of G){
+   const f=n=>support.reduce((s,k)=>s+a[2*bits(n,0)+bits(k,0)]*
+     b[2*bits(n,1)+bits(k,1)]*c[2*bits(n,2)+bits(k,2)]*
+     d[2*bits(n,3)+bits(k,3)],0)%p;
+   const lead=f(14);
+   if(!lead||f(9)!==lead||f(5)!==lead||f(3)!==lead)continue;
+   if(Array.from({length:16},(_,i)=>i).some(i=>!support.includes(i)&&f(i)))continue;
+   out.push([a,b,c,d]);
+ }
+ if(out.length!==p-1 || out.some(([a,b,c,d])=>[a,b,c,d].some(([x,y,z,t],i)=>
+ x!==1||y||z||t!==(i===3?a[3]**2%p:a[3]))))throw Error("unexpected stabilizer");
+ console.log({p,localMatrices:G.length,productTuples:G.length**4,projectiveSymmetries:out.length});
+};
+check(3);check(5);
+~~~
+
+</details>
