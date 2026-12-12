@@ -133,3 +133,130 @@ console.log({rotations,checked,bip,trials,lifts,exact,positive,maxWidth});
 ~~~
 
 </details>
+
+
+## When shared edges form a matching
+
+Require bipartiteness, maximum simple degree three, and assume the common edges of the numerical path and the selection cycle form a matching. The degree-three hardness construction above does not satisfy this last requirement. In this more restricted class, an exact prefix formulation gives deterministic decision and counting in \(O^*(2^{N/3})\) time and polynomial working space, where \(O^*\) suppresses polynomial factors. This does not classify the class as polynomial-time or hard. If the graph is also planar, the separator algorithm in Note 11 is asymptotically better.
+
+Every interior numerical vertex needs at least one incident common edge, since otherwise it has four distinct neighbors. A matching of the numerical path covering all interior vertices is a tiling by consecutive pairs, with any unpaired positions confined to the two endpoints. With even \(N\) it either covers both endpoints or neither. Covering both forces the two highest columns to be paired, giving a forbidden weight larger than the alternating target. Thus there are two singletons \(0,N-1\) and \(m=(N-2)/2\) common pairs \((1,2),(3,4),\ldots,(N-3,N-2)\).
+
+Split the selection cycle at the two singletons into two paths, each directed from \(0\) to \(N-1\). On either path each pair is traversed from its low position to its high position. In fact the path starts at an even singleton and each selection edge must cross parity, so it first enters the odd low endpoint of a pair and then exits its even high endpoint; repeat. A direct singleton-to-singleton edge gives an empty chain of pairs and is allowed.
+
+Write \(a,b\) for the selection inputs and outputs of a pair and \(c,d\) for its numerical carries. Its phase is \(1,0\). With internal choice \(x\) and carry \(e\), its column equations are
+\[
+ a+x+c=1+2e,\qquad x+b+e=2d.
+\]
+There are only four solutions on the boundary, one for each \((a,c)\). Their outputs are \(b=\operatorname{NOR}(a,c)\), \(d=1\mathbin{\oplus}a\mathbin{\oplus}c\), and \(x=d\). Equivalently, for binary \(a,b,c,d\) the relation is exactly
+\[
+ d-c=a+2b-1.
+\]
+To see the reverse implication, check \((a,b)=(0,0),(0,1),(1,0),(1,1)\): the first forces the carry to go from one to zero, the second from zero to one, the third keeps it unchanged, and the last is impossible. Thus if the boundary settings are known, the internal bits are unique. In particular two consecutive incoming selection ones on either path are impossible.
+
+At the bottom singleton both path bits and the numerical carry out must be the same bit \(\beta\): this is the equation of the zero target with no input carry. Let \(u,v\) be the path bits at the high singleton and \(\gamma\) its incoming numerical carry. Its target one and zero carry out require \(u+v+\gamma=1\). An empty path's end bit equals \(\beta\). Let \(P=\sum a\) and \(Q=\sum b\) over all pairs. The two paths give \(Q-P=u+v-2\beta\), and summing the numeric differences gives \(\gamma-\beta=P+2Q-m\). Hence
+\[
+ P=(m-2)/3+\gamma+\beta.
+\]
+In particular \(m\equiv2\pmod3\), or \(N\equiv0\pmod6\), is necessary but not sufficient.
+
+Fix one of the at most six settings of \(\beta,u,v,\gamma\). Enumerate the sets of \(P\) pairs whose incoming choices are one, with no neighbors on either selection chain. The first pair of each nonempty chain must agree with \(\beta\). Every outgoing choice is then fixed by that chain's next input or its final bit. Scan the pairs in **numerical** order, starting at \(\beta\), adding \(a+2b-1\) at each step. Accept exactly when every carry stays in \(\{0,1\}\) and the final one is \(\gamma\). The reverse argument for the pair equation yields a unique integer witness and proves that the count is exact; no two enumerated settings encode the same subset.
+
+Insert one dummy unselected position between the chains to inject the candidates into independent sets of size \(P\) in a path on \(m+1\) vertices. The number of these is \(\binom{m+2-P}{P}\): compress one compulsory gap after each selected position except the last. Enumerate these directly with polynomial delay, rejecting those selecting the dummy or violating the fixed first bits. Since \(P=m/3+O(1)\), the size bound is \(2^{2m/3+O(1)}=O(2^{N/3})\). Only a current candidate and its scan are needed in memory. This improves the generic meet-in-the-middle exponent in this special class; it does not assert optimality.
+
+The following checker independently exhausts all boundary settings and compares unrestricted integer counts for 1,648 legal small layouts. It also checks 139 larger layouts (up to 40 columns), in total reconstructing 727 exact witnesses. At width 12 the orders \((0,11,8,7,10,9,6,5,2,1,4,3)\) and \((0,3,4,7,8,11,2,1,6,5,10,9)\) have respectively five and zero solutions, despite both passing the modular condition. The checker stores the small sample's witnesses for explicit verification; the counting algorithm can stream them.
+
+<details>
+<summary>Executable paired overlap checker (JavaScript)</summary>
+
+~~~js
+const assert=(x,m)=>{if(!x)throw Error(m)};
+const range=n=>Array.from({length:n},(_,i)=>i), bit=i=>1n<<BigInt(i);
+const target=n=>2n*(bit(n)-1n)/3n;
+function weights(p){return p.map((a,i)=>bit(a)+bit(p[(i+1)%p.length]));}
+function layout(A,B,n){
+ return [0,...A.flatMap(i=>[2*i+1,2*i+2]),2*n+1,...B.slice().reverse().flatMap(i=>[2*i+2,2*i+1])];
+}
+for(let a=0;a<2;a++)for(let c=0;c<2;c++)for(let b=0;b<2;b++)for(let d=0;d<2;d++){
+ let n=0;
+ for(let x=0;x<2;x++)for(let m=0;m<2;m++)if(a+x+c===1+2*m && x+b+m===2*d){assert(x===d,'internal choice');n++;}
+ assert(n===Number(b===Number(!(a|c))&&d===(1^a^c)),'block truth table');
+}
+function solve(A,B,n){
+ const out=[],K=n+1,X=Array(n).fill(0);
+ for(const beta of [0,1]) for(const u of [0,1])for(const v of [0,1]){
+  const end=1-u-v;if(end<0||(!A.length&&u!==beta)||(!B.length&&v!==beta))continue;
+  const P=(n-2)/3+end+beta;if(P<0||!Number.isInteger(P))continue;
+  const path=[...A,-1,...B], first=new Set([A[0],B[0]]);
+  const positions=[];
+  function go(next,left){
+   if(left===0){
+    X.fill(0);
+    for(const i of positions){if(path[i]<0)return;X[path[i]]=1;}
+    for(const g of first)if(g!==undefined&&X[g]!==beta)return;
+    const Y=Array(n),V=Array(n);let c=beta;
+    for(const [C,f] of [[A,u],[B,v]])C.forEach((g,j)=>Y[g]=j+1<C.length?X[C[j+1]]:f);
+    for(let g=0;g<n;g++){c=c+X[g]+2*Y[g]-1;if(c<0||c>1)return;V[g]=c;}
+    if(c===end)out.push({beta,u,v,X:X.slice(),Y,V});
+    return;
+   }
+   for(let j=next;j<=K-2*left+1;j++){positions.push(j);go(j+2,left-1);positions.pop();}
+  }
+  go(0,P);
+ }
+ return out;
+}
+function lift(A,B,n,witness){
+ const p=layout(A,B,n),labels=new Map(),add=(i,j,v)=>{labels.set(i<j?i+','+j:j+','+i,v);};
+ const {beta,X,Y,V}=witness;
+ for(const chain of [A,B]){
+  let tail=0,a=beta;
+  chain.forEach(v=>{
+   assert(a===X[v],'path signal');
+   add(tail,2*v+1,a);add(2*v+1,2*v+2,V[v]);tail=2*v+2;a=Y[v];
+  });
+  add(tail,2*n+1,a);
+ }
+ return p.reduce((o,a,i)=>{const b=p[(i+1)%p.length];return o+BigInt(labels.get(a<b?a+','+b:b+','+a))*(bit(a)+bit(b));},0n);
+}
+function mitm(w,t){
+ const sums=a=>{let b=[0];for(const x of a)b=b.concat(b.map(y=>y+Number(x)));return b;};
+ const h=w.length>>1,A=sums(w.slice(0,h)),B=sums(w.slice(h)),M=new Map();
+ for(const x of A)M.set(x,(M.get(x)??0)+1);
+ return B.reduce((s,x)=>s+(M.get(Number(t)-x)??0),0);
+}
+function valid(p){
+ const n=p.length,g=Array.from({length:n},()=>new Set());
+ const link=(u,v)=>{g[u].add(v);g[v].add(u);};
+ for(let i=1;i<n;i++)link(i-1,i);
+ const shared=new Set();
+ p.forEach((v,i)=>{const u=p[(i+1)%n];assert((u^v)&1,'bipartite');link(v,u);
+    if(Math.abs(v-u)===1)shared.add(Math.min(v,u));
+ });
+ return shared.size===(n-2)/2&&Math.max(...g.map(x=>x.size))<=3;
+}
+const contrasted={};let tested=0,exact=0,yes=0,no=0,max=0,sat=0,large=0,maxCount=0,example=null;
+function test(A,B,e){
+ const n=A.length+B.length,p=layout(A,B,n),w=weights(p),t=target(p.length);
+ assert(new Set(p).size===p.length,'cycle');
+ if(!valid(p)||w.some(x=>x>=t))return;
+ tested++;max=Math.max(max,p.length);
+ const s=solve(A,B,n);if(n===5)contrasted[s.length? 'positive':'zero']??={p,count:s.length};sat+=s.length;if(s.length>maxCount){maxCount=s.length;example={A,B};}
+ if(e){assert(mitm(w,t)===s.length,'unrestricted count');exact++;}else large++;
+ if(s.length){s.forEach(x=>assert(lift(A,B,n,x)===t,'integer witness'));yes++;}else no++;
+}
+function perm(a,i,callback){
+ if(i===a.length)return callback(a);
+ for(let j=i;j<a.length;j++){[a[i],a[j]]=[a[j],a[i]];perm(a,i+1,callback);[a[i],a[j]]=[a[j],a[i]];}
+}
+for(let n=1;n<=6;n++)perm(range(n),0,p=>{for(let k=0;k<=n;k++)test(p.slice(0,k),p.slice(k),true);});
+let seed=246236930;
+const random=k=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%k;};
+for(let j=0;j<600;j++){
+ const n=7+random(13),p=range(n);
+ for(let i=n-1;i>0;i--){const k=random(i+1);[p[i],p[k]]=[p[k],p[i]];}
+ const k=j%2?j%3:random(n+1);test(p.slice(0,k),p.slice(k),n<=10);
+}
+console.log({tested,exact,large,yes,no,sat,max,maxCount,example,contrasted});
+~~~
+
+</details>
