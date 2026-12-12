@@ -201,3 +201,135 @@ print(dict(unprofiled=cases,positive=positive))
 ~~~
 
 </details>
+
+
+## A conditional square-root running-time boundary
+
+Write \(M\) for the number of columns and \(L\) for the bit length of the explicit integer instance. For the simultaneous planar and bipartite restriction, decision and exact counting admit deterministic time \(2^{O(\sqrt M)}\operatorname{poly}(L)\). **If the Exponential Time Hypothesis (ETH) holds**, neither problem admits deterministic time \(2^{o(\sqrt M)}\operatorname{poly}(L)\). This conditional statement concerns the exponential scale, not the constant in its exponent. It makes no claim that ETH has been proved.
+
+**Upper bound.** The carry equations are a constraint network on the planar union graph. Each vertex is incident to at most four binary wires, retaining both variables if a carry and a selection edge have the same endpoints. The [Lipton–Tarjan separator theorem](https://doi.org/10.1137/0136016) partitions every planar residual graph into a separator of size \(O(\sqrt m)\) and components of at most \(2m/3\) vertices. Precompute this recursion tree, stopping at singleton vertices. At a node with a fixed set of incoming boundary bits, enumerate the still-unfixed bits incident to its separator and check the separator equations. For a surviving assignment multiply the exact counts of the detached components, and sum over surviving assignments. Each full witness is counted once because it determines the separator bits. A given node can be visited at most \(2^{O(\sum_i\sqrt{(2/3)^iM})}=2^{O(\sqrt M)}\) times, counting all ancestor and current separator choices; there are \(O(M)\) nodes. The counters have polynomial bit length because the network contains \(O(M)\) Boolean wires. Decision can test whether the same count is nonzero.
+
+**A linear-size sparse source.** To use ETH one must control the size of the cubic positive exact-one instance, not just cite its NP-completeness. The following two elementary steps give an explicit linear bound.
+
+1. For a 3-CNF on \(n\) variables and \(m\) clauses, introduce \(x\) and its companion \(\bar x\), and add \(E(x,\bar x,F)\), where \(E\) means exactly one true and \(E(F,F,T)\) forces \(F=0,T=1\). For each source clause \(L_1\vee L_2\vee L_3\) add a selector \(u_i\) for each literal and an exactly-one clause on the selectors. Enforce \(u_i\le L_i\) by \(E(u_i,\bar L_i,z_i)\), with a private slack. For every \(j<i\), enforce \(u_i\le1-L_j\) by \(E(u_i,L_j,w_{ij})\), also with a private slack. Here every \(L_i\) or \(\bar L_i\) is represented by its corresponding positive companion variable. Exactly the first true literal can be selected; all slacks and selectors are then unique. Short source clauses use fewer selectors or may have a repeated literal for padding. This gives a positive exact-one formula with at most \(C=1+n+7m\) clauses and the same count. Repeated occurrences in a source exact-one clause are allowed at this step.
+2. Make three copies of every clause. Replace each literal occurrence in these copies by its own variable. For an original exact-one variable with \(k\) occurrences before triplication, its \(3k\) copies are the distinct edges of any connected cubic multigraph on \(2k\) auxiliary vertices: use an even cycle plus a perfect matching of consecutive pairs, allowing parallel edges (at \(k=1\) use three parallel edges). For the three incident copies \(e_1,e_2,e_3\) at each such vertex, use three clauses \(E(e_i,a,b)\), \(i=1,2,3\), with a fresh pair \(a,b\). The shared auxiliary pair forces all three copies equal. This extends the two-clause equality pattern of [Moore–Robson](https://arxiv.org/abs/math/0003039); see also [Döcker et al., §3](https://arxiv.org/html/2611.31145v1#S3) for a different parsimonious cubic regularization that additionally partitions the clauses. Connectivity forces all copies of the original variable equal. Each copy occurs once in a replicated source clause and once at each of its two equality endpoints; every auxiliary \(a,b\) appears exactly three times. Thus the output has \(21C\) variables and \(21C\) clauses, all with three distinct names. At an equality vertex with common value one there is one auxiliary completion, and with value zero there are two. Every satisfying positive source assignment has exactly \(2C\) false literal occurrences, so it has \(4C\) zero-valued equality vertices. The exact multiplicity of the map is therefore the same for every witness, \(2^{4C}\). This step is decision-preserving and count-preserving after division by this explicit factor, not parsimonious.
+
+Apply the bipartite reduction of Note 10 to the cubic result, then the planar compiler above. The first uses \(O(n+m)\) columns, the second at most \(O((n+m)^2)\). By the [sparsification lemma of Impagliazzo, Paturi and Zane](https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf), a deterministic \(2^{o(n+m)}\)-time algorithm on 3-CNF, even restricted to \(m=O(n)\) with any fixed sparsification density, would contradict ETH. More explicitly, choose the sparsification budget smaller than the positive ETH exponent; each of the at most \(2^{\epsilon n}\) sparse instances has final width \(O_\epsilon(n^2)\), so a \(2^{o(\sqrt M)}\operatorname{poly}(L)\) solver decides it in \(2^{o(n)}\) for fixed \(\epsilon\). This contradicts ETH for decision, and an exact counting solver decides by testing positivity. The same size calculation *without* the planar compiler gives a conditional \(2^{o(M)}\) lower bound for the bipartite-only class.
+
+For the specified explicit binary input, \(L=\Theta(M^2)\): above, no integer needs more than \(M\) bits; below, summing \(\max(i,j)\ge(i+j)/2\) over the selection cycle's weights counts every column index twice on the right. Thus the same simultaneous planar/bipartite boundary can be stated as \(2^{O(L^{1/4})}\) up to polynomial factors, and no \(2^{o(L^{1/4})}\operatorname{poly}(L)\) under ETH. Different succinct encodings would need a separate analysis.
+
+**Checks.** An independent exact-one counter with unit propagation and component factoring verifies the first-true translator on 200 signed formulas. It verifies the cubic multiplicity on 120 small positive formulas, including repeated occurrences, and checks three complete signed-to-cubic counts. The structural degree and size checks cover 200 complete reductions up to 1,344 cubic variables. These checks audit the sparse-source map, not the ETH assumption.
+
+<details>
+<summary>Executable sparse-source checks (JavaScript)</summary>
+
+~~~js
+function positive(n,F){
+ let N=2*n;const make=()=>++N;
+ const z=make(),o=make(),C=[[z,z,o]];
+ for(let x=1;x<=n;x++)C.push([x,n+x,z]);
+ const lit=x=>x>0?x:n-x,neg=x=>lit(-x);
+ for(const A of F){
+  const u=A.map(make);C.push(u);
+  for(let i=0;i<A.length;i++){
+   C.push([u[i],neg(A[i]),make()]);
+   for(let j=0;j<i;j++)C.push([u[i],lit(A[j]),make()]);
+  }
+ }
+ return {N,C};
+}
+function cubic(N,C){
+ const P=Array.from({length:N+1},()=>[]);
+ let M=0;const G=[];
+ for(let r=0;r<3;r++)for(const row of C){
+  G.push(row.map(x=>{P[x].push(++M);return M;}));
+ }
+ for(let x=1;x<=N;x++){
+  const E=P[x],k=E.length/3,m=2*k;
+  if(!k)throw Error('unused source variable');
+  const R=Array.from({length:m},()=>[]);
+  for(let i=0;i<m;i++) {let e=E[i];R[i].push(e);R[(i+1)%m].push(e);}
+  for(let i=0;i<k;i++){let e=E[m+i];R[2*i].push(e);R[2*i+1].push(e);}
+  for(const T of R){
+   const b=++M,d=++M;
+   if(T.length!==3||new Set(T).size!==3)throw Error('not cubic equality network');
+   for(const e of T)G.push([e,b,d]);
+  }
+ }
+ const degree=new Uint8Array(M+1);
+ for(const q of G){
+  if(q.length!==3||new Set(q).size!==3)throw Error('repeated final literal');
+  for(const x of q)degree[x]++;
+ }
+ if(M!==21*C.length||G.length!==M||degree.slice(1).some(d=>d!==3))throw Error('not cubic');
+ return {N:M,C:G};
+}
+function mass({N,C}){
+ const D=new Int8Array(N+1);D.fill(-1);
+ function count(T,Y){
+  let changed=true;
+  while(changed){
+   changed=false;
+   for(const q of T){
+    let h=0,u=0;for(const x of q){h+=Y[x]===1;u+=Y[x]===-1;}
+    if(h>1||h+u<1)return 0n;
+    if(u&&(h===1||u===1)){for(const x of q)if(Y[x]<0)Y[x]=h===1?0:1;changed=true;}
+   }
+  }
+  const rank=new Uint8Array(N+1);let k=0;
+  T=T.filter(q=>q.some(x=>Y[x]<0));
+  for(const q of T)for(const x of q)if(Y[x]<0)rank[x]++;
+  for(let x=1;x<=N;x++)if(rank[x]&&(k===0||rank[x]>rank[k]))k=x;
+  if(!k)return 1n;
+  // Factor disconnected unassigned parts, which have no choices in common.
+  const owner=new Map(),cnt=Array.from({length:T.length},(_,i)=>i);
+  function root(i){while(cnt[i]!==i)i=cnt[i];return i;}
+  T.forEach((q,i)=>q.forEach(x=>{
+   if(Y[x]>=0)return;
+   if(owner.has(x))cnt[root(owner.get(x))]=root(i);else owner.set(x,i);
+  }));
+  const F=new Map();
+  T.forEach((q,i)=>{let r=root(i);if(!F.has(r))F.set(r,[]);F.get(r).push(q);});
+  if(F.size>1){let z=1n;for(const qs of F.values())z*=count(qs,Y.slice());return z;}
+  const W=Y.slice();Y[k]=0;W[k]=1;
+  return count(T,Y)+count(T,W);
+ }
+ if(new Set(C.flat()).size!==N)throw Error('explicit variable convention');
+ return count(C,D);
+}
+function sat(n,F){
+ let s=0;
+ for(let f=0;f<2**n;f++)if(F.every(q=>q.some(x=>Boolean(f>>(Math.abs(x)-1)&1)===(x>0))))s++;
+ return BigInt(s);
+}
+function eocount(N,C){
+ let s=0;
+ for(let f=0;f<2**N;f++)if(C.every(q=>q.reduce((v,x)=>v+(f>>(x-1)&1),0)===1))s++;
+ return BigInt(s);
+}
+let rng=1895532;
+function random(n){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return(rng>>>7)%n;}
+let trueSigned=0,allSigned=0,smallCubic=0,members=0,signedCubic=0,largest=0;
+for(let k=0;k<200;k++){
+ const n=1+random(7),m=1+random(8),F=Array.from({length:m},()=>Array.from({length:3},()=> (1+random(n))*(random(2)?1:-1)));
+ const P=positive(n,F),z=sat(n,F);
+ if(mass(P)!==z)throw Error('positive translation');
+ trueSigned+=z>0n;allSigned++;
+ if(k<20 && n<=3&&m<=3){
+  const K=cubic(P.N,P.C),w=mass(K);
+  if(w!==z*(1n<<BigInt(4*P.C.length)))throw Error('signed-to-cubic count');
+  signedCubic++;
+ }
+ const K=cubic(P.N,P.C);largest=Math.max(largest,K.N);
+}
+for(let k=0;k<120;k++){
+ const C=Array.from({length:1+random(4)},()=>Array.from({length:3},()=>1+random(6)));
+ const q=[...new Set(C.flat())],D=C.map(row=>row.map(x=>1+q.indexOf(x)));
+ const J=cubic(q.length,D),s=eocount(q.length,D);
+ if(mass(J)!==s*(1n<<BigInt(4*C.length)))throw Error('cubic count');
+ smallCubic++;members+=s>0n;
+}
+print({allSigned,trueSigned,smallCubic,members,signedCubic,largest});
+~~~
+
+</details>
