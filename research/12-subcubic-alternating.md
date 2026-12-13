@@ -2193,3 +2193,113 @@ console.log({census,positive18:trans(P18),largeColumns:big.length});
 ~~~
 
 </details>
+
+## Count by affine closure and a cover of the nonlinear columns
+
+The number of numerical local minima is not a lower bound on counting
+time, even on the family that attains the corresponding witness bound.
+There is another parameter computed from the actual target and from
+linear implications between carry and selector bits.
+
+Use one binary variable per selector edge and \(N-1\) for the numerical
+carries; the two outside carries are zero. Keep parallel selector and
+carry wires distinct. For each column its Boolean relation consists of
+the rows of
+\[
+ c+s+r=t+2d
+\]
+where \(t\) is the target bit and the pinned outside carries are
+respected. Any two of the three inputs \(c,s,r\) determine the third by
+parity and then determine \(d\). There are at most four rows before any
+propagation.
+
+**Affine closure.** Start with the full affine space \(A\) of the wire
+bits, incorporating any pins. For each column, discard every allowed
+row not in the projection of \(A\) onto its ports. If the remaining
+set \(R_i\) is empty, the answer is zero. Otherwise intersect \(A\)
+with all affine equations valid on \(R_i\), lifted to the full wire
+space. Repeat until nothing changes. Each step retains every true
+solution. Each effective step lowers dimension, and the projected
+spaces, row membership, and new equations can all be computed by
+Gaussian elimination over \(\mathbb F_2\). Testing the at most sixteen
+linear forms on the four ports suffices to find the new equations. At
+most \(2N-1\) rank increases are possible.
+
+At a fixed point, the local projection is exactly the affine hull of
+\(R_i\): the projection contains \(R_i\) by its definition, and the
+equations of the hull give the reverse inclusion. Thus any column for
+which \(R_i\) is already affine imposes no further restriction in
+\(A\). Call the other \(b\) columns nonlinear. If \(b=0\), there are
+exactly \(2^{\dim A}\) solutions. There is no overcount from carry
+assignments: the selected edges determine carries uniquely with the
+initial carry fixed. The same argument applies to a system after pins.
+
+**Cover the nonlinear columns.** A single pin on either incident
+selector bit leaves at most two rows at its column, since the free
+choice of one other input fixes the final two bits. Thus at a covered
+column, after restricting to a branch and closing again, its allowed
+rows are empty, a singleton, or an affine pair. Columns already affine
+stay affine when their projections are restricted. Pick a maximum
+matching of size \(\nu\) on the selector edges whose endpoints are both
+nonlinear. Use those matching edges and one incident selector edge per
+unmatched nonlinear column as the pin set. There are at most
+\(b-\nu\) such bits. The maximum matching is a union-of-paths-and-cycles
+computation on the selector cycle, not a general graph optimization.
+
+Let \(\rho\) be the dimension of the projection of \(A\) onto those
+pin bits. Enumerate only those \(2^\rho\) assignments (a basis of the
+projection gives them without duplicates). For each assignment
+restrict \(A\), close, and either return zero or count the resulting
+affine space by its dimension. The branches are disjoint and cover all
+solutions. In particular
+\[
+ \rho\le\min(b-\nu,\dim A),\qquad
+ \text{time }2^\rho\operatorname{poly}(N),\qquad
+ \text{working space }\operatorname{poly}(N).
+\]
+No special target bits or plane drawing are needed. One can choose
+between this bound and the preceding local-minimum bound after the
+polynomial preprocessing. This matching is one explicit cover; it is
+not claimed to minimize projection rank among all choices of pins.
+
+**Separation even with exponentially many solutions.** Revisit the
+six-column path \((4,3,0,1,2,5)\) repeated \(k\) times in consecutive
+numerical intervals and closed into a cycle, at the alternating target
+with low bit zero. Here closure alone counts the \(2^k\) solutions.
+In a block with incoming numerical carry zero, let \(a\) be the
+selector bit on \((3,0)\), with local column labels. Starting from the
+lowest column gives these affine implications in order:
+
+| Local column | Selector bit determined there | Outgoing carry |
+|---|---|---|
+| 0 | \((0,1)=a\) | \(a\) |
+| 1 | \((1,2)=1\) | \(a\) |
+| 2 | \((2,5)=1\oplus a\) | \(1\) |
+| 3 | \((3,4)=a\) | \(a\) |
+| 4 | selector edge to preceding block \(=0\) | \(a\) |
+| 5 | selector edge to following block \(=0\) | \(0\) |
+
+Indeed, at column 0 with target zero the two selector bits must
+coincide. At columns 1 and 4 the incoming carry and one selector bit
+coincide; at column 5 those two inputs are complementary. These
+relations leave only two rows in each corresponding restricted
+projection, so each displayed implication is added by affine closure.
+At columns 2 and 3 a known input is already sufficient for the two-row
+argument. The zero carry into the next block proves the claim by
+induction. The closing selector edge agrees with both endpoint
+requirements. Each block has exactly one free bit and no remaining
+nonlinear column. For \(k\ge2\) all weights are below the target, as in
+the earlier construction; the example does not need the shared edges
+to be a matching. This gives polynomial-time exact counting despite
+unbounded local minima and exponentially many witnesses, without
+listing those witnesses.
+
+**Checks.** An implementation using affine row elimination and a
+fixed selector cover agreed with an independent integer-sum
+meet-in-the-middle count on 842 cases, including all targets for
+four small layouts and seeded generated cycles of 3 through 15
+columns. The count used all assignments of the chosen cover for these
+checks, not a rank-based shortcut. The number of selected cover bits
+was checked against exhaustive matching among the nonlinear columns.
+The repeated six-column block had no unresolved nonlinear column and
+dimension exactly \(k\) in seven checks through 288 columns.
