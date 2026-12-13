@@ -1864,3 +1864,86 @@ console.log({tests,positive,maxWidth,nonplanar});
 ~~~
 
 </details>
+
+## Exact periodic count for the fully interlaced ladders
+
+The preceding twisted ladders satisfy an exact dichotomy, not just small column treewidth. For every odd \(m\ge3\), the width-\(2m\) alternating instance has **three** solutions if \(3\mid m\), and **none** otherwise. This yields arbitrarily large positive and negative instances whose crossing graph is a clique. A bounded crossing treewidth is not necessary for a simple count.
+
+**The local transfer.** In pair \(j\) use the even-labeled and odd-labeled column, which are the even and odd physical positions of the pair. Along the numerical path the first edge goes from even to odd within the pair. The next goes from the odd column of pair \(j+1\) to the even column of pair \(j\), with indices modulo \(m\), except for the deleted link between pairs zero and one. Between pairs \(j\) and \(j+1\) both selector edges join opposite parities. Label the state there by \((d,e,f)\): numerical carry from the odd column of pair \(j+1\) to the even column of pair \(j\); selector bit from that even column to the odd column of pair \(j+1\); and the other selector bit, respectively. If the preceding state is \((a,b,c)\), and \(v\) is the carry internal to pair \(j\), the column equations for an arbitrary pair of target bits \(t,u\) are
+\[
+  d+c+e=t+2v,\qquad v+b+f=u+2a.
+\]
+There is at most one possible \(v\) for each pair of states. This defines an \(8\times8\) transfer \(T_{tu}\) with 0/1 entries. Traverse the pairs \(1,2,\ldots,m-1,0\); the cut between zero and one has no numerical edge, so sum only diagonal entries with carry bit zero. This identifies the two real selector bits crossing the cut, while pinning both endpoint carries to zero. It counts subsets exactly even when the target bits vary: each admitted run is one consistent assignment of selector and carry bits, and the carries are uniquely determined by the selectors.
+
+For the alternating target the same matrix \(T=T_{01}\) is used at every pair. In binary-state order \(000,\ldots,111\), the nonempty outgoing sets are \(0\to\{1,6\}\), \(1\to\{2,4\}\), \(2\to0\), \(6\to7\), and \(7\to\{3,5\}\). The only directed cycle is \(0,1,2,0\); its three states all have carry zero. Closed walks of length \(m\) either trace this cycle, one unique walk per start when \(3\mid m\), or do not exist. Paths that leave the cycle cannot return.
+
+**A count-preserving simplification with target defects.** As a matrix, \(T^{k+3}=T^k\) for \(k\ge3\), but not for \(k=2\). Any length-\(k\) walk with \(k\ge3\) starts on the cycle. It either stays there or ends by an exit of length at most three. Inserting a complete rotation before its terminal segment gives the periodicity, with inverse obtained by removing the first three cycle edges. The closed-walk argument only needs eventual cycles, but this stronger identity preserves all open boundary entries, even when surrounded by nonalternating pairs. Therefore in a sequence with \(r\) nonalternating pairs one may shorten each maximal alternating run of length \(k\ge3\) to \(3+((k-3)\bmod 6)\), leaving shorter runs untouched. The resulting product has at most \(r+8(r+1)\) factors and the same count under the cut pin. The period six keeps the ladder's odd pair count unchanged modulo two. For this statement the output is a compressed transfer computation; it need not be interpreted as a legal alternating-target instance when defects are present. No general complexity implication follows.
+
+The checker uses the immediately preceding section's helpers (`ladder`, `supportCount`, `ord`, `assert`). It verifies 144 exact counts by integer enumeration for the three smallest ladders with different target patterns (some repeat), 120 equal **full** boundary-matrix products after shortening, and the closed-form count on larger examples through \(m=2001\).
+
+<details>
+<summary>Executable ladder transfer and tests (JavaScript)</summary>
+
+~~~js
+
+const M=(r,s)=>ord(8).map(i=>ord(8).map(j=>ord(8).reduce((a,k)=>a+r[i][k]*s[k][j],0n)));
+const I=ord(8).map(i=>ord(8).map(j=>BigInt(i===j)));
+function transfer(t,u){
+ return ord(8).map(i=>ord(8).map(j=>BigInt([0,1].some(v=>{
+  const [a,b,c]=[i>>2,i>>1&1,i&1], [d,e,f]=[j>>2,j>>1&1,j&1];
+  return d+c+e===t+2*v&&v+b+f===u+2*a;
+ }))));
+}
+const T=transfer(0,1);
+const P=[I];for(let j=0;j<20;j++)P.push(M(P.at(-1),T));
+assert(JSON.stringify(T.map(a=>a.flatMap((v,i)=>v?[i]:[])))===JSON.stringify([[1,6],[2,4],[0],[],[],[],[7],[3,5]]));
+for(let j=3;j<=17;j++)assert(P[j].every((r,i)=>r.every((v,k)=>v===P[j+3][i][k])));
+assert(P[2].some((r,i)=>r.some((v,j)=>v!==P[5][i][j])));
+function compact(ts){
+ const out=[];let k=0;
+ function flush(){for(let j=0;j<(k<3?k:3+(k-3)%6);j++)out.push([0,1]);k=0;}
+ for(const p of ts){if(p[0]===0&&p[1]===1)k++;else{flush();out.push(p);}}
+ flush();return out;
+}
+const count=(R)=>R.slice(0,4).reduce((s,r,i)=>s+r[i],0n);
+function product(ts){return ts.reduce((a,[r,s])=>M(a,transfer(r,s)),I);}
+function exact(q,targets){
+ const N=q.length, edge=q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%N])));
+ const t=targets.reduce((s,a,i)=>s+(BigInt(a)<<BigInt(i)),0n);
+ let res=0n;
+ for(let a=0;a<2**N;a++){
+  let b=0n;for(let i=0;i<N;i++)if(a>>i&1)b+=edge[i];
+  if(b===t)res++;
+ }
+ return res;
+}
+let tests=0;
+for(const m of [3,5,7]){
+ const [q]=ladder(m),N=2*m;
+ for(let d=0;d<48;d++){
+  const t=ord(N).map(i=>i&1);
+  if(d){t[(5*d+1)%N]^=1;if(d%3===0)t[(7*d+3)%N]^=1;}
+  // The missing carry is between pairs 0 and 1: label pair order 1,2,...,0.
+  const ts=ord(m).map(j=>(j+1)%m).map(j=>{
+   const a=q[j],b=q[j+m];
+   return a%2?[t[b],t[a]]:[t[a],t[b]];
+  });
+  assert(count(product(ts))===exact(q,t));tests++;
+ }
+}
+for(const m of [3,5,7,9,21,23,45,93,189,381,383,2001]){
+ const ts=ord(m).map(()=>[0,1]);assert(count(product(compact(ts)))===(m%3===0?3n:0n));
+ if(m<=381){const [q,o]=ladder(m);assert(count(product(compact(ts)))===supportCount(q,o)[0]);}
+}
+// Random-looking fixed defects and long stretches: compare entire matrices.
+for(let j=0;j<120;j++){
+ const ts=ord(41+j).map(()=>[0,1]);
+ ts[3+j%19]=[j%2,j%2];ts[28+j%8]=[1,0];
+ const a=product(ts),b=product(compact(ts));
+ assert(a.every((r,i)=>r.every((v,j)=>v===b[i][j])));
+}
+console.log({countsAgainstIntegerEnumeration:tests,matrixCompressions:120});
+
+~~~
+
+</details>
