@@ -2303,3 +2303,103 @@ checks, not a rank-based shortcut. The number of selected cover bits
 was checked against exhaustive matching among the nonlinear columns.
 The repeated six-column block had no unresolved nonlinear column and
 dimension exactly \(k\) in seven checks through 288 columns.
+
+## Count by the residual quadratic span
+
+Linear information can be obtained by combining different columns,
+even after the local affine-hull rule stops. An exact polynomial-space
+algorithm has time \(2^r\operatorname{poly}(N)\), where \(r\) is the
+dimension of the span of the remaining quadratic parts after the
+linear consequences described below have been removed. The algorithm
+does not require alternation or any graph restriction.
+
+**Boolean equations.** In column \(i\) let \(c_i\) be the incoming
+carry and \(s_i,r_i\) its two selector bits. Over \(\mathbb F_2\), the
+integer equality \(c_i+s_i+r_i=t_i+2c_{i+1}\) is equivalent to
+\[
+ c_i+s_i+r_i=t_i,\qquad
+ c_{i+1}=c_i s_i+(1+t_i)(c_i+s_i).
+\]
+The first equation fixes the third input from any chosen two. For
+\(t_i=1\) the resulting carry is the AND of those two, and for
+\(t_i=0\) it is their OR. This also explains why the second relation
+can use any two inputs if parity is imposed. Substitute
+\(c_i=t_i+s_i+r_i\) for each incoming carry, impose \(c_0=0\) and use
+\(c_N=0\) in the final column. Now only the \(N\) selector bits
+remain, with one affine equation and at most \(N\) equations of
+degree two. All polynomials are square-free since \(x^2=x\) on
+Boolean inputs. Every zero of this system is a solution of the original
+instance, with unique carries.
+
+**Remove shared quadratic terms.** Represent the current affine
+space by free coordinates \(z\). Row-reduce the equations on
+square-free quadratic monomials, carrying their affine parts along.
+Every row with zero quadratic part is an affine equation (or an
+inconsistency). Restrict to those affine equations by substitution and
+repeat, as some earlier quadratic terms may now cancel. Any
+nonredundant restriction lowers dimension, so this takes polynomial
+time. At stability keep the \(r\) equations \(q_1(z),\ldots,q_r(z)\)
+whose quadratic parts are independent. In the current coordinates the
+rank is independent of the choice of affine parametrization:
+an invertible affine coordinate change induces an invertible linear
+map on degree-at-most-two functions modulo affine functions.
+This procedure does not purport to find all affine consequences.
+The local affine-hull rule can also supply affine equations before
+or between these passes.
+
+**Count without guessing coordinates.** On the final affine space
+of dimension \(d\), use the character expansion
+\[
+ \#\{z:q_i(z)=0\ \forall i\}
+ =2^{-r}\sum_{\lambda\in\mathbb F_2^r}
+       \sum_{z\in\mathbb F_2^d}(-1)^{\sum_i\lambda_i q_i(z)} .
+\]
+This is the standard character-sum approach to counting zeros of
+quadratic equations; see [Luo and Cheng (2025)](https://doi.org/10.3934/math.2025619)
+for a treatment over finite fields. Here the structural application
+is to the carry/selector equations and to dependencies after
+affine substitution, not a new character identity.
+
+For completeness each inner sum costs polynomial time. If there is a
+cross term \(xy\), write the exponent as
+\(xy+xA(w)+yB(w)+C(w)\) with \(A,B\) affine and \(C\) quadratic. Summing
+over \(x,y\) gives \(2(-1)^{C(w)+A(w)B(w)}\), since for each \(y\)
+the sum over \(x\) vanishes unless \(y=A(w)\). Remove two variables
+and repeat; an affine exponent has sum zero if nonconstant, or
+\(\pm2^j\) in its \(j\) remaining variables otherwise. Integer
+accumulators use polynomially many bits. The algorithm can choose
+between this bound, enumerating the final \(d\) bits, and the previous
+local-minimum and affine-cover bounds.
+
+**Strict separation from local affine propagation.** Take selector
+order \((3,1,2,0)\), target \(14\), and selector bits \(a,b,c,e\) in
+cycle-edge order. All weights \(10,6,5,9\) are below the target.
+Column zero imposes \(e=c\) and sends carry \(c\). Column one then
+imposes \(b=1+a+c\) and sends carry \(ac\). Using parity at column two
+and the carry constraints at the last two columns, the remaining
+system in \(a,c\) is
+\[
+ ac+a=0,\qquad ac+a+c+1=0,\qquad ac=0.
+\]
+To see the middle equation, column two has target bit one and sends
+carry \(bc=ac\) once its parity holds. Column three has target bit one,
+so its parity gives the middle equation; its terminal carry condition
+can use selectors \(a,e=c\), giving the last equation. On the local
+affine space \((a,c)\in\mathbb F_2^2\), the three conditions exclude
+three distinct single points. Each surviving local triple spans its
+whole local projection (the pair of displayed input values
+recovers \(a,c\) in each of columns 1, 2 and 3), so no local affine
+restriction can remove those points. In contrast, taking the XOR of
+the first two equations gives \(c=1\); then the last yields \(a=0\).
+The residual quadratic rank is zero and the unique subset has
+weights \(5,9\). The example uses an arbitrary, nonalternating target;
+no separation on the whole hard restricted class is claimed.
+
+**Checks.** Boolean substitution, reduction on quadratic monomials,
+and exact character summation agreed with independent
+meet-in-the-middle integer sums on 1,080 seeded cycle/target cases
+of 3 through 14 columns, and for all 16 targets of the displayed
+four-column cycle. The single-exponent evaluation separately
+matched direct summation for 260 generated quadratic functions of up
+to twelve variables. These checks do not imply a bound on \(r\) in
+the general case.
