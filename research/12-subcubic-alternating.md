@@ -2403,3 +2403,184 @@ four-column cycle. The single-exponent evaluation separately
 matched direct summation for 260 generated quadratic functions of up
 to twelve variables. These checks do not imply a bound on \(r\) in
 the general case.
+
+
+## Count by interleaving the two selector chains
+
+In the bipartite shared-matching class, exact counting and decision
+take \(O^*(2^{N/4})\) deterministic time **and polynomial working
+space**. This retains the worst-case exponent of the two-half table,
+without that table's space cost, and improves the earlier
+polynomial-space \(O^*(2^{N/3})\) bound. Planarity is not needed; for
+planar inputs the separate separator bound is still stronger in the
+worst case.
+
+**The bits needed for a pair.** Use the two selector chains from the
+bottom to the top singleton and write \(m=(N-2)/2\) for the numerical
+pairs. Enumerate the same at most six boundary settings
+\((\beta,u,v,\gamma)\), with \(u+v+\gamma=1\) and an empty chain's top
+bit equal to \(\beta\). Fix the starting and ending numerical carries
+to \(\beta,\gamma\), respectively. Process pairs in any interleaving
+that preserves the order of each selector chain. At a processed pair
+the incoming selector \(a\) is already determined, either by
+\(\beta\) or by its predecessor. Its lower and upper numerical
+carries \(c,d\) satisfy \(d=1\oplus a\oplus c\). Therefore knowing
+**either** numerical carry determines the other one, and then the
+outgoing selector is \(b=\operatorname{NOR}(a,c)\). Check agreement
+if both carries were already assigned. Check the last outgoing
+selector of each chain against its singleton bit. The internal
+choice and intermediate carry are unique by the pair signature.
+
+Call a pair a source of the interleaving if it is interior in
+numerical order and neither numerical neighbor precedes it in the
+interleaving. The two end pairs have fixed boundary carries and are
+not sources. A non-source needs no guess, because any earlier
+numerical neighbor has already assigned their shared carry. A
+source has no known numerical carry: only its two incident pair
+constraints could have assigned one, and neither of its neighbors
+has been processed. Branch on its lower carry, then apply the pair
+rule. Every solution follows exactly one branch sequence, because
+the full solution determines every guessed carry. Conversely, an
+accepted branch satisfies the pair equations, wire equalities, and
+two singleton conditions, and thus gives exactly one subset. In
+particular, the numerical carry shared by two early scans cannot be
+silently overwritten when they meet.
+
+**Choose the best interleaving without searching all of them.** A
+state \((i,j)\) consists of the processed prefixes of lengths \(i,j\)
+of the two chains. Advance by one pair from either chain. The cost
+is one if that pair is a source and zero otherwise. This cost can
+be evaluated in constant time from its numerical neighbors'
+positions in the two chains. The minimum path cost \(s\) in the
+prefix grid, and an interleaving attaining it, are computed in
+\(O(m^2)\) time and space. This minimizes the number of sources among
+all chain-preserving interleavings, not the actual number of
+branches surviving consistency checks. Two numerically adjacent
+pairs cannot both be sources: the later of them has the earlier
+as a neighbor. Hence the sources form an independent set in the
+path on the \(m-2\) interior pairs, and
+\[
+  s\le \left\lfloor\frac{m-1}{2}\right\rfloor.
+\]
+The full algorithm takes \(O^*(2^s)\) time and polynomial working
+space, using depth-first enumeration with rollback. If \(s=0\),
+there are at most six solutions (at most three if a selector chain
+is empty); there is at most one per boundary setting.
+
+**Separation from a single numerical direction.** In the known
+planar descending-run examples of \(m=6t-1\) pairs, scanning in
+descending numerical order follows the selector chain and has
+\(s=0\), whereas the original selector cycle has \(m\) numerical
+local minima. To separate this scan from run compression, put the
+even-indexed and the odd-indexed pairs on distinct chains, each in
+descending order, indexed from zero. For \(m\ge5\) both chains are
+nonempty, the only common edges are the designated pairs, and every
+weight is below the alternating target. No consecutive numerical
+pairs are linked on a selector chain, so there are \(m\) runs even
+before compression. The original selector cycle has \(m-1\)
+numerical local minima. Nevertheless a descending numerical scan
+preserves both chain orders, so \(s=0\). No planarity assertion is
+needed for this second example.
+
+In the two-chain example the descending scan starts at
+\((\gamma,\beta,\beta)\) and updates a three-bit state
+\((d,a,h)\mapsto(1\oplus a\oplus d,h,\operatorname{NOR}(a,1\oplus a\oplus d))\).
+Here \(h\) is the already available selector bit for the next pair;
+the bit produced by the present pair is used two positions later.
+After \(m\) steps the first bit must be \(\beta\), and the last two
+are the top selector bits, in an order that does not affect their
+sum. The only directed cycle is \(100\to001\to110\to100\); the other
+transitions are \(000\to100,\ 010\to000,\ 011\to010,\ 101\to011,\
+111\to110\). For \(m\ge5\), \(m\equiv2\pmod3\), the valid initial
+states are \(000,011,111\), with final states \(001,110,100\),
+respectively. This gives exactly three solutions. Other widths have
+no solution by the modular condition. Thus the polynomial cases
+are not merely instances detected as empty.
+
+**Checks.** The checker compares the grid optimum with explicit
+enumeration of all interleavings, and the count with independent
+integer subset sums, on 1,761 legal layouts (238 positive), including
+all pair orders and chain splits through six pairs and a seeded sample
+through twelve. This includes 26 two-page layouts. Both growing
+families were checked at seven widths through 768 columns. These
+checks do not affect the proof or imply a better worst-case bound.
+
+<details>
+<summary>Executable interleaving counter and independent checks (JavaScript)</summary>
+
+~~~js
+const assert=(x,m)=>{if(!x)throw Error(m)};
+const range=n=>Array.from({length:n},(_,i)=>i), bit=i=>1n<<BigInt(i);
+const target=n=>2n*(bit(n)-1n)/3n;
+function weights(p){return p.map((a,i)=>bit(a)+bit(p[(i+1)%p.length]));}
+function layout(A,B,n){
+ return [0,...A.flatMap(i=>[2*i+1,2*i+2]),2*n+1,...B.slice().reverse().flatMap(i=>[2*i+2,2*i+1])];
+}
+function plane(p){let e=p.map((a,i)=>[a,p[(i+1)%p.length]].sort((a,b)=>a-b)).filter(([a,b])=>b>a+1);let adj=e.map(([a,b])=>e.map(([c,d],i)=>a<c&&c<b&&b<d||c<a&&a<d&&d<b?i:-1).filter(i=>i>=0));let col=[];for(let i=0;i<e.length;i++)if(col[i]===undefined){col[i]=0;let q=[i];for(let j of q)for(let k of adj[j])if(col[k]===undefined){col[k]=1-col[j];q.push(k)}else if(col[j]===col[k])return false;}return true;}
+function legit(A,B,m){return [A,B].every(v=>!v.length||v[0]!==0&&v.at(-1)!==m-1&&v.every((x,j)=>!j||x!==v[j-1]+1));}
+function mins(o){return o.filter((x,i)=>x<o[(i+o.length-1)%o.length]&&x<o[(i+1)%o.length]).length;}
+let seed=270042153;const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>10)%n};
+function dp(A,B){
+ let m=A.length+B.length,apos=Array(m).fill(Infinity),bpos=Array(m).fill(Infinity);
+ A.forEach((v,i)=>apos[v]=i);B.forEach((v,i)=>bpos[v]=i);
+ let F=Array.from({length:A.length+1},()=>Array(B.length+1).fill(Infinity)),prev=new Map;F[0][0]=0;
+ for(let a=0;a<=A.length;a++)for(let b=0;b<=B.length;b++){
+  const done=v=>apos[v]<a||bpos[v]<b;
+  for(let [v,c,d] of [[A[a],a+1,b],[B[b],a,b+1]])if(v!==undefined){
+   let delta=Number(v>0&&v<m-1&&!done(v-1)&&!done(v+1));
+   if(F[a][b]+delta<F[c][d]){F[c][d]=F[a][b]+delta;prev.set(c+','+d,[a,b,v]);}
+  }
+ }
+ let a=A.length,b=B.length,z=[];while(a||b){let v;[a,b,v]=prev.get(a+','+b);z.push(v);}
+ return [F[A.length][B.length],z.reverse()];
+}
+function count(A,B,p){let m=p.length,who=Array(m),nxt=Array(m),end=Array(m),ans=0n;[A,B].forEach((C,h)=>C.forEach((v,i)=>{who[v]=h;if(i+1<C.length)nxt[v]=C[i+1];else end[v]=h;}));
+for(let beta=0;beta<2;beta++)for(let u=0;u<2;u++)for(let v=0;v<2;v++){let g=1-u-v;if(g<0||(!A.length&&u!==beta)||(!B.length&&v!==beta))continue;
+let C=Array(m+1),X=Array(m);C[0]=beta;C[m]=g;if(A.length)X[A[0]]=beta;if(B.length)X[B[0]]=beta;
+function run(j){if(j===m){ans++;return;}let i=p[j],a=X[i];assert(a!==undefined,'topological');
+let ci=C[i],di=C[i+1];
+for(let c=0;c<2;c++){let d=1^a^c,b=Number(!(a||c));if(ci!==undefined&&c!==ci||di!==undefined&&d!==di)continue;
+if(end[i]!==undefined&&b!==[u,v][end[i]])continue;C[i]=c;C[i+1]=d;if(nxt[i]!==undefined){assert(X[nxt[i]]===undefined,'single input');X[nxt[i]]=b;}
+run(j+1);C[i]=ci;C[i+1]=di;if(nxt[i]!==undefined)X[nxt[i]]=undefined;}
+}
+run(0);}
+return ans;
+}
+function brute(p){let w=weights(p),t=target(p.length),k=w.length>>1;let inc=z=>z.reduce((a,x)=>a.concat(a.map(s=>s+x)),[0n]);
+ let c=0n,d=new Map;for(let v of inc(w.slice(0,k)))d.set(v,(d.get(v)||0n)+1n);for(let v of inc(w.slice(k)))c+=d.get(t-v)||0n;return c;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function costly(p){let m=p.length, seen=new Set,s=0;for(let i of p){if(i>0&&i<m-1&&!seen.has(i-1)&&!seen.has(i+1))s++;seen.add(i);}return s;}
+function allMerges(A,B){
+ let best=Infinity;
+ function rec(i,j,p){if(i+j===A.length+B.length){best=Math.min(best,costly(p));return;}if(i<A.length)rec(i+1,j,p.concat(A[i]));if(j<B.length)rec(i,j+1,p.concat(B[j]));}
+ rec(0,0,[]);return best;
+}
+let checked=0,positive=0,planeCount=0,maxCost=0;
+function test(A,D,m){
+ if(!legit(A,D,m))return;
+ let p=layout(A,D,m),n=p.length;
+ assert(p.length===2*m+2&&new Set(p).size===p.length,'cycle');
+ assert(p.every((v,i)=>(v^p[(i+1)%n])&1)&&weights(p).every(w=>w<target(n)),'parity/base');
+ assert(p.filter((v,i)=>Math.abs(v-p[(i+1)%n])===1).length===m,'shared');
+ let [k,ord]=dp(A,D);
+ assert(k===allMerges(A,D)&&costly(ord)===k&&k<=Math.floor((m-1)/2),'optimization or bound');
+ let got=count(A,D,ord),want=brute(p);
+ assert(got===want,'exact mismatch '+p+' '+got+' '+want);
+ checked++;positive+=+(want>0);planeCount+=+plane(p);maxCost=Math.max(k,maxCost);
+}
+function perms(a){if(a.length===0)return [[]];return a.flatMap((x,k)=>perms(a.filter((_,i)=>i!==k)).map(p=>[x,...p]));}
+for(let m=2;m<=6;m++)for(let o of perms(range(m)))for(let cut=0;cut<=m;cut++)test(o.slice(0,cut),o.slice(cut),m);
+for(let m=7;m<=12;m++)for(let j=0;j<90;j++){let o=shuffle(range(m)),cut=rnd(m+1);test(o.slice(0,cut),o.slice(cut),m);}
+let witnesses=[];
+for(let m of [5,11,23,47,95,191,383]){
+ let A=range(m).reverse(),p=layout(A,[],m);let [s,z]=dp(A,[]);
+ assert(legit(A,[],m)&&plane(p)&&s===0&&mins(p)===m&&count(A,[],z)===3n,'known planar family');
+ let X=A.filter(i=>i%2),Y=A.filter(i=>!(i%2)),q=layout(X,Y,m);let [ss,zz]=dp(X,Y);
+ assert(legit(X,Y,m)&&ss===0&&mins(q)===m-1&&count(X,Y,zz)===3n,'two-chain family');
+ witnesses.push({N:2*m+2,k:m,kTwoChain:m-1,guesses:s,count:3});
+}
+console.log({checked,positive,planeCount,maxCost,witnesses});
+~~~
+
+</details>
