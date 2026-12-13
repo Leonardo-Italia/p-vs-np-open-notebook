@@ -1159,3 +1159,111 @@ console.log({transfers,rankThreeChecks:checks});
 ~~~
 
 </details>
+
+## Compressing parallel runs: period three for counts, six for plane graphs
+
+In the bipartite shared-matching class, divide the \(m\) numerical pairs into maximal runs of consecutive pairs joined at every gap by a backward selector wire. Count an isolated pair as a run of length one. If there are \(r\) runs, there is a parsimonious reduction to at most \(4r\) pairs in the same class. If the input is planar, a slightly longer reduction to at most \(7r\) pairs also preserves planarity. The \(4r\)-pair rule itself need not preserve planarity.
+
+On each of the two directed selector paths, the pairs of a run form one consecutive descending interval. Replace that interval by a descending interval of \(k'\) pairs, allocating the new numerical pair positions in the original run order. Leave length one unchanged. For \(k\ge2\), use \(k'=2+((k-2)\bmod 3)\) in general and \(k'=2+((k-2)\bmod 6)\) to preserve planarity. Preserve every selector connection between intervals and singletons. Keeping length at least two for a nonsingleton run matters: its selector exits at its numerically lowest pair and enters at its highest, so collapsing both endpoints can introduce new common edges. For example, take four descending pairs on one selector path and no pairs on the other; naively replacing the four pairs by one creates both bottom and top common edges.
+
+The new graph is a simple selector cycle with bipartite edges and a numerical path. Its only common edges are the designated pairs. In detail, a selector edge between two runs goes from the **low pair** of the source run to the **high pair** of the destination run, and from a high column to a low column. It could be a common edge only if the source precedes the destination numerically, the intervals touch in numerical order, and both intervals have length one. Those conditions are unchanged. Likewise, the edge from the bottom singleton could become common only if it enters the lowest numerical run and that run is a singleton. The edge into the top singleton could become common only if it leaves the highest run and that run is a singleton. The direct singleton-to-singleton link, if present, is retained. The highest two columns thus have no common edge; the alternating target still exceeds every individual weight. The simple degree bound follows since each nonsingleton column is in a retained shared pair. Maximality is unchanged: a reverse link that could extend a run would already have connected the same two adjacent intervals. Therefore either reduction is idempotent on this ordered representation.
+
+The carry and backward selector bits on a run's boundaries are unchanged as abstract variables. The replacement preserves \(Q^k\) by period three, and every supported boundary setting uniquely determines the internal states in either run. Together with the singleton equations, this gives a bijection of solutions, including the identity on the corresponding external selector bits. No change of numerical scales at the replaced indices is required as extra data: the new weights are defined directly from the renumbered cycle and the new target alternates from column zero.
+
+**Planarity for the period-six rule.** Across each internal gap the numerical edge joins the earlier high column to the later low column; the reverse selector edge joins the earlier low column to the later high column. They are two disjoint connections. Inside any odd-length subrun, these connections form two disjoint zigzag paths, one from its first low column to its last low column, the other from first high to last high. Contract the two paths separately. The shared pair edges give at least one edge between the two remaining vertices; keep just one. All boundary attachments now agree with a single pair. To reach \(k'\) for the period-six rule, perform this contraction on a prefix of \(k-k'+1\) pairs, which is odd; its other \(k'-1\) pairs stay untouched. This proves that the reduced simple graph is a minor of the original. It establishes planarity without needing a rotation system as input.
+
+**Why period three alone is insufficient for plane layouts.** Take \(m=5\), with one selector path visiting all five pairs in numerical reverse order and the other going directly from \(0\) to \(11\). On the selector cycle, the numerical chords \((0,1),(4,5),(8,9)\) can be drawn on one side and \((2,3),(6,7),(10,11)\) on the other. The period-three replacement has two reverse pairs and cycle \((0,3,4,1,2,5)\); its three numerical chords join opposite vertices of this cycle, giving \(K_{3,3}\). Both represent exact counts, but the smaller one is not planar.
+
+Consequently, after polynomial preprocessing, the two-half counter above takes \(O^*(2^{2r})\) time in general. For planar inputs, the separator algorithm in Note 11 takes \(2^{O(\sqrt r)}\operatorname{poly}(N)\) time on the period-six reduction. The parameter here is the number of maximal runs, not the number of shared edges. Neither bound improves the known worst-case width exponent when most runs are short.
+
+The following checker plants descending runs, shuffles them onto the two selector paths, and checks both reductions for legality and idempotence. For small inputs it counts solutions independently by exact integer subset sums. Planarity is tested directly on the Hamiltonian selector cycle: the other edges can be drawn inside or outside, and chords with interlaced endpoints must use opposite sides. Thus the crossing graph of chords must be bipartite and this condition is sufficient.
+
+<details>
+<summary>Executable compression and planarity checks (JavaScript)</summary>
+
+~~~js
+const assert=b=>{if(!b)throw Error("run compression check")};
+const ord=n=>Array.from({length:n},(_,i)=>i);
+const pack=(m,A,B)=>{
+ const one=P=>[0,...P.flatMap(j=>[2*j+1,2*j+2]),2*m+1];
+ return [m,one(A),one(B)];
+};
+function edges(A,B){
+ return [A,B].flatMap(P=>P.slice(1).map((v,i)=>[P[i],v]));
+}
+function legal([m,A,B]){
+ const n=2*m+2;
+ const E=edges(A,B);
+ return E.length===n && [...A.slice(1,-1),...B.slice(1,-1)].sort((a,b)=>a-b).every((v,i)=>v===i+1)
+  && E.every(([a,b])=>(a^b)&1)
+  && E.filter(([a,b])=>Math.abs(a-b)===1).length===m
+  && !E.some(([a,b])=>Math.min(a,b)===n-2&&Math.max(a,b)===n-1);
+}
+function reduce(m,A,B,period){
+ const next=new Set([A,B].flatMap(P=>P.slice(1).map((v,i)=>P[i]-v===1?v:-1)));
+ const map=ord(m).map(()=>-1);
+ let n=0,runs=0;
+ for(let i=0;i<m;){
+  let j=i+1;while(j<m&&next.has(j-1))j++;
+  const k=j-i===1?1:2+(j-i-2)%period;
+  for(let d=j-k;d<j;d++)map[d]=n++;
+  runs++;i=j;
+ }
+ const relabel=P=>P.filter(x=>map[x]>=0).map(x=>map[x]);
+ return [n,relabel(A),relabel(B),runs];
+}
+function arithmetic([m,A,B]){
+ const E=edges(A,B).map(([a,b])=>(1n<<BigInt(a))+(1n<<BigInt(b)));
+ const target=ord(2*m+2).reduce((s,i)=>s+(BigInt(i&1)<<BigInt(i)),0n);
+ const sums=L=>L.reduce((s,x)=>s.concat(s.map(a=>a+x)),[0n]);
+ const k=E.length>>1, left=new Map();
+ for(const x of sums(E.slice(0,k)))left.set(x,(left.get(x)||0)+1);
+ return sums(E.slice(k)).reduce((s,x)=>s+(left.get(target-x)||0),0);
+}
+function planar([m,A,B]){
+ const cycle=A.concat(B.slice(1,-1).reverse()), pos=new Map(cycle.map((v,i)=>[v,i]));
+ const E=ord(2*m+1).filter(j=>!edges(A,B).some(([a,b])=>Math.min(a,b)===j&&Math.max(a,b)===j+1))
+ .map(j=>[pos.get(j),pos.get(j+1)].sort((a,b)=>a-b));
+ const X=E.map(([a,b],i)=>E.flatMap(([c,d],j)=>(a<c&&c<b&&b<d)||(c<a&&a<d&&d<b)?[j]:[]));
+ const colors=E.map(()=>-1);
+ for(let i=0;i<X.length;i++)if(colors[i]<0){
+  colors[i]=0;const queue=[i];
+  for(let k=0;k<queue.length;k++)for(const j of X[queue[k]]){
+   if(colors[j]===colors[queue[k]])return null;
+   if(colors[j]<0){colors[j]=1-colors[queue[k]];queue.push(j);}
+  }
+ }
+ return ord(2).map(c=>E.filter((e,i)=>colors[i]===c).map(([a,b])=>[cycle[a],cycle[b]]));
+}
+let planarChecks=0, witness=null;
+let nTest=0,arithmeticTest=0,shrink3=0,shrink6=0,positives=0,seed=1730547;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>0)%n;
+for(let m=2;m<=28;m++)for(let trial=0;trial<200;trial++){
+ const runs=[];
+ for(let i=0;i<m;){
+  const k=Math.min(m-i,1+rand(12));
+  runs.push(ord(k).map(j=>i+k-j-1));i+=k;
+ }
+ for(let i=runs.length-1;i>0;i--){const j=rand(i+1);[runs[i],runs[j]]=[runs[j],runs[i]];}
+ const split=rand(runs.length+1), A=runs.slice(0,split).flat(), B=runs.slice(split).flat();
+ const src=pack(m,A,B);if(!legal(src))continue;
+ const counts=[];
+ for(const p of [3,6]){
+  const [m2,A2,B2,r]=reduce(m,A,B,p);
+  assert(legal(pack(m2,A2,B2))&&m2<=(p+1)*r&&(m-m2)%p===0);
+  assert(JSON.stringify(reduce(m2,A2,B2,p).slice(0,3))===JSON.stringify([m2,A2,B2]));
+  const plane=planar(src);
+  if(plane){const reduced=planar(pack(m2,A2,B2));if(p===6){assert(reduced);planarChecks++;}
+   if(p===3&&!reduced&&(!witness||m<witness.m))witness={m,A,B,m2,A2,B2,plane};}
+  if(m2<m){if(p===3)shrink3++;else shrink6++;}
+  if(m<=12)counts.push(arithmetic(pack(m2,A2,B2)));
+ }
+ if(m<=12){const c=arithmetic(src);assert(counts.every(x=>x===c));positives+=c>0;arithmeticTest++;}
+ nTest++;
+}
+assert(planar(pack(5,[4,3,2,1,0],[])) && !planar(pack(2,[1,0],[])));
+assert(arithmetic(pack(5,[4,3,2,1,0],[]))===arithmetic(pack(2,[1,0],[])));
+console.log({nTest,arithmeticTest,shrink3,shrink6,positives,planarChecks,witness});
+~~~
+
+</details>
