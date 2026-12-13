@@ -1947,3 +1947,67 @@ console.log({countsAgainstIntegerEnumeration:tests,matrixCompressions:120});
 ~~~
 
 </details>
+
+
+## At most four solutions on these ladders, even with arbitrary target bits
+
+Allowing arbitrary target defects does not allow the number of solutions to grow. On the same twisted ladder, **every** \(2m\)-bit target has at most four representing subsets, and the bound is sharp for unbounded odd \(m\). The reverse transfer makes this immediate; it also gives a linear-time witness algorithm without multiplying matrices.
+
+Fix the target bits \(t,u\) and the right state \((d,e,f)\) of the preceding local equations. The even column first determines \(v,c\), since \(2v-c=d+e-t\). The map \((v,c)\mapsto 2v-c\) is a bijection from the four bit pairs to \(\{-1,0,1,2\}\), and \(d+e-t\) lies in this set. Then the odd column determines \(a,b\) in the same way, using \(2a-b=v+f-u\). Thus every right state has exactly one predecessor, including the internal bit needed to reconstruct the witness. The same property holds for the entire product. In particular its entries never exceed one, regardless of the ordering or number of defects.
+
+At the deleted numerical link there are only four admissible cut states \((0,e,f)\). Run the unique reverse transfer for each; a subset is present exactly when the run returns to its starting state. This takes at most \(4m\) table lookups once the target bits are in pair order, and constant working state for the count (excluding input storage). Recording the selected edges also lists all witnesses in linear time. The uniqueness being used here is **conditional on the two selector bits at the cut**, not global uniqueness for a target.
+
+For sharpness, encode target pairs \(00,01,10,11\) by digits \(0,1,2,3\) and read the pair order \(1,2,\ldots,0\) used above. The word \(30201\) has reverse product fixing each of the four carry-zero states. Any odd positive number of repetitions therefore gives four solutions on a ladder with odd \(m\). Its first pair consists of the two highest numerical columns and both target bits there are one. These columns are opposite rather than selector neighbors, so every individual weight is strictly less than the target. For other possible counts, \(301,321,333,303\) give \(0,1,2,3\), respectively, with the same strict weight condition. These tight examples use nonalternating targets. For the alternating target the previous three-or-zero formula still applies. The four-solution bound is for this particular ladder support and orientation, not a bound for general subcubic alternating instances.
+
+The check below uses the preceding helpers. It compares all 17,472 targets on ladders with 6, 10 and 14 columns against independently enumerated integer subset sums.
+
+<details>
+<summary>Executable reverse transfer and exhaustive small-target check (JavaScript)</summary>
+
+~~~js
+const pred=(k,j)=>{
+ const d=j>>2,e=(j>>1)&1,f=j&1,t=k>>1,u=k&1;
+ const v=Math.ceil((d+e-t)/2),c=t+2*v-d-e;
+ const a=Math.ceil((v+f-u)/2),b=u+2*a-v-f;
+ return 4*a+2*b+c;
+};
+const closes=(word,s)=>{
+ let p=s;
+ for(let j=word.length-1;j>=0;j--)p=pred(+word[j],p);
+ return p===s;
+};
+const ct=w=>ord(4).filter(s=>closes(w,s)).length;
+for(const k of ord(4)) for(const j of ord(8)){
+ const incoming=transfer(k>>1,k&1).flatMap((r,i)=>r[j]?[i]:[]);
+ assert(incoming.length===1&&incoming[0]===pred(k,j));
+}
+let tested=0;
+for(const m of [3,5,7]){
+ const [q]=ladder(m),n=2*m;
+ const weights=q.map((v,i)=>(1<<v)+(1<<q[(i+1)%n]));
+ const hist=Array(2**n).fill(0);
+ let sums=[0];
+ for(const w of weights)sums=sums.concat(sums.map(x=>x+w));
+ for(const s of sums)if(s<hist.length)hist[s]++;
+ function target(word){
+  return ord(m).reduce((z,i)=>{
+   const j=(i+1)%m;
+   const a=q[j],b=q[j+m],even=a&1?b:a,odd=a&1?a:b;
+   const k=+word[i];
+   return z+((k>>1)<<even)+((k&1)<<odd);
+  },0);
+ }
+ for(let k=0;k<4**m;k++){
+  const w=k.toString(4).padStart(m,"0");
+  assert(ct(w)===hist[target(w)]);tested++;
+ }
+ for(const [w,c] of [["301",0],["321",1],["333",2],["303",3],["30201",4]]){
+  if(w.length!==m)continue;
+  const T=target(w);assert(weights.every(x=>x<T)&&ct(w)===c);
+ }
+}
+for(const r of [1,3,7,101,401])assert(ct("30201".repeat(r))===4);
+console.log({tested});
+~~~
+
+</details>
