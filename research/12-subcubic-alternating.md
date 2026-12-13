@@ -1267,3 +1267,141 @@ console.log({nTest,arithmeticTest,shrink3,shrink6,positives,planarChecks,witness
 ~~~
 
 </details>
+
+## Optimal mixed-length replacements for planar inputs
+
+The period-six rule keeps every run's original parity. That is sufficient but can be unnecessarily restrictive. Within the replacement family above, there is an exact characterization of **all** choices of shortened run lengths that preserve planarity, and an example where mixing the two parities removes six more pairs than the period-six rule.
+
+Use the selector cycle as the boundary circle. The numerical edges not shared with it form a perfect matching of all \(2m+2\) columns, so each becomes a chord. Of these chords, mark the \(r+1\) **boundary chords** at the bottom, top, and gaps between maximal numerical runs. All other chords are internal to a particular run. Let \(z_0,\ldots,z_r\) denote the pages of the boundary chords, numbered in numerical order, with two pages numbered zero and one.
+
+The order of the boundary chord endpoints on the selector cycle is independent of the replacement lengths: a nonsingleton run's top terminal comes before its bottom terminal along its directed selector path, and a singleton is unchanged. For each pair of interlaced boundary chords impose \(z_i\oplus z_j=1\). These constraints are unchanged by compression.
+
+Inside a run with \(k\ge2\) pairs, the crossing graph of its \(k-1\) internal chords is a path. Indeed, along the descending selector segment, a chord joins position \(2j\) to \(2j+3\), starting with position zero. It interlaces only the preceding and the following internal chord. The two boundary chords incident to the run have terminal positions \(1\) and \(2k-2\). Their other endpoints are outside the segment; thus each interlaces exactly its nearest internal chord, and no other external chord interlaces an internal one. For \(k=2\), both boundary chords interlace the sole internal chord. The full crossing graph is therefore the graph on the boundary chords plus, for each nonsingleton run, a path of \(k\) edges between its adjacent boundary chords. A singleton has no such path; any interlacing of its two boundary chords is already included. The selector path traversed in reverse order when assembling the circle gives the same interlacing.
+
+A candidate list of lengths is planar **if and only if** its boundary colors satisfy the fixed crossing constraints and \(z_{i-1}\oplus z_i=k_i'\bmod2\) for every nonsingleton run \(i\). A coloring extends along the internal crossing paths if these equations hold. Two pages of noninterlacing chords then give a plane drawing directly.
+
+**Optimize exactly.** For a run of original length \(k\ge2\), let \(s=2+((k-2)\bmod3)\). Only \(s\) and \(s+3\) can be optimal, and omit \(s+3\) if it exceeds \(k\). Larger lengths of a given parity never help. Solve the fixed XOR equations from boundary interlacings and the runs with only one allowed parity. Each connected component of those equations has a base coloring and a free flip. Each two-option run becomes an edge between the components of its two boundary colors, possibly a loop. A flip assignment chooses the shortest length consistent with the boundary coloring and pays three extra pairs for each disfavored parity. Thus the exact optimization is a signed binary-edge objective. With \(q_j\) components of the fixed equations in connected component \(j\) of this flexible-edge graph, enumerating relative flips costs \(O^*(\sum_j 2^{q_j-1})\); this is an optional width optimizer, not a replacement for the polynomial period-six preprocessing in the separator bound. There are exactly \(2^{\sum_j(q_j-1)}\) feasible lists of parity-minimal lengths when the fixed equations are consistent: two assignments produce the same list exactly when their difference is constant on each flexible component. None of this classifies the complexity of optimizing over the graphs realizable by legal layouts.
+
+**An extra invariant.** In any legal layout each numerical chord joins opposite parities on the selector cycle. The number of matching endpoints strictly between its endpoints along either arc is therefore even. Each chord entirely inside that arc consumes two endpoints; each crossing chord consumes one. Every vertex of the chord crossing graph consequently has even degree. Suppressing internal crossing paths, contracting the fixed XOR components, and removing loops preserves even degree, so the flexible-edge graph is Eulerian in the sense that all degrees are even. Changing a feasible coloring changes the choices on a cut of this graph, necessarily an even number of edges. Hence the total length of any two planar replacements in this family differs by a multiple of **six**, even though particular runs can change by three.
+
+**A strict improvement.** Use five runs of lengths \((7,7,5,5,5)\) in numerical order, and place the descending runs in order \((5,2,3,4,1)\) on one selector path. The other path is empty. The only boundary interlacings are (0,5), (1,2), (1,4), (2,3), and (3,4). Thus runs 2, 3, and 4 must be odd, and runs 1 and 5 must have the same parity. This gives just two realizable lists of parity-minimal lengths: \((7,7,5,5,5)\) and \((4,7,5,5,2)\). The second reduces \(29\) to \(23\) pairs, or \(60\) to \(48\) columns, and keeps both planarity and the solution count. Uniform mod six retains \(29\) pairs, while uniform mod three yields a nonplanar graph of \(14\) pairs. The example asserts neither minimality of the source nor optimality outside this replacement family.
+
+The checker compares the signed equations to full Hamiltonian-cycle two-page tests for 15,301 candidate lists from 4,321 legal sampled layouts. The separately specified example checks both realizable lists and the strict improvement. To run it, prepend the preceding checker's definitions up through `planar` (stop before `let planarChecks`).
+
+<details>
+<summary>Executable mixed-length check (JavaScript)</summary>
+
+~~~js
+function intervals(m,A,B){
+ const back=new Set([A,B].flatMap(P=>P.slice(1).flatMap((v,i)=>P[i]===v+1?[v]:[])));
+ const cut=[0];for(let j=1;j<=m;j++)if(!back.has(j-1))cut.push(j);
+ return cut;
+}
+function applyLengths(A,B,cut,ks){
+ const map=[];let n=0;
+ for(let i=0;i<ks.length;i++)
+  for(let j=cut[i+1]-ks[i];j<cut[i+1];j++)map[j]=n++;
+ const refit=P=>P.filter(x=>map[x]!==undefined).map(x=>map[x]);
+ return pack(n,refit(A),refit(B));
+}
+function solveRuns(m,A,B){
+ const cut=intervals(m,A,B),r=cut.length-1, L=ord(r).map(i=>cut[i+1]-cut[i]);
+ const small=L.map(k=>k===1?1:2+(k-2)%3);
+ const free=L.map((k,i)=>k>=small[i]+3);
+ const [,P,Q]=pack(m,A,B);
+ const cycle=P.concat(Q.slice(1,-1).reverse()),pos=new Map(cycle.map((v,i)=>[v,i]));
+ const E=cut.map(j=>[pos.get(2*j),pos.get(2*j+1)].sort((a,b)=>a-b));
+ const X=E.map(()=>[]), add=(i,j,p)=>{X[i].push([j,p]);X[j].push([i,p]);};
+ for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){
+  const [a,b]=E[i],[c,d]=E[j];
+  if(a<c&&c<b&&b<d||c<a&&a<d&&d<b)add(i,j,1);
+ }
+ for(let i=0;i<r;i++)if(L[i]>=2&&!free[i])add(i,i+1,L[i]&1);
+ const group=E.map(()=>-1),colors=E.map(()=>0);
+ let g=0;
+ for(let i=0;i<E.length;i++)if(group[i]<0){
+  group[i]=g++;const queue=[i];
+  for(let n=0;n<queue.length;n++)for(const [v,p] of X[queue[n]]){
+   const b=colors[queue[n]]^p;
+   if(group[v]<0){group[v]=group[i];colors[v]=b;queue.push(v);}
+   else if(colors[v]!==b)return {cut,L,small,free,best:Infinity,patterns:0};
+  }
+ }
+ const fixed=small.reduce((a,b)=>a+b,0), vars=ord(r).filter(i=>free[i]);
+ const F=Array.from({length:g},()=>[]);
+ for(const i of vars){
+  const u=group[i],v=group[i+1];
+  F[u].push(v);F[v].push(u);
+ }
+ assert(F.every(L=>L.length%2===0));
+ const seen=new Set();let cf=0;
+ for(let j=0;j<g;j++)if(!seen.has(j)){
+  cf++;seen.add(j);const queue=[j];
+  for(let k=0;k<queue.length;k++)for(const v of F[queue[k]])if(!seen.has(v)){seen.add(v);queue.push(v);}
+ }
+ const flip=Array(g).fill(0);
+ let best=Infinity,patterns=new Set(), winner=null;
+ function rec(j){
+  if(j===g){
+   const ks=small.slice();
+   for(const i of vars){
+    const p=colors[i]^colors[i+1]^flip[group[i]]^flip[group[i+1]];
+    if(p!==(ks[i]&1))ks[i]+=3;
+   }
+   const n=ks.reduce((a,b)=>a+b,0);
+   if(n<best){best=n;winner=ks;}
+   patterns.add(ks.join(','));
+   return;
+  }
+  flip[j]=0;rec(j+1);if(j>0){flip[j]=1;rec(j+1);}
+ }
+ rec(0);
+ assert(patterns.size===2**(g-cf));
+ assert(new Set([...patterns].map(x=>x.split(',').reduce((s,k)=>s+Number(k),0)%6)).size===1);
+ return {cut,L,small,free,best,patterns:patterns.size,winner,set:patterns};
+}
+let seed=34165382,trials=0,all=0,nPlanar=0,mixed=0,improve=0,maxPatterns=0,alt=null,picked=null;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+for(let m=2;m<=28;m++)for(let t=0;t<180;t++){
+ const chains=[];
+ for(let i=0;i<m;){
+  const k=Math.min(m-i,1+rand(10));
+  chains.push(ord(k).map(j=>i+k-j-1));i+=k;
+ }
+ for(let i=chains.length-1;i>0;i--){const j=rand(i+1);[chains[i],chains[j]]=[chains[j],chains[i]];}
+ const l=rand(chains.length+1),A=chains.slice(0,l).flat(),B=chains.slice(l).flat();
+ const src=pack(m,A,B);if(!legal(src))continue;
+ const G=solveRuns(m,A,B),{cut,L,small,free,best,patterns,winner,set}=G;
+ if(cut.length>13)continue; // bounded exhaustive verifier
+ const ks=small.slice();let expBest=Infinity,count=0;
+ function check(i){
+  if(i===ks.length){
+   const dst=applyLengths(A,B,cut,ks);assert(legal(dst));
+   const ok=!!planar(dst);
+   assert(Boolean(set?.has(ks.join(',')))===ok);all++;
+   if(ok){expBest=Math.min(expBest,dst[0]);count++;}
+   return;
+  }
+  ks[i]=small[i];check(i+1);
+  if(free[i]){ks[i]+=3;check(i+1);}
+ }
+ check(0);assert(expBest===best&&patterns===count);
+ const sourcePlanar=!!planar(src);assert(!sourcePlanar||Number.isFinite(best));nPlanar+=Number(sourcePlanar);
+ if(sourcePlanar&&patterns>maxPatterns){maxPatterns=patterns;alt={m,A,B,L,winner,patterns,free,available:[...set]};}
+ const n3=reduce(m,A,B,3)[0],n6=reduce(m,A,B,6)[0];
+ if(sourcePlanar&&best<n6){improve++;mixed+=Number(n3<best);if(!picked||m<picked.m)picked={m,A,B,L,winner,n3,n6,best};}
+ trials++;
+}
+const order=[4,1,2,3,0],lens=[7,7,5,5,5],end=[0];
+for(const k of lens)end.push(end.at(-1)+k);
+const B=order.flatMap(i=>ord(lens[i]).map(j=>end[i+1]-1-j)),A=[];
+const src=pack(29,A,B),g=solveRuns(29,A,B);
+assert(legal(src)&&planar(src)&&g.best===23&&g.patterns===2);
+const dst=applyLengths(A,B,g.cut,g.winner);
+assert(legal(dst)&&planar(dst));
+assert(reduce(29,A,B,6)[0]===29&&reduce(29,A,B,3)[0]===14);
+assert(g.set.has("4,7,5,5,2")&&g.set.has("7,7,5,5,5"));
+console.log({trials,all,nPlanar,mixed,improve,explicitBest:g.best,explicitPatterns:g.patterns});
+~~~
+
+</details>
