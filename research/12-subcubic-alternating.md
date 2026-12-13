@@ -1088,3 +1088,74 @@ console.log({trees,cuts,injectiveMapsTested:local});
 ~~~
 
 </details>
+
+## Parallel-wire runs: parity returns, but rank excludes a matchgate
+
+There is a sharp limit to the preceding tree argument. A chain of three consecutive isolated-pair tensors, with a carry wire and a selector wire between each neighboring pair, can have a pure even signature. This chain has parallel internal wires and is not a tree in the sense above. Nevertheless **no nonempty run of these doubly connected consecutive pairs is a four-leg matchgate under independent invertible binary bases**, regardless of its external port order.
+
+In the shared-matching class, a selector edge between consecutive pairs cannot point numerically forward: it would directly join the high vertex of the earlier pair to the low vertex of the next, creating a new common edge. Orient the selector segments as before. The allowed parallel wire therefore points backward along the chain, opposite to the carry. A single tensor, written with the two low-side ports \((c,b)\) first and the high-side ports \((d,a)\) second, has transfer matrix \(Q\). Use ordinary integer matrix multiplication to contract these chains. Its directed state transitions are
+\[
+ 00\to01,\qquad 01\to10,\qquad 10\to00,\qquad 10\to11,
+\]
+with \(11\) having no exit. Any positive-length walk stays on the three-state cycle, except that it can take the edge to \(11\) on its final step. For each length this gives three cycle-to-cycle walks and one exit walk, each with a distinct ordered endpoint pair. In particular \(Q^{k+3}=Q^k\) for \(k\ge1\). Directly, the support of \(Q^k\) in \((c,b,d,a)\) order is:
+
+| \(k\bmod3\) | Boundary strings of coefficient one |
+|---:|:---|
+| 1 | \(0001,0110,1000,1011\) |
+| 2 | \(0010,0100,0111,1001\) |
+| 0 | \(0000,0011,0101,1010\) |
+
+All other coefficients vanish. The last row is pure even, not merely even after an unknown change of basis. Such a run occurs in the legal width-12 selector cycle \((0,11,2,1,4,3,6,5,8,7,10,9)\), for instance on the three pairs on columns \(1,\ldots,6\). The example is planar: place the numerical path on a line and put the chords \((2,11),(3,6),(7,10)\) on one side and all the remaining selector chords on the other; no two chords assigned the same side interlace.
+
+**Rank, not parity, distinguishes this example from a matchgate.** For every row of the table and each of the three ways to divide the four ports into two pairs, the \(4\)-by-\(4\) flattening has determinant zero and a \(3\)-by-\(3\) minor equal to \(1\) or \(-1\). Independent invertible changes of basis multiply a flattening on the left and right by invertible matrices, so all three ranks stay equal to three.
+
+For a planar four-port matchgate, fix the cyclic boundary order \(1,2,3,4\). By [the matchgate identities of Cai and Gorenstein, Theorem 2.1 and the parity argument immediately after it](https://theoryofcomputing.org/articles/v010a007/), the tensor is of one parity, and a single-bit flip preserves those identities. For an even tensor, split the flattening \(12\,|\,34\) into its two parity blocks \(E,O\), each \(2\)-by-\(2\). The four-port matchgate identity in this order reads
+\[
+ T_{0000}T_{1111}-T_{0011}T_{1100}
+ +T_{0101}T_{1010}-T_{0110}T_{1001}=0 .
+\]
+This is \(\det E+\det O=0\). Either both determinants vanish, and the total rank is at most two, or both are nonzero and the total rank is four. The odd case follows by flipping a single bit, which also preserves flattening rank. In particular the consecutive-pair split of a matchgate cannot have rank three. The run has rank three for **every** split, so choosing a different cyclic order cannot avoid the obstruction.
+
+The checker directly contracts chains of length one through eight and checks all three integer flattenings. As an arithmetic control it also checks a forward-oriented selector, which is not an allowed parallel run in the shared-matching class. The result does not cover arbitrary cyclic clusters or arbitrary transformations acting jointly on several boundary legs.
+
+<details>
+<summary>Transfer and rank checks (JavaScript)</summary>
+
+~~~js
+const assert=x=>{if(!x)throw Error("parallel run failed");};
+const rows=["0011","0100","1000","1110"];
+const partitions=[[0,1],[0,2],[0,3]];
+const det=A=>A.length===1?A[0][0]:A[0].reduce((z,x,j)=>z+(-1)**j*x*det(A.slice(1).map(a=>a.filter((_,k)=>k!==j))),0);
+const flatten=(s,P)=>{
+ const Q=[0,1,2,3].filter(i=>!P.includes(i)), A=Array.from({length:4},()=>Array(4).fill(0));
+ for(const w of s)A[parseInt(P.map(i=>w[i]).join(""),2)][parseInt(Q.map(i=>w[i]).join(""),2)]++;
+ return A;
+};
+const unitMinor=A=>A.some((_,i)=>A.some((_,j)=>Math.abs(det(A.filter((_,k)=>k!==i).map(a=>a.filter((_,k)=>k!==j))))===1));
+const expected=[
+ [["0011","0100","1000","1110"],["0010","0111","1011","1100"],["0000","0110","1010","1111"]],
+ [["0001","0110","1000","1011"],["0010","0100","0111","1001"],["0000","0011","0101","1010"]]
+];
+let checks=0,transfers=0;
+for(const opposite of [false,true]){
+ for(let k=1;k<=8;k++){
+  const S=[];
+  const visit=(prev,first,depth)=>{
+   if(depth===k){
+    S.push(first[0]+first[opposite?3:1]+prev[2]+prev[opposite?1:3]);return;
+   }
+   for(const t of rows){
+    if(prev&&(prev[2]!==t[0]||(opposite?prev[1]!==t[3]:prev[3]!==t[1])))continue;
+    visit(t,first??t,depth+1);
+   }
+  };
+  visit(null,null,0);
+  assert(JSON.stringify(S.sort())===JSON.stringify(expected[Number(opposite)][(k-1)%3]));
+  for(const P of partitions){const M=flatten(S,P);assert(det(M)===0&&unitMinor(M));checks++;}
+  transfers++;
+ }
+}
+console.log({transfers,rankThreeChecks:checks});
+~~~
+
+</details>
