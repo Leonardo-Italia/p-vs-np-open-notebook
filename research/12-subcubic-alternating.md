@@ -1740,3 +1740,127 @@ console.log({tests,positive,several});
 ~~~
 
 </details>
+
+## Count in single-exponential crossing treewidth
+
+The elimination-depth bound can be replaced by \(2^{O(k)}\operatorname{poly}(N)\) time and space, where \(k\) is the treewidth of the crossing graph of the nonshared numerical chords. This is a fixed-parameter count rather than the \(N^{O(k)}\) bound obtained by recursively branching over balanced crossing separators. The key structural theorem is known; its application to these arithmetic counts is as follows.
+
+**Use the column graph as the support.** Draw the simple column graph \(G\) in convex position in selector order. The selector edges lie on the boundary; a common numerical and selector edge is drawn only once. The remaining numerical edges are the chords. Perturb the circle positions without changing their order to avoid triple crossings. The crossing graph of this drawing is precisely the chord crossing graph, together with isolated vertices for the boundary edges. Thus its treewidth is \(k\). A \(K_t\) minor requires treewidth at least \(t-1\); take \(t=\max(4,k+2)\). Theorem 3 of [Hickingbotham, Illingworth, Mohar, and Wood, *Treewidth, Circle Graphs, and Circular Drawings*](https://doi.org/10.1137/22M1542854) then gives
+\[
+  \operatorname{tw}(G)\le 12\max(4,k+2)-23.
+\]
+There is no planar-input requirement for this transfer. Apply [Korhonen's single-exponential treewidth approximation](https://arxiv.org/abs/2104.07463) directly to \(G\), trying geometrically increasing bounds until a tree decomposition is returned. Its width is \(O(k+1)\); no oracle for computing crossing treewidth, finding a minor, or constructing the circular embedding is needed to run it. One may use the better of this bound and bounds directly observed on \(G\).
+
+**Count, rather than merely decide.** At each column the domain is the at most four tuples of incident bits satisfying the column equation \(c+l+r=t+2d\), with missing endpoint carries fixed to zero. An edge factor checks the equality of each transported bit at its endpoints. On a common edge this is the conjunction of **two distinct equalities**, one for carry and one for selector. Assign each factor to one bag covering its two vertices. For a rooted decomposition, a table at a bag gives the product of its assigned factors and its child tables, projected from each child bag onto the intersection by summation. The connected occurrence condition separates the variables strictly inside different child subtrees. Summing the root table yields the number of global satisfying assignments. Carries are unique once the selector choices are fixed, so the count is exactly the number of subsets, not the number of auxiliary witnesses. Bag and edge tables have \(4^{O(k+1)}\) entries; all counts have \(O(N)\) bits when using 0/1 input factors. This proves the claimed bit complexity, not a general polynomial time bound.
+
+**Why crossing treewidth is only a sufficient parameter.** There is an unbounded family in the same arithmetic class with unbounded crossing treewidth but constant column treewidth. Take odd \(m\ge3\), with \(2m\) endpoint positions around the circle. Make the chords the opposite pairs \(i,i+m\) for \(0\le i<m\), and first consider also the boundary matching \((0,1),(2,3),\ldots,(2m-2,2m-1)\). Alternating a chord and a boundary-matching edge advances an even position by \(m-1\) modulo \(2m\). Since \(\gcd((m-1)/2,m)=1\), the union is one cycle. Remove \((0,1)\) to obtain the numerical path, and label its positions by \(0,\ldots,2m-1\) starting at position \(0\). Each edge changes position parity, so these labels alternate in parity in selector order. The highest label is at position \(1\), adjacent around the circle to position \(0\) and to position \(2\). The numerical predecessor of the highest label is opposite position \(1\), not position \(2\); hence neither of these two selection edges reaches the target. All remaining selection edges have weight below \(2^{2m-1}\), which is already below the target.
+
+The \(m\) chords pairwise interlace, giving crossing treewidth \(m-1\). Yet \(G\) is a twisted ladder: group opposite vertices into pairs, keep pair zero in every bag, and put each consecutive pair of pairs in one bag in linear order. This covers the two wraparound edges as well. Each bag has at most six vertices, proving width at most five. Thus the converse of the structural transfer used above does not hold for this drawing, and one need not enumerate all interlacing chord carries. This distinction holds even when the answer is positive, as the tests illustrate.
+
+The checker below implements finite table elimination on the support, with a simple degree heuristic on small samples and an explicit pair order on the twisted ladders. It does not implement or benchmark the cited decomposition algorithm. It agrees with integer subset sums on 251 sampled legal layouts (95 positive, 214 with a crossing triangle) and on the four smallest twisted ladders. On eleven ladder widths up to 766 it observed elimination width four; it returns count three on the 762-column example, whose crossing graph is \(K_{381}\). This last count is a table result, not a second brute-force comparison.
+
+<details>
+<summary>Executable support-graph counter (JavaScript)</summary>
+
+~~~js
+const assert=x=>{if(!x)throw Error("check failed");};
+const ord=n=>Array.from({length:n},(_,i)=>i);
+function supportCount(q,order){
+ const n=q.length, pos=Array(n);
+ q.forEach((v,i)=>pos[v]=i);
+ const D=ord(n).map(v=>{
+  const states=[];
+  for(let c=0;c<=Number(v>0);c++)for(let d=0;d<=Number(v+1<n);d++)
+   for(let l=0;l<2;l++)for(let r=0;r<2;r++)if(c+l+r===(v&1)+2*d)states.push([c,d,l,r]);
+  assert(states.length<=4);return states;
+ });
+ const active=ord(n).map(()=>true),adj=ord(n).map(()=>new Set()),buckets=ord(n).map(()=>[]);
+ let count=1n,width=0;
+ function add(f){
+  if(!f.V.length){count*=f.A[0];return;}
+  buckets[f.V[0]].push(f);
+  for(const u of f.V)for(const v of f.V)if(u!==v)adj[u].add(v);
+ }
+ function pair(u,v,i,j){
+  if(u>v){[u,v]=[v,u];[i,j]=[j,i];}
+  add({V:[u,v],A:D[u].flatMap(a=>D[v].map(b=>BigInt(a[i]===b[j])))});
+ }
+ for(let v=0;v<n-1;v++)pair(v,v+1,1,0);
+ q.forEach((v,i)=>pair(v,q[(i+1)%n],3,2));
+ if(order)assert(order.length===n&&new Set(order).size===n);
+ for(let t=0;t<n;t++){
+  const u=order?.[t]??ord(n).reduce((u,v)=>active[v]&&(u<0||adj[v].size<adj[u].size)?v:u,-1);
+  assert(active[u]);active[u]=false;
+  // Factors not owned by u can still contain it under a heuristic order.
+  const factors=[];
+  for(const B of buckets)for(let j=B.length-1;j>=0;j--)
+   if(B[j].V.includes(u))factors.push(...B.splice(j,1));
+  const V=[...adj[u]].sort((a,b)=>a-b);
+  width=Math.max(width,V.length);
+  for(const v of V)adj[v].delete(u);
+  const x=Array(n).fill(0),A=[];
+  function table(j){
+   if(j<V.length){const v=V[j];for(x[v]=0;x[v]<D[v].length;x[v]++)table(j+1);return;}
+   let sum=0n;
+   for(x[u]=0;x[u]<D[u].length;x[u]++){
+    let p=1n;
+    for(const f of factors){p*=f.A[f.V.reduce((s,v)=>s*D[v].length+x[v],0)];if(p===0n)break;}
+    sum+=p;
+   }
+   A.push(sum);
+  }
+  table(0);add({V,A});
+ }
+ return [count,width];
+}
+function ladder(m){
+ assert(m>=3&&m%2===1);
+ const n=2*m,q=Array(n);
+ let i=0;
+ for(let v=0;v<n;v++){
+  assert(q[i]===undefined);q[i]=v;
+  if(v+1<n)i=v%2===0?(i+m)%n:i^1;
+ }
+ assert(q[0]===0&&q[1]===n-1);
+ const order=ord(n).map(j=>q[(1+(j>>1)+(j%2)*m)%n]);
+ return [q,order];
+}
+function arithmetic(q){
+ const E=q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%q.length])));
+ const T=ord(q.length).reduce((s,i)=>s+(BigInt(i&1)<<BigInt(i)),0n);
+ const sums=L=>L.reduce((s,x)=>s.concat(s.map(a=>a+x)),[0n]);
+ const k=q.length>>1,A=new Map();
+ for(const x of sums(E.slice(0,k)))A.set(x,(A.get(x)||0n)+1n);
+ return sums(E.slice(k)).reduce((s,x)=>s+(A.get(T-x)||0n),0n);
+}
+let maxWidth=0,nonplanar=0,seed=19912062,tests=0,positive=0;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+for(let m=2;m<=9;m++)for(let t=0;t<120;t++){
+ const P=ord(m);
+ for(let i=m-1;i>0;i--){const j=rand(i+1);[P[i],P[j]]=[P[j],P[i]];}
+ const split=rand(m+1),path=ids=>ids.flatMap(j=>[2*j+1,2*j+2]);
+ const q=[0,...path(P.slice(0,split)),2*m+1,...path(P.slice(split)).reverse()];
+ if(q.filter((v,i)=>Math.abs(v-q[(i+1)%q.length])===1).length!==m)continue;
+ const [x,w]=supportCount(q);maxWidth=Math.max(maxWidth,w);assert(x===arithmetic(q));tests++;positive+=x>0n;const at=Array(q.length);q.forEach((v,i)=>at[v]=i);
+ const E=ord(q.length-1).filter(v=>Math.abs(at[v]-at[v+1])!==1&&Math.abs(at[v]-at[v+1])!==q.length-1).map(v=>[at[v],at[v+1]].sort((a,b)=>a-b));
+ const C=E.map(([a,b])=>E.map(([c,d])=>a<c&&c<b&&b<d||c<a&&a<d&&d<b));
+ for(let i=0;i<E.length;i++)if(C[i].some((b,j)=>b&&C[j].some((c,k)=>c&&C[k][i]))){nonplanar++;break;}
+}
+
+
+for(const m of [3,5,7,9,21,23,45,93,189,381,383]){
+ const [q,order]=ladder(m),n=q.length;
+ const pos=ord(n);q.forEach((v,i)=>pos[v]=i);
+ assert(q.every((v,i)=>(v&1)!==(q[(i+1)%n]&1)));
+ const T=ord(n).reduce((s,i)=>s+(BigInt(i&1)<<BigInt(i)),0n);
+ assert(q.every((v,i)=>((1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%n])))<T));
+ assert(ord(n-1).filter(x=>Math.abs(pos[x]-pos[x+1])===m).length===m);
+ const [x,w]=supportCount(q,order);assert(w<=5);
+ if(m<=9)assert(x===arithmetic(q));
+ console.log({columns:n,k:m-1,w,count:x.toString()});
+}
+console.log({tests,positive,maxWidth,nonplanar});
+
+~~~
+
+</details>
