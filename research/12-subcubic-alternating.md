@@ -1280,7 +1280,7 @@ Inside a run with \(k\ge2\) pairs, the crossing graph of its \(k-1\) internal ch
 
 A candidate list of lengths is planar **if and only if** its boundary colors satisfy the fixed crossing constraints and \(z_{i-1}\oplus z_i=k_i'\bmod2\) for every nonsingleton run \(i\). A coloring extends along the internal crossing paths if these equations hold. Two pages of noninterlacing chords then give a plane drawing directly.
 
-**Optimize exactly.** For a run of original length \(k\ge2\), let \(s=2+((k-2)\bmod3)\). Only \(s\) and \(s+3\) can be optimal, and omit \(s+3\) if it exceeds \(k\). Larger lengths of a given parity never help. Solve the fixed XOR equations from boundary interlacings and the runs with only one allowed parity. Each connected component of those equations has a base coloring and a free flip. Each two-option run becomes an edge between the components of its two boundary colors, possibly a loop. A flip assignment chooses the shortest length consistent with the boundary coloring and pays three extra pairs for each disfavored parity. Thus the exact optimization is a signed binary-edge objective. With \(q_j\) components of the fixed equations in connected component \(j\) of this flexible-edge graph, enumerating relative flips costs \(O^*(\sum_j 2^{q_j-1})\); this is an optional width optimizer, not a replacement for the polynomial period-six preprocessing in the separator bound. There are exactly \(2^{\sum_j(q_j-1)}\) feasible lists of parity-minimal lengths when the fixed equations are consistent: two assignments produce the same list exactly when their difference is constant on each flexible component. None of this classifies the complexity of optimizing over the graphs realizable by legal layouts.
+**Optimize exactly.** For a run of original length \(k\ge2\), let \(s=2+((k-2)\bmod3)\). Only \(s\) and \(s+3\) can be optimal, and omit \(s+3\) if it exceeds \(k\). Larger lengths of a given parity never help. Solve the fixed XOR equations from boundary interlacings and the runs with only one allowed parity. Each connected component of those equations has a base coloring and a free flip. Each two-option run becomes an edge between the components of its two boundary colors, possibly a loop. A flip assignment chooses the shortest length consistent with the boundary coloring and pays three extra pairs for each disfavored parity. Thus the exact optimization is a signed binary-edge objective. With \(q_j\) components of the fixed equations in connected component \(j\) of this flexible-edge graph, enumerating relative flips costs \(O^*(\sum_j 2^{q_j-1})\); this is an optional width optimizer, not a replacement for the polynomial period-six preprocessing in the separator bound. There are exactly \(2^{\sum_j(q_j-1)}\) feasible lists of parity-minimal lengths when the fixed equations are consistent: two assignments produce the same list exactly when their difference is constant on each flexible component. The specialized [polynomial optimizer below](#the-mixed-width-optimizer-is-polynomial) improves the enumeration bound for graphs arising from legal layouts.
 
 **An extra invariant.** In any legal layout each numerical chord joins opposite parities on the selector cycle. The number of matching endpoints strictly between its endpoints along either arc is therefore even. Each chord entirely inside that arc consumes two endpoints; each crossing chord consumes one. Every vertex of the chord crossing graph consequently has even degree. Suppressing internal crossing paths, contracting the fixed XOR components, and removing loops preserves even degree, so the flexible-edge graph is Eulerian in the sense that all degrees are even. Changing a feasible coloring changes the choices on a cut of this graph, necessarily an even number of edges. Hence the total length of any two planar replacements in this family differs by a multiple of **six**, even though particular runs can change by three.
 
@@ -1402,6 +1402,64 @@ assert(legal(dst)&&planar(dst));
 assert(reduce(29,A,B,6)[0]===29&&reduce(29,A,B,3)[0]===14);
 assert(g.set.has("4,7,5,5,2")&&g.set.has("7,7,5,5,5"));
 console.log({trials,all,nPlanar,mixed,improve,explicitBest:g.best,explicitPatterns:g.patterns});
+~~~
+
+</details>
+
+## The mixed-width optimizer is polynomial
+
+The flexible-edge graph defined above is **outerplanar**, including when parallel edges or loops occur. Therefore the minimum width in this replacement family can be found in polynomial time. This uses more than its even-degree property; arbitrary signed objectives on arbitrary even-degree graphs are not the problem being solved here.
+
+**A geometric certificate.** Draw all the numerical chords inside the same convex disk in selector order. This drawing deliberately allows crossings, which are now vertices of the chord arrangement, not crossings in a drawing of the original column graph. Perturb the chord endpoints within their cyclic order to avoid triple intersections. In this arrangement, keep every boundary chord, and the internal chords of every run with a fixed parity. The union corresponding to a single connected component of the fixed XOR equations is connected: an interlacing gives an intersection of two boundary chords, and a fixed run uses its internal crossing path to link its two boundary chords. Two distinct fixed components have disjoint kept unions, since any meeting would be one of their fixed connections.
+
+For each flexible run, use just a path from the intersection with its first boundary chord to the intersection with its last. Follow successive internal chord intersections, using the portion of a chord between consecutive intersections on that path. The path has no other meeting with a kept union, and paths of different flexible runs are internally disjoint: internal chords of different runs do not interlace. The case with a single internal chord uses the interval between its two boundary crossings. Those crossings can be distinct even if both endpoints belong to the same fixed component. Discard all other pieces of flexible chords. The remaining arrangement is a plane graph. Contract each kept union to one vertex and suppress the flexible path subdivisions. This gives exactly the flexible-edge multigraph. Each kept union includes a boundary chord reaching the disk boundary, hence a vertex incident with the outer face. The contractions preserve that incidence; all final vertices are on the outer face. This is an existence proof of the embedding and does not require coordinate arithmetic in the optimizer.
+
+**Two-neighbor elimination.** After storing loop contributions as constants and summing parallel-edge costs, each edge has a table \((F(0),F(1))\) for the XOR of its two flip bits. A simple outerplanar graph always has a vertex of degree at most two (for example by extending a block to a triangulated polygon and taking an ear; equivalently, use the standard [partial 2-tree bound](https://doi.org/10.1016/j.dam.2014.05.008)). If an eliminated vertex has one neighbor, add the cheaper of the incident costs to the constant. With two neighbors, with respective tables \(F,G\), replace its two edges by the table
+\[
+  H(b)=\min_{e=0,1}\{F(e)+G(e\oplus b)\}.
+\]
+Sum with an existing edge if necessary. The filled graph is still outerplanar: for degree two the elimination has the same underlying simple graph as contracting one of the two edges, and degree-zero and degree-one steps only delete vertices. Record each step and recover a minimizing flip assignment in reverse order. No decomposition or embedding oracle is needed.
+
+There are at most \(r+1\) boundary chords. Finding the ordered endpoints takes linear time in the width; testing all boundary interlacings, solving the fixed XOR system, and finding low-degree vertices by simple repeated scans take \(O(N+r^2)\) operations on indices and costs of logarithmic bit length. This returns the shortest planar representative **among these run replacements**, with the same solution count. It does not decide the original subset-sum question in polynomial time: the compressed instance still has to be solved.
+
+The elimination below agrees with the previous exhaustive optimizer on the same 4,321 tested layouts and returns a checked planar output whenever the fixed equations are consistent. It also agrees with brute force on 660 separate signed fan objectives with some missing edges, loops, and parallel terms. The \(60\)-to-\(48\) example attains the same optimum. For use with the preceding code, the input terms are \([u,v,p]\), where \(p\) is the preferred flip XOR, adjusted by the two base colors; returned cost counts disfavored terms, so multiply it by three and add the sum of shortest run lengths.
+
+<details>
+<summary>Two-neighbor optimizer (JavaScript)</summary>
+
+~~~js
+function minParityEnergy(n,terms){
+ const adj=Array.from({length:n},()=>new Map()), alive=Array(n).fill(true), hist=[];
+ let cost=0;
+ function add(u,v,f){
+  if(u===v){cost+=f[0];return;}
+  const old=adj[u].get(v);
+  if(old)f=[f[0]+old[0],f[1]+old[1]];
+  adj[u].set(v,f);adj[v].set(u,f);
+ }
+ for(const [u,v,p] of terms)add(u,v,p?[1,0]:[0,1]);
+ for(let i=0;i<n;i++){
+  const u=alive.findIndex((a,v)=>a&&adj[v].size<=2);
+  if(u<0)throw Error("Non-outerplanar input to elimination");
+  const links=[...adj[u]];hist.push([u,links]);
+  for(const [v] of links)adj[v].delete(u);
+  adj[u].clear();alive[u]=false;
+  if(links.length===1)cost+=Math.min(...links[0][1]);
+  if(links.length===2){
+   const [[v,f],[w,g]]=links;
+   add(v,w,[Math.min(f[0]+g[0],f[1]+g[1]),Math.min(f[0]+g[1],f[1]+g[0])]);
+  }
+ }
+ const bits=Array(n).fill(0);
+ for(const [u,links] of hist.reverse()){
+  const a=links.reduce((s,[v,f])=>s+f[bits[v]],0);
+  const b=links.reduce((s,[v,f])=>s+f[1^bits[v]],0);
+  bits[u]=Number(b<a);
+ }
+ if(cost!==terms.reduce((s,[u,v,p])=>s+Number((bits[u]^bits[v])!==p),0))
+  throw Error("Elimination backtracking check failed");
+ return {cost,bits};
+}
 ~~~
 
 </details>
