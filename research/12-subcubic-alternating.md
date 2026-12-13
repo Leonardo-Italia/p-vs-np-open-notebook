@@ -2584,3 +2584,235 @@ console.log({checked,positive,planeCount,maxCost,witnesses});
 ~~~
 
 </details>
+
+
+## Two-ended selector scans give smaller branch certificates
+
+A pair can also be evaluated from the outgoing end of a selector
+chain. This may leave more than one candidate local row, but choosing
+the scan order to minimize a certified branch bound can be done in
+polynomial time. The previous \(O^*(2^{N/4})\)-time,
+polynomial-space guarantee remains; no improvement to the general
+worst-case exponent is claimed here.
+
+**Local branch factors.** For a fixed admissible boundary setting,
+each chain can be processed from either end. Its unprocessed pairs
+form one interval. At the front we know the incoming selector \(a\);
+at the back we know the outgoing selector \(b\); on a singleton
+interval we know both. For pair \(i\), the numerical carries are
+known exactly when their respective numerical neighbors have already
+been processed, or when they are fixed boundary carries. Inspect the
+four rows of the pair relation \((a,b,c,d)\):
+\[
+ (0,1,0,1),\quad (0,0,1,0),\quad
+ (1,0,0,0),\quad (1,0,1,1).
+\]
+With \(a\) known, at most two rows remain if no carry is known, and
+at most one otherwise. With only \(b\) known on the selector side,
+at most three, two, or one rows remain when zero, one, or two
+numerical carries are known, respectively. If both selector bits
+are known, the same bound as for \(a\) alone suffices. These factors
+are the maximum fiber sizes of the projections of this four-row
+table onto the known positions, so they apply even if the actual
+boundary values vary across earlier branches.
+
+**The optimal certificate.** At a state store the endpoints of
+the two unprocessed intervals. Each move deletes one endpoint of
+a nonempty interval. Its branch factor depends only on the four
+endpoints, since the state identifies exactly the processed set.
+A shortest-product dynamic program minimizes the product \(P\) of
+the local factors from start to finish, with at most
+\(O((|A|+1)^2(|B|+1)^2)\) states for chains \(A,B\). Products have
+\(O(N)\) bits, and no search tree is stored. Follow the same
+optimal endpoint order for each admissible boundary setting,
+branching on the compatible rows and assigning their four wire bits
+with rollback. At every depth there are at most \(P\) surviving
+partial interpretations. An accepted complete branch is exactly a
+solution, as all pair and singleton relations and all common wire
+values agree. Thus this counts in \(O^*(P)\) time and polynomial
+space. This optimizes a certificate, not the size of the actual
+tree after pruning. The forward-only schedules are among the
+choices, so \(P\le 2^s\): using both selector endpoints at a
+singleton can only improve its bound.
+
+**An exponential separation of the certificates.** Take \(m=4k+1\)
+pairs, indexed from zero, and one nonempty selector chain with
+three consecutive lists:
+\[
+ (1,3,\ldots,4k-1),\qquad (0,4,\ldots,4k),\qquad
+ (2,6,\ldots,4k-2).
+\]
+The other chain is the direct singleton link. No selector step between
+pairs is \(i\to i+1\); the first pair is not zero and the last is not
+\(m-1\). Hence the designated pairs are the only common edges.
+Traversing each pair low to high yields the usual simple bipartite
+subcubic alternating instance with strict weight bound. We do not
+require planarity for this family.
+
+The only forward interleaving processes all \(2k\) odd pairs first,
+each with neither numerical neighbor known. Its certificate is
+\(2^{2k}=4^k\). Instead process the final list from the back before
+starting the odd pairs from the front. Each of the \(k\) final-list
+pairs has a known \(b\) and initially neither carry known, costing
+at most three. Every odd pair then touches a processed pair of
+that list; it has a known \(a\) and at least one known carry.
+Finally all the multiples-of-four pairs see both carries, including
+the fixed exterior ones. The certificate is at most \(3^k\) for the
+two-ended optimum, and the displayed schedule itself costs \(3^k\).
+This separates the two guaranteed branch bounds, not necessarily
+the node counts of implementations with pruning.
+
+The separation occurs for arbitrarily large nonempty instances.
+Write \(\mathrm G(c,a)=(1\oplus a\oplus c,\operatorname{NOR}(a,c))\).
+Introduce the selector bit \(x\) joining the first list to the
+second, and the bit \(y\) joining the second to the third. Given
+\((\beta,x,y)\), process pair zero with \(\mathrm G(\beta,x)\);
+its carry, the first-list input \(\beta\), the second-list output
+of pair zero, and \(y\) form a state of four bits. The remaining
+numerical groups of four have list order \(1,3,1,2\); apply
+\(\mathrm G\) to the current carry and that list's bit, updating
+both. Encode a state \((c,a,b,e)\) as \(c+2a+4b+8e\).
+The resulting map, in index order zero through fifteen, is
+\[
+  (5,13,13,2,0,8,8,3,0,2,2,5,1,3,3,0).
+\]
+For the eight \((\beta,x,y)\) in lexicographic order, the input
+codes are \(5,13,0,8,2,10,3,11\). After one iteration all are on
+three-cycles, so it suffices to check \(k=1,2,3\) for the output
+condition \(a=x,\ b=y,\ c+\beta+e=1\). Exactly two states pass for
+\(k=1\) (initial codes \(5,3\)); none pass for \(k=2,3\).
+Thus the family has two solutions when \(k\equiv1\pmod3\) and none
+otherwise. This direct transfer also counts the family in
+polynomial time; it is a witness about the scan parameters, not a
+family hard for all algorithms.
+
+**Checks.** With the earlier interleaving checker's definitions
+through its integer subset-sum routine, append the following code
+in place of its test loop. It verifies against integer sums on
+415 legal layouts, 243 of them nonempty, and independently
+enumerates all endpoint schedules on 271 layouts. The certificate
+improves on 27 layouts (12 nonempty). Checks also cover \(k\le12\)
+with both scan types and the finite-state period through \(k=96\).
+
+<details>
+<summary>Executable two-ended scan and independent checks (JavaScript)</summary>
+
+~~~js
+const gate=[];
+for(const a of [0,1]) for(const c of [0,1])gate.push([a,Number(!(a||c)),c,1^a^c]);
+const fcost=[];
+for(let mask=0;mask<16;mask++){
+ const h=new Map;
+ for(const v of gate){const k=v.reduce((x,b,j)=>x+(mask&(1<<j)&&b?1<<j:0),0);h.set(k,(h.get(k)||0)+1);}
+ fcost[mask]=Math.max(...h.values());
+}
+function opt2(A,B){
+ const m=A.length+B.length,chains=[A,B],where=[];
+ chains.forEach((v,k)=>v.forEach((i,j)=>where[i]=[2*k,j]));
+ const seed=[0,A.length,0,B.length], memo=new Map;
+ function expand(pos){
+  const done=i=>{const [k,j]=where[i];return j<pos[k]||j>=pos[k+1];};
+  const out=[];
+  for(const k of [0,2])if(pos[k]<pos[k+1]){
+   for(const front of pos[k]+1===pos[k+1]?[true]:[true,false]){
+    let v=chains[k/2][front?pos[k]:pos[k+1]-1];
+    let mask=(front?1:2)|(pos[k]+1===pos[k+1]?2:0)|(v===0||done(v-1)?4:0)|(v===m-1||done(v+1)?8:0);
+    const nn=pos.slice();nn[front?k:k+1]+=front?1:-1;out.push([nn,v,fcost[mask]]);
+   }
+  }
+  return out;
+ }
+ function solve(pos){
+  const key=pos.join(),z=memo.get(key);if(z)return z;
+  let best=null;for(const [n,v,c] of expand(pos)){
+   let z=BigInt(c)*solve(n)[0];
+   if(!best||z<best[0])best=[z,n,v];
+  }
+  const out=best??[1n];memo.set(key,out);return out;
+ }
+ const opt=solve(seed)[0],order=[];let z=seed;
+ while(solve(z)[1]){let i;[,z,i]=solve(z);order.push(i);}
+ return [opt,order];
+}
+function allSchedules(A,B){let best=null;
+ let m=A.length+B.length;
+ function step(Q,R,used,prod){
+  if(!Q.length&&!R.length){if(best===null||prod<best)best=prod;return;}
+  for(const [a,b,swap] of [[Q,R,false],[R,Q,true]])if(a.length){
+   for(const j of a.length===1?[0]:[0,a.length-1]){
+    let p=a[j],n=a.filter((_,k)=>k!==j);
+    let known=(j===0?1:2)|(a.length===1?2:0)|(p===0||used.has(p-1)?4:0)|(p===m-1||used.has(p+1)?8:0);
+    used.add(p);step(swap?b:n,swap?n:b,used,prod*BigInt(fcost[known]));used.delete(p);
+   }
+  }
+ }
+ step(A,B,new Set,1n);return best;
+}
+function count2(A,B,p){
+ const m=p.length;
+ // selector wires indexed by contiguous chains, with A's end wire at |A|
+ const X=Array(m),Y=Array(m);
+ [A,B].forEach((C,j)=>{let b=j?A.length+1:0;C.forEach((v,i)=>{X[v]=b+i;Y[v]=b+i+1;});});
+ let sum=0n;
+ for(const beta of [0,1])for(const u of [0,1])for(const v of [0,1]){
+  const gamma=1-u-v;if(gamma<0||(!A.length&&u!==beta)||(!B.length&&v!==beta))continue;
+  const sel=Array(m+2),num=Array(m+1);
+  sel[0]=sel[A.length+1]=beta;sel[A.length]=u;sel[m+1]=v;num[0]=beta;num[m]=gamma;
+  function go(j){
+   if(j===m){sum++;return;}
+   const i=p[j],keys=[X[i],Y[i],i,i+1],arr=[sel,sel,num,num],old=keys.map((k,r)=>arr[r][k]);
+   for(const row of gate)if(old.every((t,k)=>t===undefined||t===row[k])){
+    keys.forEach((k,r)=>arr[r][k]=row[r]);go(j+1);keys.forEach((k,r)=>arr[r][k]=old[r]);
+   }
+  }
+  go(0);
+ }
+ return sum;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fam(k){return [range(2*k).map(i=>2*i+1).concat(range(k+1).map(i=>4*i),range(k).map(i=>4*i+2)),[]];}
+const G=(d,a)=>[1^a^d,Number(!(a||d))];
+const enc=v=>v.reduce((q,x,j)=>q+2**j*x,0);
+const dec=(n,k)=>range(k).map(j=>n>>j&1);
+const J=range(16).map(i=>{
+ const [c,a,b,e]=dec(i,4);
+ const [d,a1]=G(c,a),[f,e1]=G(d,e),[g,a2]=G(f,a1),[h,b1]=G(g,b);
+ return enc([h,a2,b1,e1]);
+});
+function fast(k){let out=[];
+ for(const beta of [0,1])for(const x of [0,1])for(const y of [0,1]){
+  const [c,b]=G(beta,x);let j=enc([c,beta,b,y]),i=j;
+  for(let n=0;n<k;n++)i=J[i];const [d,a,v,u]=dec(i,4);
+  if(a===x&&v===y&&d+beta+u===1)out.push([beta,x,y,j,i]);
+ }
+ return out;
+}
+let checked=0,improved=0,nonzero=0,bidir=0,certified=0;
+function test(A,B){
+ const m=A.length+B.length;if(!legit(A,B,m))return;
+ const p=layout(A,B,m),[s,z]=dp(A,B),[t,w]=opt2(A,B);
+ assert(t<=2n**BigInt(s),'forward scan included');
+ if(m<=7){assert(t===allSchedules(A,B),'all interval schedules');certified++;}
+ let n=brute(p);assert(count2(A,B,w)===n&&count(A,B,z)===n,'integer-sum checks');
+ checked++;improved+=+(t<2n**BigInt(s));nonzero+=+(n>0n);bidir+=+(n>0n&&t<2n**BigInt(s));
+}
+function perms(a){if(a.length===0)return [[]];return a.flatMap((x,k)=>perms(a.filter((_,i)=>i!==k)).map(p=>[x,...p]));}
+for(let m=2;m<=5;m++)for(let q of perms(range(m)))for(let c=0;c<=m;c++)test(q.slice(0,c),q.slice(c));
+for(let m=6;m<=12;m++)for(let j=0;j<90;j++){let q=shuffle(range(m)),c=rnd(m+1);test(q.slice(0,c),q.slice(c));}
+const tr=[];
+for(let k=1;k<=12;k++){
+ const [A,B]=fam(k),[s]=dp(A,B),[t,p]=opt2(A,B),n=count2(A,B,p);
+ assert(legit(A,B,A.length)&&s===2*k&&t===3n**BigInt(k)&&n===BigInt(fast(k).length),'family');
+ if(k<=3)assert(n===brute(layout(A,B,A.length)),'integer verification family');
+ tr.push([k,s,t.toString(),n.toString()]);
+}
+let large=0;
+for(let k=1;k<=96;k++){
+ const [A,B]=fam(k),p=layout(A,B,A.length);
+ assert(legit(A,B,A.length)&&p.every((v,i)=>(v^p[(i+1)%p.length])&1)&&weights(p).every(w=>w<target(p.length)),'valid family');
+ assert(fast(k).length===(k%3===1?2:0),'periodic family');large++;
+}
+console.log({checked,improved,nonzero,bidir,certified,tr,large});
+~~~
+
+</details>
