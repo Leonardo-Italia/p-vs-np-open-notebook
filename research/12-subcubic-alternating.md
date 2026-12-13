@@ -1463,3 +1463,132 @@ function minParityEnergy(n,terms){
 ~~~
 
 </details>
+
+## Exact counting by connected chord components
+
+The preceding optimizer minimizes a width; it does not count solutions itself. Here is a different parameter for counting. In the bipartite shared-matching class, draw the perfect matching of nonshared numerical edges as chords of the selector cycle, and let \(h\) be the largest connected component size in their **crossing graph**, measured in chords. Then the exact count can be computed in deterministic \(O^*(2^h)\) time and polynomial working space, without a planarity promise. If the column graph is planar, the bound is \(2^{O(\sqrt h)}\operatorname{poly}(N)\). These statements concern the alternating target and single simple selector cycle as above.
+
+**Gap lemma.** Fix a nonempty connected component \(X\) of crossing chords. Any chord outside \(X\) lies in a single gap between consecutive endpoints of \(X\) around the circle. Otherwise the two arcs between that chord's endpoints each contain an endpoint of \(X\). No chord of \(X\) can have one endpoint on each arc, since that would cross the outside chord. Thus the endpoints on the two arcs belong to two nonempty families of \(X\) chords, which cannot cross each other. This contradicts connectivity. Further, an entire other connected component lies in one gap: chords in distinct gaps cannot cross. An interval containing whole components can therefore be solved recursively by choosing the component containing its first endpoint, processing the internal gaps, and treating the final suffix as the last gap in the interval. The root is the entire circle, cut just before any endpoint.
+
+**Boundary tables.** On each selector-cycle arc bundle its selector bit with the numerical carry if the arc is shared. Thus there are two or four states per arc. The numerical edges not on the selector cycle are the chords, carrying one binary carry each. The two missing numerical endpoint carries are fixed zero. The local factor at each vertex is simply the indicator of its binary column equation. For a gap with all endpoints of its chord components inside, the only wires to other vertices are at its two enclosing selector-cycle arcs. Sum over the interior and retain a matrix indexed by those two arc states. For an empty gap the matrix is the identity on the common arc. The left and right dimensions of a nonempty gap may differ; carry direction is still numerical, not the direction followed around the circle.
+
+Once gap matrices are computed, fix the carry of each of the \(k\) chords of the current component. Each of its \(2k\) vertices now contributes a matrix between its two cycle arc states; multiply these matrices and the intervening gap matrices in order, and sum over the \(2^k\) chord assignments. The resulting matrix is the component interval's summary. At the root take its trace, identifying the two copies of the cut cycle arc. Every contributing assignment is exactly one assignment of all selector and carry bits satisfying the column equations. The carries are unique once the selector choices are fixed. Thus this counts subsets, including their multiplicities after contracting a gap. Each component is processed once; all tables have at most sixteen entries, and their counts have \(O(N)\) bits.
+
+**Planar bound.** For a component of size \(k\), the torso consisting of its \(2k\) endpoints, its chords, and virtual arcs over the gaps has a planar simple support graph when the input is planar. Delete the chord edges of every other component and contract the selector path across each gap to one edge; drop duplicated edges if necessary for the simple support graph. For an open interval the unused closing arc may be dropped and the two external states pinned. A virtual arc is a constant-size table in two boundary states, so it need not identify those states. This can be treated as an ordinary pairwise table on the two incident vertex assignments, with a constant number of possible assignments per vertex. Apply [the planar separator theorem of Lipton and Tarjan](https://doi.org/10.1137/0136016) recursively to that torso: enumerate the states on an \(O(\sqrt k)\)-size separator and multiply the conditional counts from its smaller components. The sum of separator sizes along a balanced branch is \(O(\sqrt k)\). There are only polynomially many torso tables, giving the asserted bound. This is a count algorithm on the original instance, but only a parameterized improvement; \(h\) can grow with the full width.
+
+**An unbounded planar family with \(h=6\).** Let \(t\ge1\). Take \(t\) consecutive numerical blocks of twelve columns each, visiting their local selector paths in order:
+\[
+ (0,9,10,7,8,5,6,3,4,1,2,11).
+\]
+Connect each block's end to the next start, and the final end to the first start. The in-block common edges are the five displayed pairs; each inter-block connection is one more common edge, with the two global singletons unpaired. The bipartite and strict-weight conditions follow immediately from the displayed path and its even-width repeats. None of the numerical chords joins two blocks. Within each block their crossing graph is the six-cycle: the five-pair run gives a crossing path of five edges between the two block boundary chords, and those chords interlace. Hence \(h=6\), and two pages give a planar drawing for all \(t\).
+
+The exact count of this family is \(2^t+1\), not merely positive. In a block, use incoming and outgoing states \((\alpha,\beta),(\delta,\epsilon)\), respectively numerical carry and selector bit. The first and last column equations are \(\alpha+\beta+a=2c\) and \(d+b+\epsilon=1+2\delta\). Between them use the earlier five-pair transfer in \((c,b,d,a)\) order, with support \(\{0010,0100,0111,1001\}\). The block matrix in state order \(00,01,10,11\) is
+\[
+  \begin{pmatrix}2&0&0&0\\0&1&0&0\\0&1&0&0\\0&0&0&0\end{pmatrix}.
+\]
+The two global endpoint carries are zero, while the closing selector bit is equal at both ends. The sum of the \(00,00\) and \(01,01\) entries of its \(t\)-th power is \(2^t+1\).
+
+The executable checker independently compares the table count to exact integer subset sums on 251 legal sampled layouts, including 95 positive cases and eight with multiple chord components. It also checks the explicit block matrix and the repeat family through 1,200 columns. It implements the \(O^*(2^h)\) version; the planar separator bound is proved above, not benchmarked by this checker.
+
+<details>
+<summary>Executable gap counter (JavaScript)</summary>
+
+~~~js
+const assert=b=>{if(!b)throw Error("chord-component count check");};
+const ord=n=>Array.from({length:n},(_,i)=>i);
+function gapCount(q){
+ const n=q.length, pos=Array(n);
+ for(let i=0;i<n;i++)pos[q[i]]=i;
+ const shared=q.map((v,i)=>Math.abs(q[(i+1)%n]-v)===1);
+ const D=shared.map(b=>b?4:2),dim=i=>D[(i+n)%n];
+ const E=[];
+ for(let v=0;v<n-1;v++){
+  const i=pos[v],j=pos[v+1];
+  if((i+1)%n!==j&&(j+1)%n!==i){
+   E.push([Math.min(i,j),Math.max(i,j)]);
+  }
+ }
+ assert(E.length*2===n);
+ const at=Array(n).fill(-1);
+ E.forEach(([a,b],i)=>{assert(at[a]<0&&at[b]<0);at[a]=at[b]=i;});
+ const crosses=([a,b],[c,d])=>a<c&&c<b&&b<d||c<a&&a<d&&d<b;
+ const comp=E.map(()=>-1), C=[];
+ for(let i=0;i<E.length;i++)if(comp[i]<0){
+  const k=C.length,L=[i];comp[i]=k;
+  for(let j=0;j<L.length;j++)for(let v=0;v<E.length;v++)
+   if(comp[v]<0&&crosses(E[L[j]],E[v])){comp[v]=k;L.push(v);}
+  C.push(L);
+ }
+ const blank=(r,c)=>ord(r).map(()=>Array(c).fill(0n));
+ const id=d=>ord(d).map(i=>ord(d).map(j=>i===j?1n:0n));
+ function mul(A,B){
+  assert(A[0].length===B.length);
+  const Y=blank(A.length,B[0].length);
+  for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++)if(A[i][j])
+   for(let k=0;k<B[0].length;k++)Y[i][k]+=A[i][j]*B[j][k];
+  return Y;
+ }
+ const M=q.map((v,i)=>[0,1].map(x=>{
+  const out=blank(dim(i-1),dim(i));
+  for(let a=0;a<out.length;a++)for(let b=0;b<out[0].length;b++){
+   const prev=q[(i+n-1)%n],next=q[(i+1)%n];
+   const state=w=>w<0||w>=n?0:prev===w?a>>1:next===w?b>>1:x;
+   if(state(v-1)+(a&1)+(b&1)===(v&1)+2*state(v+1))out[a][b]=1n;
+  }
+  return out;
+ }));
+ const bits=Array(E.length).fill(0);
+ function visit(lo,hi){
+  if(lo===hi)return id(dim(lo-1));
+  const K=C[comp[at[lo]]], P=K.flatMap(i=>E[i]).sort((a,b)=>a-b);
+  assert(P[0]===lo&&P.at(-1)<hi);
+  const G=P.map((v,j)=>visit(v+1,P[j+1]??hi));
+  const R=blank(dim(lo-1),dim(hi-1));
+  function run(t){
+   if(t<K.length){
+    bits[K[t]]=0;run(t+1);bits[K[t]]=1;run(t+1);return;
+   }
+   let A=id(dim(lo-1));
+   for(let j=0;j<P.length;j++)A=mul(mul(A,M[P[j]][bits[at[P[j]]]]),G[j]);
+   for(let a=0;a<R.length;a++)for(let b=0;b<R[0].length;b++)R[a][b]+=A[a][b];
+  }
+  run(0);return R;
+ }
+ const T=visit(0,n);
+ return [T.reduce((s,a,i)=>s+a[i],0n),C.map(x=>x.length)];
+}
+function arithmetic(q){
+ const E=q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%q.length])));
+ const T=ord(q.length).reduce((s,i)=>s+(BigInt(i&1)<<BigInt(i)),0n);
+ const sums=L=>L.reduce((s,x)=>s.concat(s.map(a=>a+x)),[0n]);
+ const k=q.length>>1,A=new Map();
+ for(const x of sums(E.slice(0,k)))A.set(x,(A.get(x)||0n)+1n);
+ return sums(E.slice(k)).reduce((s,x)=>s+(A.get(T-x)||0n),0n);
+}
+let seed=19912062,tests=0,positive=0,several=0;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+for(let m=2;m<=9;m++)for(let t=0;t<120;t++){
+ const P=ord(m);
+ for(let i=m-1;i>0;i--){const j=rand(i+1);[P[i],P[j]]=[P[j],P[i]];}
+ const split=rand(m+1),path=ids=>ids.flatMap(j=>[2*j+1,2*j+2]);
+ const q=[0,...path(P.slice(0,split)),2*m+1,...path(P.slice(split)).reverse()];
+ if(q.filter((v,i)=>Math.abs(v-q[(i+1)%q.length])===1).length!==m)continue;
+ const [x,c]=gapCount(q);assert(x===arithmetic(q));tests++;positive+=x>0n;several+=c.length>1;
+}
+const B=ord(4).map(u=>ord(4).map(v=>["0010","0100","0111","1001"].filter(raw=>{
+ const [c,b,d,a]=[...raw].map(Number);
+ return (u>>1)+(u&1)+a===2*c&&d+b+(v&1)===1+2*(v>>1);
+}).length));
+assert(JSON.stringify(B)===JSON.stringify([[2,0,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]]));
+const block=[0,9,10,7,8,5,6,3,4,1,2,11];
+for(const t of [1,2,3,6,20,100]){
+ const q=ord(t).flatMap(i=>block.map(v=>v+12*i));
+ const [x,c]=gapCount(q);assert(c.length===t&&c.every(k=>k===6)&&x===(1n<<BigInt(t))+1n);
+ if(t<=2)assert(x===arithmetic(q));
+ console.log({copies:t,count:x.toString()});
+}
+console.log({tests,positive,several});
+
+~~~
+
+</details>
