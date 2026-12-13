@@ -2088,3 +2088,108 @@ console.log({cases,largeExampleColumns:768});
 ~~~
 
 </details>
+
+
+## A planar shared-matching block with three zero-boundary witnesses
+
+There is a ternary analogue of the earlier twelve-column block with count \(2^t+1\). One may now concatenate \(a\) binary blocks and \(b\) ternary blocks in **any** order, with \(a+b\ge1\). The resulting legal alternating-target instance has one selector cycle, a planar bipartite subcubic support, a shared matching, and exactly \(2^a3^b+1\) solutions.
+
+Use the earlier twelve-column path \((0,9,10,7,8,5,6,3,4,1,2,11)\) and the new eighteen-column path
+\[
+  (0,5,6,15,16,13,14,11,12,9,10,7,8,3,4,1,2,17).
+\]
+Shift each path into its consecutive numerical interval, link its last column to the first of the next, and close the final selector edge to column zero. Every interior column shares exactly one numerical edge with the selector, and no endpoint shares an internal edge. The links between consecutive intervals supply the remaining shared edges, while the closing edge is selector-only. Thus the shared edges remain a matching and all simple degrees are at most three. The two edge sets respect numerical parity. In the eighteen-column block, the nonshared numerical edges have lower labels \(0,2,4,6,8,10,12,14,16\) with side colors \(0,1,0,0,1,0,1,0,1\), respectively. These colors separate every interlacing pair. The twelve-column block has the analogous coloring \(0,1,0,1,0,1\); chords in different intervals never interlace. By drawing each color on its own side of the selector cycle this certifies planarity for the whole family. The highest numerical column is only paired in selector edges with local column two and global column zero, both strictly below the second highest set target bit. Therefore the usual strict weight condition holds.
+
+**Exact boundary count.** For a block of length \(n\), let \(S\) be the sum of its internal selected weights, measured from its own column zero. With incoming state \((c,s)\) and outgoing state \((d,e)\), carry first and selector second, the local requirement is
+\[
+ S = T_n + 2^n d - c - s - 2^{n-1}e,\qquad
+ T_n = 2(2^n-1)/3 .
+\]
+This follows by summing the column equations with place weights; conversely equality gives the ordinary unique carry sequence with the prescribed terminal carry. The transfer entry counts the subsets with that required sum. In state order \(00,01,10,11\) both matrices have the form
+\[
+ B_z =
+ \begin{pmatrix}
+ z&0&0&0\\0&1&0&0\\0&1&0&0\\0&0&0&0
+ \end{pmatrix},
+ \qquad z=2\ \text{or}\ 3 .
+\]
+For the new block the three subsets for boundary \(00\to00\), using zero-based indices along its seventeen internal selector edges, are \(\{3,4,9,10,13,14\}\), \(\{1,2,7,8,15,16\}\), and \(\{5,6,11,12,13,15,16\}\). The code below checks the complete matrix, not just this entry. On concatenation both outer carries are zero and the closing selector bit is identified, so only diagonal entries \(00,00\) and \(01,01\) are used. They contribute the product of the \(z\)'s and one, respectively. For repeated ternary blocks the local-minimum parameter from the previous section is \(6b+1\), as compared to \(4a+1\) for repeated binary blocks. In these examples the number of solutions remains exponential in that parameter even under all the strong structural restrictions, but is below the upper bound \(2^k\).
+
+**Finite search boundary.** Within the block design with end columns \(0,n-1\), neither endpoint sharing internally, and every interior column incident to exactly one common edge, the shared pairs are forced to be \((1,2),(3,4),\ldots,(n-3,n-2)\). Bipartiteness forces each pair to be traversed odd-first, so there is only a permutation of the pairs to choose. With a \(00\to00\) witness, \(n\) must be a multiple of six: every interior weight is divisible by three, and \(T_n=2\sum_{j=0}^{n/2-1}4^j\) is zero modulo three exactly when \(3\mid n/2\). This design can be joined in a plane cycle if the local numerical chords admit two colors on the local closed selector order. Exhaustive checks at sizes 6, 12, 18 found 0, 1, and 18 such planar admissible permutations; at size 18, five have three zero-boundary solutions, and none has more. This is a minimal size claim **only within this block design**. The mixed counts were also checked using integer subset-sum enumeration independently of the transfer, for one- and two-block instances (up to 36 columns).
+
+<details>
+<summary>Executable transfer census and mixed-block checks (JavaScript)</summary>
+
+~~~js
+const ord=n=>Array.from({length:n},(_,i)=>i);
+const path=p=>[0,...p.flatMap(j=>[2*j+1,2*j+2]),2*p.length+1];
+function* perms(a){if(!a.length){yield [];return;} for(const [i,x] of a.entries())for(const p of perms(a.filter((_,k)=>i!==k)))yield [x,...p];}
+const mins=q=>q.slice(1,-1).filter((x,j)=>x<q[j]&&x<q[j+2]).length;
+function trans(q){
+ const n=q.length,H=1<<n,t=(H-1)*2/3, a=Array.from({length:4},()=>Array(4).fill(0));
+ const w=q.slice(1).map((v,i)=>(1<<v)+(1<<q[i]));
+ const sums=w.reduce((x,k)=>x.concat(x.map(s=>s+k)),[0]),hist=new Map();
+ for(const x of sums)hist.set(x,(hist.get(x)||0)+1);
+ for(let l=0;l<4;l++)for(let r=0;r<4;r++)a[l][r]=hist.get(t+(r>>1)*H-(l>>1)-(l&1)-(r&1)*(H>>1))||0;
+ return a;
+}
+function colors(q){
+ const n=q.length,pos=ord(n),E=[];q.forEach((v,i)=>pos[v]=i);
+ for(let i=0;i<n-1;i++){
+  const a=Math.min(pos[i],pos[i+1]),b=Math.max(pos[i],pos[i+1]);
+  if(b-a!==1&&b-a!==n-1)E.push({a,b,j:i});
+ }
+ const K=E.map(({a,b})=>E.flatMap(({a:c,b:d},j)=>a<c&&c<b&&b<d||c<a&&a<d&&d<b?[j]:[]));
+ const C=E.map(()=>-1);
+ for(let i=0;i<E.length;i++)if(C[i]<0){
+  C[i]=0;const Q=[i];
+  for(const u of Q)for(const v of K[u]){if(C[v]===C[u])return null;if(C[v]<0){C[v]=1-C[u];Q.push(v);}}
+ }
+ return [E.map((x,j)=>[x.j,C[j]]),K];
+}
+const check=b=>{if(!b)throw Error('check failed');};
+const P12=[0,9,10,7,8,5,6,3,4,1,2,11],P18=[0,5,6,15,16,13,14,11,12,9,10,7,8,3,4,1,2,17];
+const form=a=>JSON.stringify([[a,0,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]]);
+check(JSON.stringify(trans(P12))===form(2));
+check(JSON.stringify(trans(P18))===form(3));
+let census=[];
+for(const n of [6,12,18]){
+ let admissible=0,planar=0,buckets=Array(4).fill(0);
+ for(const p of perms(ord(n/2-1))){
+  if(p.some((v,i)=>p[i+1]===v+1))continue;
+  const q=path(p);if(q[1]===1||q.at(-2)===n-2)continue;
+  admissible++;if(!colors(q))continue;
+  const d=trans(q)[0][0];check(d<=3);planar++;buckets[d]++;
+ }
+ census.push([n,admissible,planar,buckets]);
+}
+check(JSON.stringify(census)===JSON.stringify([[6,1,0,[0,0,0,0]],[12,36,1,[0,0,1,0]],[18,13208,18,[1,4,8,5]]]));
+function concat(blocks){
+ let q=[],s=0;
+ for(const p of blocks){q.push(...p.map(v=>s+v));s+=p.length;}
+ return q;
+}
+const T=n=>((1n<<BigInt(n))-1n)*2n/3n;
+function legal(q){
+ const n=q.length,w=q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%n]))),degree=ord(n).map(()=>new Set()),shared=ord(n).map(()=>0);
+ const edge=(u,v)=>{degree[u].add(v);degree[v].add(u);};
+ for(let i=0;i<n-1;i++)edge(i,i+1);
+ q.forEach((v,i)=>{const u=q[(i+1)%n];check((v&1)!==(u&1));if(Math.abs(u-v)===1){shared[u]++;shared[v]++;}edge(u,v);});
+ check(degree.every(x=>x.size<=3)&&shared.every(x=>x<=1));
+ check(w.every(s=>s<T(n))&&new Set(w).size===n&&colors(q));
+ return w;
+}
+function exact(w){
+ const sums=L=>L.reduce((s,x)=>s.concat(s.map(a=>a+x)),[0n]),k=w.length>>1,target=T(w.length),A=new Map();
+ for(const x of sums(w.slice(0,k)))A.set(x,(A.get(x)||0)+1);
+ return sums(w.slice(k)).reduce((n,x)=>n+(A.get(target-x)||0),0);
+}
+for(const [p,n] of [[[P12],3],[[P18],4],[[P12,P12],5],[[P12,P18],7],[[P18,P18],10]]){
+ check(exact(legal(concat(p)))===n);
+}
+const big=concat(Array.from({length:48},(_,i)=>i&1?P12:P18));
+legal(big);check(mins([big.at(-1),...big,big[0]])===1+24*(4+6));
+console.log({census,positive18:trans(P18),largeColumns:big.length});
+~~~
+
+</details>
