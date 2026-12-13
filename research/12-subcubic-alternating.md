@@ -1592,3 +1592,151 @@ console.log({tests,positive,several});
 ~~~
 
 </details>
+
+## Count by elimination depth within the crossing graph
+
+The size \(h\) of a connected chord component can be a poor predictor of counting cost. Replace it by the height \(d\) of a supplied **elimination forest** of the crossing graph: select a root chord in each connected component, delete it, and recursively select one root in each remaining connected component. Height counts chords on a longest root-to-leaf path. The exact count takes \(O^*(2^d)\) time and polynomial working space. The statement is conditional on the supplied or constructed forest, not on finding an optimum one efficiently. It applies without a planarity promise.
+
+**Matrix invariant.** In an open interval keep the ordered endpoints of all still-unfixed chords, with a matrix between consecutive endpoints and at each boundary. An intervening matrix carries the sum over its eliminated part. Zero remaining endpoints leave just the matrix between the boundaries. A fixed endpoint itself is the local two-arc matrix for the fixed carry; neither this operation nor matrix multiplication identifies two different boundary states. Empty intervals still contribute the appropriate identity. At the root cut the selector cycle at any arc and identify its two states with a trace at the end.
+
+**Separate before branching.** If the remaining crossing graph is disconnected, take the component of the first active endpoint. Every other component lies in a single gap, by the gap lemma above applied to the active endpoints only. Count those gaps independently and replace them by matrices before touching a chord of the selected component. This includes the suffix after its last endpoint. If the remaining graph is connected, take its prescribed root chord. For each of its two carry values, multiply each of its two endpoint matrices into the neighboring intervening matrices, thus removing both endpoints but retaining their local constraints. Run the same procedure on the remaining chords, and sum the two resulting boundary matrices entrywise. This is exact by successive finite sums and matrix multiplication. In particular, if an already fixed chord had endpoints in two different residual components, its value is incorporated before the split; there is no unidentified carry joining the components.
+
+**Cost.** Each chord is chosen as root at most once for each assignment to its strict ancestors in the forest. The gap computations are not duplicated by subsequent choices in another crossing component: they have already been replaced by numeric matrices. To see the bound formally, contract the purely structural steps between root choices. After one binary root choice, each residual crossing component is reached once in that branch; the first-component/gap recursion merely orders their evaluation. Thus the number of binary root-choice calls is at most \(\sum_v2^{\mathrm{depth}(v)-1}\le h_{\rm tot}2^{d-1}\), where \(h_{\rm tot}\) counts all chords. Structural steps and finite matrix operations cost at most polynomially many bit operations per call. Working depth is polynomial, since each recursive interval or branch removes active endpoints before descending again, and the two branches can be processed sequentially. Every boundary entry still has \(O(N)\) bits.
+
+For a crossing graph which is a union of paths and cycles, choose the middle vertex of each path, or delete one vertex of a cycle and then bisect its remaining path. This gives \(d=O(\log(h+1))\), hence polynomial time even for unbounded \(h\). Similarly, if a vertex cover of size \(s\) is given, remove its vertices whenever present in the current component until only isolated vertices remain, giving \(d\le s+1\). These are bounds from the structure of the crossing graph, not new hardness claims.
+
+**Growing connected example.** For \(m=6t-1\), \(t\ge1\), use one descending run of \(m\) shared pairs between the numerical endpoints: \(0,2m-1,2m,2m-3,2m-2,\ldots,1,2,2m+1\), then close the selector cycle. The column parity alternates around the cycle; no selection edge reaches the alternating target weight (the only incident edges of the highest column join it to \(2\) and to \(0\)). The chord-interlacing calculation in the run-compression section gives a path of length \(m\) between the two boundary chords. These chords also interlace directly: their endpoints occur in the order \(0,2m,1,2m+1\). Thus the crossing graph is the connected even cycle on \(m+1\) chords. It is two-page, and hence the column graph is planar. The boundary transfer is exactly the same as for the five-pair run by the period-three identity, and the preceding block calculation therefore gives count \(3\) for the single block. Here \(h=(N/2)\), not a bounded parameter. The checker verifies the exact counting method against integer subset sums on 251 legal sampled layouts (95 positive and eight with multiple components), and independently checks the structure and count on seven members of the growing family up to 768 columns.
+
+<details>
+<summary>Executable elimination-depth counter (JavaScript)</summary>
+
+~~~js
+const assert=b=>{if(!b)throw Error("chord-component count check");};
+const ord=n=>Array.from({length:n},(_,i)=>i);
+function depthCount(q){
+ const n=q.length, pos=Array(n);
+ for(let i=0;i<n;i++)pos[q[i]]=i;
+ const shared=q.map((v,i)=>Math.abs(q[(i+1)%n]-v)===1);
+ const D=shared.map(b=>b?4:2),dim=i=>D[(i+n)%n];
+ const E=[];
+ for(let v=0;v<n-1;v++){
+  const i=pos[v],j=pos[v+1];
+  if((i+1)%n!==j&&(j+1)%n!==i){
+   E.push([Math.min(i,j),Math.max(i,j)]);
+  }
+ }
+ assert(E.length*2===n);
+ const at=Array(n).fill(-1);
+ E.forEach(([a,b],i)=>{assert(at[a]<0&&at[b]<0);at[a]=at[b]=i;});
+ const crosses=([a,b],[c,d])=>a<c&&c<b&&b<d||c<a&&a<d&&d<b;
+ const blank=(r,c)=>ord(r).map(()=>Array(c).fill(0n));
+ const id=d=>ord(d).map(i=>ord(d).map(j=>i===j?1n:0n));
+ function mul(A,B){
+  assert(A[0].length===B.length);
+  const Y=blank(A.length,B[0].length);
+  for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++)if(A[i][j])
+   for(let k=0;k<B[0].length;k++)Y[i][k]+=A[i][j]*B[j][k];
+  return Y;
+ }
+ const M=q.map((v,i)=>[0,1].map(x=>{
+  const out=blank(dim(i-1),dim(i));
+  for(let a=0;a<out.length;a++)for(let b=0;b<out[0].length;b++){
+   const prev=q[(i+n-1)%n],next=q[(i+1)%n];
+   const state=w=>w<0||w>=n?0:prev===w?a>>1:next===w?b>>1:x;
+   if(state(v-1)+(a&1)+(b&1)===(v&1)+2*state(v+1))out[a][b]=1n;
+  }
+  return out;
+ }));
+ const adj=E.map((x,i)=>E.flatMap((y,j)=>crosses(x,y)?[j]:[]));
+ const priority=E.map(()=>-1);
+ function part(K){
+  const pool=new Set(K), groups=[];
+  for(const a of K)if(pool.delete(a)){
+   const G=[a];groups.push(G);
+   for(const u of G)for(const v of adj[u])if(pool.delete(v))G.push(v);
+  }
+  return groups;
+ }
+ function fill(K,d){
+  if(!K.length)return;
+  for(const G of part(K)){
+   // A midpoint along a path; one deletion turns a cycle into a path.
+   const S=new Set(G),deg=u=>adj[u].filter(v=>S.has(v)).length;
+   let r=G[0];
+   if(G.every(u=>deg(u)<=2)){
+    let a=G.find(u=>deg(u)<=1);
+    if(a!==undefined){
+     const path=[a];
+     for(let u=0;u<path.length;u++){
+      const nxt=adj[path[u]].find(x=>S.has(x)&&x!==path[u-1]);
+      if(nxt!==undefined)path.push(nxt);
+     }
+     assert(path.length===G.length);r=path[path.length>>1];
+    }
+   }else r=G.reduce((u,v)=>deg(v)>deg(u)?v:u);
+   priority[r]=d;fill(G.filter(u=>u!==r),d+1);
+  }
+ }
+ fill(ord(E.length),0);
+ const cycle=adj.every(a=>a.length===2)&&part(ord(E.length)).length===1;
+ let calls=0;
+ function solve(P,L){
+  calls++;
+  if(!P.length)return L[0];
+  const K=P.filter(v=>v===E[at[v]][0]).map(v=>at[v]), groups=part(K);
+  assert(P.length===2*K.length&&L.length===P.length+1);
+  if(groups.length>1){
+   const keep=new Set(groups[0]), I=[];
+   P.forEach((v,j)=>{if(keep.has(at[v]))I.push(j);});
+   assert(I[0]===0);
+   const B=I.map((j,t)=>[j+1,I[t+1]??P.length]);
+   return solve(I.map(j=>P[j]),[L[0],...B.map(([a,b])=>solve(P.slice(a,b),L.slice(a,b+1)))]);
+  }
+  const r=K.reduce((u,v)=>priority[u]<priority[v]?u:v);
+  const Q=P.filter(v=>at[v]!==r);
+  const R=blank(L[0].length,L.at(-1)[0].length);
+  for(const x of [0,1]){
+   const A=[L[0]];
+   P.forEach((v,j)=>{
+    if(at[v]===r)A.push(mul(mul(A.pop(),M[v][x]),L[j+1]));
+    else A.push(L[j+1]);
+   });
+   const B=solve(Q,A);
+   for(let i=0;i<R.length;i++)for(let j=0;j<R[0].length;j++)R[i][j]+=B[i][j];
+  }
+  return R;
+ }
+ const T=solve(ord(n),ord(n+1).map(j=>id(dim(j-1))));
+ return [T.reduce((s,a,i)=>s+a[i],0n),part(ord(E.length)).map(g=>g.length),1+Math.max(...priority),calls,cycle];
+}
+function arithmetic(q){
+ const E=q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%q.length])));
+ const T=ord(q.length).reduce((s,i)=>s+(BigInt(i&1)<<BigInt(i)),0n);
+ const sums=L=>L.reduce((s,x)=>s.concat(s.map(a=>a+x)),[0n]);
+ const k=q.length>>1,A=new Map();
+ for(const x of sums(E.slice(0,k)))A.set(x,(A.get(x)||0n)+1n);
+ return sums(E.slice(k)).reduce((s,x)=>s+(A.get(T-x)||0n),0n);
+}
+let seed=19912062,tests=0,positive=0,several=0;
+const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>8)%n;
+for(let m=2;m<=9;m++)for(let t=0;t<120;t++){
+ const P=ord(m);
+ for(let i=m-1;i>0;i--){const j=rand(i+1);[P[i],P[j]]=[P[j],P[i]];}
+ const split=rand(m+1),path=ids=>ids.flatMap(j=>[2*j+1,2*j+2]);
+ const q=[0,...path(P.slice(0,split)),2*m+1,...path(P.slice(split)).reverse()];
+ if(q.filter((v,i)=>Math.abs(v-q[(i+1)%q.length])===1).length!==m)continue;
+ const [x,c]=depthCount(q);assert(x===arithmetic(q));tests++;positive+=x>0n;several+=c.length>1;
+}
+
+for(const m of [5,11,23,47,95,191,383]){
+ const q=[0,...ord(m).flatMap(j=>[2*(m-j)-1,2*(m-j)]),2*m+1];
+ const [x,c,d,calls,cycle]=depthCount(q);
+ assert(cycle&&c.length===1&&c[0]===m+1&&x===3n&&d<=1+Math.ceil(Math.log2(m+1)));
+ if(m===5)assert(x===arithmetic(q));
+ console.log({columns:q.length,h:c[0],d,calls,count:x.toString()});
+}
+console.log({tests,positive,several});
+
+~~~
+
+</details>
