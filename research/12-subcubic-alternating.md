@@ -2816,3 +2816,234 @@ console.log({checked,improved,nonzero,bidir,certified,tr,large});
 ~~~
 
 </details>
+
+
+## Independent witness multiplication in planar blocks
+
+The earlier family \(2^a3^b+1\) leaves the second contribution
+equal to one. In the same planar, bipartite, degree-three
+shared-matching class one can instead realize **every**
+\[
+      2^a3^b+2^c3^d\qquad (a,b,c,d\ge0)
+\]
+with \(O(1+a+b+c+d)\) columns. The two summands count disjoint
+sets of witnesses: the wraparound selector bit is zero in one and
+one in the other. The construction is by independently
+multiplying the two boundary contributions, not by solving an
+arbitrary instance or trying to represent every positive integer.
+
+**Three boundary states suffice.** Take any even-width block of the
+endpoint form used above: the selector enters at the lowest column
+and exits at the highest, and the target bits are \(0,1,\ldots,0,1\).
+Every internal selector weight is a multiple of three because its
+endpoints have opposite numerical parity. In the boundary sum
+formula for a block, reducing modulo three therefore gives
+\[
+       d+e \equiv c+s-T_n \pmod 3 .
+\]
+The two incoming states with \(c+s=1\) have identical rows, since
+only their sum enters the block. The outgoing combination
+\((d,e)=(1,0)\) is impossible: in the final column, target bit one,
+the two remaining inputs sum to at most two, not the three needed
+for carry one. Thus retain only one output representative for
+each boundary sum \(0,1,2\), respectively \(00,01,11\). In this
+three-state basis every row can be nonzero only at the column
+given by the cyclic shift by \(-T_n\bmod3\). The nonzero entry,
+if any, is the number of internal subsets with the required sum.
+These transfers compose by ordinary matrix multiplication, since
+a state at a joint is the same carry and selector bit for both
+blocks. The two physical outer carries are zero, so the count for a
+closed selector cycle is the sum of the \(00,00\) and \(01,01\)
+entries of the product. There is no third term.
+
+**Explicit planar blocks.** In increasing-width notation use the
+following selector paths:
+\[
+\begin{aligned}
+ R &=(0,11,12,9,10,1,2,7,8,13,14,5,6,3,4,15),\\
+ E &=(0,7,8,13,14,3,4,11,12,9,10,5,6,1,2,15),\\
+ D &=(0,15,16,13,14,1,2,11,12,9,10,7,8,5,6,3,4,17).
+\end{aligned}
+\]
+The transfer for \(R\) routes \(i\) to \(i-1\bmod3\) with
+multiplicity one for all three inputs. The transfer for \(E\)
+routes the same way, with input multiplicities \(1,1,3\) in
+state order \(00,01,11\). The transfer for \(D\) is diagonal
+with multiplicities \(2,1,1\). These identities can be checked
+by enumerating subsets of the internal selector edges and using
+the boundary sum formula. The numerical chords of \(R,E,D\), in
+order of their lower numerical endpoints \(0,2,4,\ldots\), can
+be colored respectively
+\[
+ (0,0,1,0,1,0,1,1),\qquad
+ (0,1,1,0,0,1,0,1),\qquad
+ (0,0,1,0,1,0,1,0,1).
+\]
+In each block all interlacing chord pairs have different colors.
+The selector cycle gives the reference circular order. Upon
+concatenation, the chords of one block lie within its own interval
+of the circular order. The edges between consecutive blocks are
+shared and introduce no chords. Thus the same two-page drawing
+works for every product. Within each block the designated common
+edges are a matching, and neither terminal is incident to an
+internal common edge. Joining consecutive blocks extends that
+matching, while the closing selector edge is not numerical. All
+edges respect parity, and the highest two columns are not
+selector neighbors. Since the total width here is at least six,
+a selector edge from the highest column to any other column has
+weight strictly below the alternating target. The same holds for
+all edges that avoid the highest column.
+
+**Independent amplifiers.** The product \(R^3\) is the identity.
+Use \(D\) to multiply the first diagonal entry by two, and \(ER^2\)
+to multiply the third diagonal entry by three, leaving the other
+entries unchanged. For either amplifier, conjugating by powers of
+\(R\) (use a complementary power afterward) puts the multiplication
+on any chosen state. These resulting diagonal matrices commute,
+so concatenate products to put \(2^a3^b,2^c3^d,1\) on the three
+diagonals. Use \(R^3\) if both contributions are one. If desired
+one can also choose any product of powers of two and three on the
+third diagonal without changing the closed-instance count. Every
+multiplication uses bounded width, hence the claimed linear
+size bound. For example, the counts \(12=6+6\) and \(30=12+18\)
+are not of the preceding mixed-block form \(2^a3^b+1\).
+
+**Checks.** All sixteen boundary conditions of each of the three
+blocks were checked both by integer subset sums and by pair scans.
+The full cyclic counts of nine constructed cases (up to 672
+columns) and 128 mixed products were independently checked via a
+numerical scan tracking the open selector wires, without using block
+boundaries. The checker verifies the weight, common-edge and
+two-page conditions on every checked concatenation.
+
+<details>
+<summary>Executable boundary, planarity and independent frontier checks (JavaScript)</summary>
+
+~~~js
+const ord=n=>Array.from({length:n},(_,i)=>i);
+const path=p=>[0,...p.flatMap(j=>[2*j+1,2*j+2]),2*p.length+1];
+function* perms(a){if(!a.length){yield [];return;} for(const [i,x] of a.entries())for(const p of perms(a.filter((_,k)=>i!==k)))yield [x,...p];}
+const mins=q=>q.slice(1,-1).filter((x,j)=>x<q[j]&&x<q[j+2]).length;
+function trans(q){
+ const n=q.length,H=1<<n,t=(H-1)*2/3, a=Array.from({length:4},()=>Array(4).fill(0));
+ const w=q.slice(1).map((v,i)=>(1<<v)+(1<<q[i]));
+ const sums=w.reduce((x,k)=>x.concat(x.map(s=>s+k)),[0]),hist=new Map();
+ for(const x of sums)hist.set(x,(hist.get(x)||0)+1);
+ for(let l=0;l<4;l++)for(let r=0;r<4;r++)a[l][r]=hist.get(t+(r>>1)*H-(l>>1)-(l&1)-(r&1)*(H>>1))||0;
+ return a;
+}
+function colors(q){
+ const n=q.length,pos=ord(n),E=[];q.forEach((v,i)=>pos[v]=i);
+ for(let i=0;i<n-1;i++){
+  const a=Math.min(pos[i],pos[i+1]),b=Math.max(pos[i],pos[i+1]);
+  if(b-a!==1&&b-a!==n-1)E.push({a,b,j:i});
+ }
+ const K=E.map(({a,b})=>E.flatMap(({a:c,b:d},j)=>a<c&&c<b&&b<d||c<a&&a<d&&d<b?[j]:[]));
+ const C=E.map(()=>-1);
+ for(let i=0;i<E.length;i++)if(C[i]<0){
+  C[i]=0;const Q=[i];
+  for(const u of Q)for(const v of K[u]){if(C[v]===C[u])return null;if(C[v]<0){C[v]=1-C[u];Q.push(v);}}
+ }
+ return [E.map((x,j)=>[x.j,C[j]]),K];
+}
+const check=b=>{if(!b)throw Error('check failed');};
+const P12=[0,9,10,7,8,5,6,3,4,1,2,11],P18=[0,5,6,15,16,13,14,11,12,9,10,7,8,3,4,1,2,17];
+const form=a=>JSON.stringify([[a,0,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]]);
+check(JSON.stringify(trans(P12))===form(2));
+check(JSON.stringify(trans(P18))===form(3));
+const legalPath=q=>q[1]!==1&&q.at(-2)!==q.length-2&&!q.slice(1,-2).some((v,i)=>i%2===1&&q[i+2]===v+1);
+function dpTrans(q){
+ let n=q.length,m=(n-2)/2,order=q.slice(1,-1).filter((_,j)=>!(j%2)).map(v=>(v-1)/2);
+ const out=Array.from({length:4},()=>Array(4).fill(0));
+ for(let c=0;c<2;c++)for(let s=0;s<2;s++){
+  const out0=s^c,first=c|s; // x+c+s=2*carry with x=c^s 
+  for(let mask=0;mask<2**m;mask++){
+   let x=first,b=[];for(let i=0;i<m;i++){let a=mask>>i&1;b[i]=+(a===0&&x===0);x=1^a^x;}
+   let a=out0,ok=true;
+   for(let i of order){if((mask>>i&1)!==a){ok=false;break;}a=b[i];}
+   if(!ok)continue;
+   // x + a + e = 1 + 2*d
+   let e=1^x^a,d=(x+a+e-1)/2;
+   out[2*c+s][2*d+e]++;
+  }
+ }
+ return out;
+}
+const R=[0,11,12,9,10,1,2,7,8,13,14,5,6,3,4,15];
+const D=[0,15,16,13,14,1,2,11,12,9,10,7,8,5,6,3,4,17];
+const E=[0,7,8,13,14,3,4,11,12,9,10,5,6,1,2,15];
+function reduce3(t){
+ check(JSON.stringify(t[1])===JSON.stringify(t[2]));
+ check(t.every(r=>!r[2]));return [t[0],t[1],t[3]].map(r=>[r[0],r[1],r[3]].map(BigInt));
+}
+const mul=(A,B)=>A.map(r=>ord(3).map(j=>r.reduce((n,x,k)=>n+x*B[k][j],0n)));
+const I=ord(3).map(i=>ord(3).map(j=>BigInt(i===j)));
+const prod=ls=>ls.reduce((M,q)=>mul(M,reduce3(dpTrans(q))),I);
+const pretty=M=>M.map(r=>r.map(String));
+const diag=a=>a.map((v,i)=>ord(3).map(j=>i===j?BigInt(v):0n));
+const same=(A,B)=>JSON.stringify(pretty(A))===JSON.stringify(pretty(B));
+check(same(prod([R,R,R]),I));
+check(same(prod([D]),diag([2,1,1])));
+check(same(prod([E,R,R]),diag([1,1,3])));
+for(const q of [R,D,E]){check(colors(q)!==null);check(JSON.stringify(dpTrans(q))===JSON.stringify(trans(q)));}
+function convert(prime,i){
+ // Source index i moves to the base amplifier index under a shift down p.
+ const target=prime===2?0:2, p=(i-target+3)%3;
+ const core=prime===2?[D]:[E,R,R];
+ return Array(p).fill(R).concat(core,Array((3-p)%3).fill(R));
+}
+function construct(exps){
+ const ll=[];
+ for(let i=0;i<3;i++)for(let g=0;g<2;g++){
+  let num=exps[i][g];for(let j=0;j<num;j++)ll.push(...convert(g?3:2,i));
+ }
+ return ll.length?ll:[R,R,R];
+}
+function concat(blocks){let q=[],i=0;for(let p of blocks){q.push(...p.map(v=>v+i));i+=p.length;}return q;}
+function checkLegal(q){
+ const n=q.length,W=1n<<BigInt(n),u=2n*(W-1n)/3n,l=ord(n).map(()=>0);
+ check(q.length===new Set(q).size&&colors(q)!==null);
+ q.forEach((v,j)=>{let b=q[(j+1)%n];check((v&1)!==(b&1));check((1n<<BigInt(v))+(1n<<BigInt(b))<u);
+ if(Math.abs(v-b)===1){l[v]++;l[b]++;}});
+ check(l.every((v,i)=>v===Number(i>0&&i<n-1)));
+}
+function frontier(q){
+ // Independent numerical scan of the full selector cycle; no block boundaries are used.
+ let n=q.length,pr=ord(n).map(()=>[]);
+ q.forEach((v,j)=>{let u=q[(j+1)%n],l=Math.min(v,u),r=Math.max(v,u);pr[l].push([j,true]);pr[r].push([j,false]);});
+ let tab=new Map([[0n,1n]]),peak=1;
+ for(let i=0;i<n;i++){
+  const out=new Map;
+  for(let [state,k] of tab)for(let l=0;l<2;l++)for(let r=0;r<2;r++){
+   let c=Number(state&1n),d=(c+l+r-(i&1))/2;if(d!==0&&d!==1)continue;
+   let b=state&~1n,ok=true;
+   for(let z=0;z<2;z++){
+    const [j,open]=pr[i][z],bit=2n<<BigInt(j),y=z?r:l;
+    if(open){check(!(b&bit));if(y)b|=bit;}
+    else {if(+(!!(b&bit))!==y){ok=false;break;}b&=~bit;}
+   }
+   if(!ok)continue;b|=BigInt(d);out.set(b,(out.get(b)||0n)+k);
+  }
+  tab=out;peak=Math.max(peak,tab.size);
+ }
+ return [tab.get(0n)||0n,peak];
+}
+let cfgs=[[[0,0],[0,0],[0,0]],[[1,0],[0,1],[0,0]],[[0,1],[1,0],[0,0]],[[1,1],[1,1],[2,1]],[[2,1],[1,2],[0,0]],[[3,0],[0,2],[0,0]],[[4,2],[3,1],[1,1]],[[1,0],[1,0],[1,0]],[[0,1],[0,1],[0,1]]];
+let tests=[];
+for(const exps of cfgs){
+ let p=construct(exps),q=concat(p);checkLegal(q);
+ let val=exps.map(([a,b])=>2n**BigInt(a)*3n**BigInt(b));
+ check(same(prod(p),diag(val)));
+ let [got,peak]=frontier(q);check(got===val[0]+val[1]);tests.push([q.length,got.toString(),peak]);
+}
+let mixed=0;
+for(let i=1;i<=128;i++){
+ let xs=[R,D,E],j=i;
+ let blocks=ord(3+(i%6)).map((_,k)=>{j=(Math.imul(j,1664525)+1013904223)>>>0;return xs[j%3];});
+ let q=concat(blocks);checkLegal(q);let M=prod(blocks),[c]=frontier(q);
+ check(c===M[0][0]+M[1][1]);mixed++;
+}
+console.log({tests,mixed,colors:[R,D,E].map(q=>colors(q)[0])});
+~~~
+
+</details>
