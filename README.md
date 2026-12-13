@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **One guessed selector bit per numerical local minimum is enough.** For a selector cycle with \(k\) local minima, every target has at most \(2^k\) solutions, counted by a forward scan per seed; alternating bipartite examples attain the bound. [Proof and checks](research/12-subcubic-alternating.md#count-by-the-number-of-numerical-local-minima-on-the-selector-cycle).
+
 - **With prescribed carries, the sharp run-length threshold is two.** Finding and counting feasible subsets are respectively NP-complete and #P-complete (count-preserving reductions) even with every switch slot allowed and no target run longer than two columns. At length one, both use a linear scan. [Proof and numerical checks](research/06-run-cutwidth.md#the-sharp-run-length-threshold-for-a-supplied-carry-profile).
 - **Three neighbors per column still suffice for hardness.** A seven-column replacement preserves the solution count, planarity, and bipartiteness, and reduces the maximum degree of the simple column graph to three. [Proof and checks](research/12-subcubic-alternating.md).
 - **Three-column shared components still suffice for planar hardness.** Splitting a shared inter-block edge with an insertion that preserves the sum of its two bits gives parsimonious hardness with planarity, bipartiteness, and simple degree at most three. [Proof and checks](research/12-subcubic-alternating.md#planarity-retained-at-three-column-overlap).

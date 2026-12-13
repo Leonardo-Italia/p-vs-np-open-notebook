@@ -2011,3 +2011,80 @@ console.log({tested});
 ~~~
 
 </details>
+
+
+## Count by the number of numerical local minima on the selector cycle
+
+Let \(q\) be the cyclic selector order of the \(N\) numerical columns and let \(k\) be the number of vertices smaller than **both** of their selector neighbors. Then for **any** \(N\)-bit target there are at most \(2^k\) representing subsets, and they can be counted in \(O(N2^k)\) time and \(O(N)\) words of working storage in the column representation. No planarity, crossing restriction, or pattern of target bits is required. The parameter is computed from the cyclic order in linear time.
+
+**One bit per local minimum suffices.** At each of the \(k\) minima, guess the selector bit on its clockwise incident edge. These are distinct edges. Scan columns in increasing numerical order with the incoming carry initially zero. If a column is not a local minimum, at least one of its selector neighbors has already been processed, so at least one incident selector bit has been assigned. At a local minimum the guessed bit plays the same role. Write the known bit as \(s\), the other selector bit as \(r\), the incoming carry as \(c\), the target bit as \(t\), and the outgoing carry as \(d\). If \(r\) is unknown, the equation
+\[
+  2d-r=c+s-t
+\]
+determines \(d,r\) uniquely: the map on bit pairs on the left has one preimage for each of \(-1,0,1,2\), the only possible values of the right-hand side. If both selector bits are known, check the equation for \(d\in\{0,1\}\) instead. Reject if a check fails or the final carry is nonzero. All accepted assignments pass every column equation, so their weights sum to the target. Conversely, every valid subset gives one seed and its unique reconstruction. The bound controls actual solutions, not the number of ways to visit them. For the decision version one can stop at the first accepted seed.
+
+**Sharp even under alternating targets and a bipartite column graph.** Take \(r\ge2\) blocks of six consecutive numerical columns. In block \(j\) use the local selector path \((4,3,0,1,2,5)\) shifted by \(6j\), concatenate the paths, and close them into one cycle. This order alternates numerical parity, so the selector and numerical edges are bipartite on the same parity classes. The sole local minimum in each block is its column with local label zero; this is also true at the wraparound, giving \(k=r\). Set all inter-block selector bits to zero. The five interior weights of each block, before shifting, are \(24,9,3,6,36\). The first four and the last two are distinct selections with the same sum \(42\), the six-bit alternating target. Independently making either choice in every block yields \(2^r\) solutions. The upper bound proves that there are no others. The weights are distinct and below the global target: an edge not using the highest column is below \(2^{N-1}\), and both selector neighbors of the highest column lie strictly below the second highest set target bit at \(N-3\) for \(r\ge2\). This family does **not** claim a shared matching or a subcubic support. Sharpness of the witness bound is not a time lower bound for counting.
+
+The checker compares 320 counts on small cycles, with arbitrary and alternating targets, to independent meet-in-the-middle integer sums. It also checks the sharp construction by both algorithms where small enough and verifies the local identities through 768 columns.
+
+<details>
+<summary>Executable numerical scan and exact checks (JavaScript)</summary>
+
+~~~js
+const ord=n=>Array.from({length:n},(_,i)=>i),check=b=>{if(!b)throw Error('check failed');};
+const atMin=q=>q.flatMap((v,i)=>v<q[(i+q.length-1)%q.length]&&v<q[(i+1)%q.length]?[i]:[]);
+const alternating=n=>ord(n).map(i=>i&1);
+const value=bits=>bits.reduce((t,b,j)=>t+(BigInt(b)<<BigInt(j)),0n);
+const weights=q=>q.map((v,i)=>(1n<<BigInt(v))+(1n<<BigInt(q[(i+1)%q.length])));
+function countByMin(q,bits){
+ const n=q.length,pos=ord(n),mins=atMin(q),k=mins.length;
+ q.forEach((v,i)=>pos[v]=i);
+ let result=0n;
+ for(let a=0n;a<1n<<BigInt(k);a++){
+  const x=Array(n).fill(-1);let c=0,ok=true;
+  mins.forEach((j,i)=>x[j]=Number(a>>BigInt(i)&1n));
+  for(let v=0;v<n;v++){
+   const j=pos[v],l=(j+n-1)%n,r=j,t=bits[v];
+   check(x[l]>=0||x[r]>=0);
+   if(x[l]<0)x[l]=((c+x[r]-t)+2)%2;
+   if(x[r]<0)x[r]=((c+x[l]-t)+2)%2;
+   const d=(c+x[l]+x[r]-t)/2;
+   if(d!==0&&d!==1){ok=false;break;}
+   c=d;
+  }
+  if(ok&&c===0)result++;
+ }
+ return result;
+}
+function exact(q,bits){
+ const w=weights(q),t=value(bits),k=w.length>>1;
+ const sums=xs=>xs.reduce((a,x)=>a.concat(a.map(s=>s+x)),[0n]);
+ const A=new Map();
+ for(const x of sums(w.slice(0,k)))A.set(x,(A.get(x)||0n)+1n);
+ return sums(w.slice(k)).reduce((r,x)=>r+(A.get(t-x)||0n),0n);
+}
+let state=362107;
+const rnd=n=>((state=(Math.imul(state,1664525)+1013904223)|0)>>>8)%n;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+let cases=0;
+for(let n=4;n<=18;n+=2)for(let k=0;k<40;k++){
+ const q=shuffle(ord(n)), bits= k&1 ? ord(n).map(()=>rnd(2)) : alternating(n);
+ check(countByMin(q,bits)===exact(q,bits));cases++;
+}
+const block=[4,3,0,1,2,5];
+for(const r of [2,3,4,8,12,128]){
+ const n=6*r,q=ord(r).flatMap(i=>block.map(j=>6*i+j)), b=alternating(n),w=weights(q),T=value(b);
+ check(atMin(q).length===r&&w.every(x=>x<T));
+ check(new Set(w).size===w.length&&q.every((v,i)=>(v&1)!==(q[(i+1)%n]&1)));
+ for(let j=0;j<r;j++){
+  const [a,b,c,d,e]=w.slice(6*j,6*j+5);
+  check(a+b+c+d===42n<<BigInt(6*j));
+  check(d+e===42n<<BigInt(6*j));
+ }
+ if(r<=12)check(countByMin(q,b)===1n<<BigInt(r));
+ if(r<=4)check(exact(q,b)===1n<<BigInt(r));
+}
+console.log({cases,largeExampleColumns:768});
+~~~
+
+</details>
