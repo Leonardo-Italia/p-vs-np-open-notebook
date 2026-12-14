@@ -697,3 +697,60 @@ values. Use the same NetworkX installation as for lift.py and run
 `python3 research/decision/mesh.py` from the checkout root. The test
 checks the geometric premises on finite cases, not the width of
 arbitrary graphs.
+
+## A compact join on the same annotated banks
+
+Large structural width and many independent join labels do not force
+enumeration when the two banks can be processed together. Consider the
+two banks of Theorem 3, **given their filter masks in the original wire
+labels**, with arbitrary free or fixed data pins and a free or fixed cut
+carry. This is not a recognition algorithm for an unannotated graph.
+
+The left bank sees \((x_i,y_i)\), while the right bank sees inputs \(y_i\)
+and outputs \(x_{i+1}\) (indices modulo \(k\)). Translate the right masks
+into the same \(x,y\) coordinates as the left and intersect them. A
+conflict, including at the carry, rejects the instance. The two bank
+equations are the same after this permutation, namely (1). The
+compiler's fixed bijection transports the answer to the compiled cut.
+
+Set all free bits to zero, except that each free \(y_i\) is represented
+by its complement \(b_i=1-y_i\), and set those new bits to zero as
+well. In these coordinates the residue is \(s+\sum b_i\bmod 3\),
+where \(s\) is the sum of fixed \(x\) bits minus the sum of fixed \(y\)
+bits minus the number of free \(y\) bits, and the sum runs over all
+\(m\) free bits in the new coordinates. With \(m=0\) the only residue is
+\(s\bmod3\); with \(m=1\) there are two consecutive residues; with
+\(m\ge2\) all three residues are attainable. This gives linear-time
+decision in \(k\) with constant auxiliary space for the decision
+(stream the masks, retaining the shift modulo three and a free count
+capped at two). In particular a compatible setting with a free carry
+and at least one free data bit is always YES. To recover a cut witness,
+keep the output bits, choose an allowed carry and set at most two of
+the new free bits to one so that the required residue is attained.
+
+The number of common **cut words** can also be found without listing
+them. Write \(A_m(r)\) for the number of assignments to \(m\) free bits
+with sum congruent to \(r\bmod3\). Then
+\[
+ A_0=(1,0,0),\qquad A_{m+1}(r)=A_m(r)+A_m(r-1).
+\]
+The three-component correction \(3A_m-2^m(1,1,1)\) follows the same
+recurrence. Starting at \((2,-1,-1)\), six iterations return to the
+start. Thus each \(A_m(r)\) is \(2^m/3\) plus one of six bounded
+corrections divided by three. Sum \(A_m(z-s)\) for the allowed carries
+\(z\), with indices modulo three. Each accepted data assignment has
+exactly one allowed carry, so this counts cut words, **not** necessarily
+full subset-sum witnesses. The formula needs only the streamed mask
+summary and a constant number of operations on integers of \(O(k)\)
+bits for the count.
+
+[masked-join.mjs](decision/masked-join.mjs) compares the formula to
+literal bit enumeration on 66,429 merged masks (\(1\le k\le5\)),
+and compares it to explicit intersections of boundary word sets on
+538,083 left/right mask pairs (\(1\le k\le3\)), including both pinned
+carry choices. Run with Node.js using
+`node research/decision/masked-join.mjs`.
+The test does not re-check physical compilation. The identity
+submatrix still forces exponentially many alternative labels for the
+one-sided rectangle model. The same examples exhibit why that lower
+bound insight cannot be transferred to a symbolic joint computation.
