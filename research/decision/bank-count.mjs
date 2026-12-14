@@ -146,3 +146,96 @@ for (let k=1;k<=2;k++){
  counts.push(B.map(z=>String(joint(all,k,z))));
 }
 console.log({tests,zeros,freeCounts:counts});
+
+// p[i] is the right input fed by left output i; q[j] is the left input fed by right output j.
+function rewire(f,k,z,p,q){
+ const inv=Array(k);p.forEach((j,i)=>{inv[j]=i;});
+ const mask=j=>1n<<BigInt(j), Y=i=>k+i;
+ let vector=[new Map([[0n,1n]])];
+ vector=Array.from({length:16},(_,i)=>i===2*z?vector[0]:new Map());
+ let live=0n, width=0;
+ for(let i=0;i<k;i++){
+  const ports=[i,Y(i),Y(inv[i]),q[i]];
+  let next=live;for(const j of ports)next^=mask(j);
+  const out=Array.from({length:16},()=>new Map());
+  for(const [a,tab] of vector.entries())for(const [key,count] of tab)
+   for(let b=0;b<16;b++){
+    let ones=0n,seen=0n,ok=true;
+    const x=(b>>3)&1,y=(b>>2)&1,u=(b>>1)&1,w=b&1;
+    for(const [h,bit] of [x,y,u,w].entries()){
+     const m=mask(ports[h]),val=bit?m:0n;
+     if(((seen&m)&&(ones&m)!==val)||((live&m)&&(key&m)!==val)){ok=false;break;}
+     seen|=m;ones|=val;
+    }
+    if(!ok)continue;
+    const weight=filt(f.li[i],x)*filt(f.lo[i],y)*filt(f.ri[i],u)*filt(f.ro[i],w);
+    if(!weight)continue;
+    const newKey=((key&~seen)|ones)&next, l=a>>2,r=a&3;
+    for(let s=0;s<4;s++)for(let t=0;t<4;t++){
+     const g=weight*kernel[4*x+l][4*y+s]*kernel[4*u+r][4*w+t];
+     if(g){const dest=out[4*s+t];dest.set(newKey,(dest.get(newKey)??0n)+count*BigInt(g));}
+    }
+   }
+  live=next;vector=out;
+  width=Math.max(width,live.toString(2).replaceAll("0","").length);
+ }
+ return [vector[8*z].get(0n)??0n,width];
+}
+function orderings(xs){
+ if(!xs.length)return [[]];
+ return xs.flatMap((x,i)=>orderings(xs.filter((_,j)=>j!==i)).map(rest=>[x,...rest]));
+}
+function single(p,q){
+ const seen=new Set();let i=0;
+ while(!seen.has(i)){seen.add(i);i=q[p[i]];}
+ return seen.size===p.length;
+}
+function bankProduct(f,left,k,z){
+ const from=f[left?"li":"ri"],to=f[left?"lo":"ro"];
+ return (x,y)=>{
+  let state=[0n,0n,0n,0n];state[left?0:2*z]=1n;
+  for(let i=0;i<k;i++){
+   const Fw=filt(from[i],x[i])*filt(to[i],y[i]);
+   state=B.flatMap(a=>B.map(b=>state.reduce((s,n,j)=>s+n*BigInt(Fw*kernel[4*x[i]+j][4*y[i]+2*a+b]),0n)));
+  }
+  return state[left?2*z:0];
+ };
+}
+let checked=0, legalSeams=0, smallest=null;
+for(let k=1;k<=4;k++){
+ const ids=Array.from({length:k},(_,i)=>i), os=orderings(ids), shift=ids.map(i=>(i+1)%k);
+ // With carry anchored, the reverse map sends a left output to a right output.
+ const left=ids.flatMap(i=>["i"+i,"o"+i]);left.push(left.shift());
+ const right=ids.flatMap(i=>["i"+i,"o"+i]);
+ for(const reverse of [false,true]){
+  const R=reverse?right.toReversed():right;
+  if(left.every((x,j)=>x[0]!==R[j][0])){
+   for(const i of ids){assert(R[left.indexOf("o"+i)]==="i"+i);assert(R[left.indexOf("i"+shift[i])]==="o"+i);}
+   legalSeams++;
+  }
+ }
+ const all=free(k), cases=[all];
+ for(let i=0;i<2;i++){
+  let f=free(k);for(let p of modes)f[p]=f[p].map(()=>rnd(7)<3?rnd(2):2);cases.push(f);
+ }
+ for(const f of cases)for(const z of B){
+  const lb=k<=2?rawBank(shape(true,f,k)):bankProduct(f,true,k,z),rb=k<=2?rawBank(shape(false,f,k)):bankProduct(f,false,k,z);
+  const rows=bits(k).flatMap(x=>bits(k).map(y=>({x,y,v:lb(x,y,0,z)}))).filter(row=>row.v);
+  const cache=new Map();
+  const base=joint(f,k,z);
+  for(const p of os)for(const q of os){
+   let total=0n;
+   for(const {x,y,v} of rows){
+    const u=Array(k);p.forEach((j,i)=>{u[j]=y[i];});
+    const w=q.map(i=>x[i]), key=u.join("")+w.join("");
+    if(!cache.has(key))cache.set(key,rb(u,w,z,0));
+    total+=v*cache.get(key);
+   }
+   const [got]=rewire(f,k,z,p,q);
+   assert(got===total);checked++;
+   if(f===all&&single(p,q)&&got!==base&&!smallest)smallest={k,z,p,q,base:String(base),other:String(got)};
+  }
+ }
+}
+assert(smallest!==null);
+console.log({rewiredChecks:checked,legalSeams,smallest});

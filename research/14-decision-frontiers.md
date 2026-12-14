@@ -822,3 +822,76 @@ It checks all 81 combinations of the four filters at \(k=1\), and
 Run `node research/decision/bank-count.mjs`. The test does
 not enumerate the large compiled instances; the two parsimonious
 maps give that equality.
+
+## Which wiring makes the interleaving cheap?
+
+Consider the **annotated precompiler banks**, retaining the same local
+registers but allowing port permutations. Let \(p(i)\) be the right
+input fed by left output \(i\), and \(q(j)\) the left input fed by right
+output \(j\). Their selector paths form one cycle precisely when
+\(q\circ p\) is a \(k\)-cycle. The unpinned feasible words still obey
+the same residue equation: permutations preserve the two sums. This
+does not determine the multiplicity of a word or the total number of
+full subsets.
+
+After processing the first \(i\) stages on each side, write \(S_i\)
+for that prefix of channel indices. The number of live data bits is
+\[
+ b_i=|S_i\triangle p^{-1}(S_i)|+
+     |S_i\triangle q^{-1}(S_i)|.
+\]
+Indeed a left-output wire is live when exactly one of its left and
+right endpoints has been processed, and likewise for a right-output
+wire. Condition on \(z\) and retain only those bits and the two
+two-bit registers. At the next paired stage assign its at most four
+port bits, respecting old assignments and equality at ports wired
+within the pair. Multiply the same two local kernels and four filter
+weights as before, and discard each wire whose second endpoint has
+now been processed. This counts all assignments once: the
+invariant is that a table entry sums exactly the contributions of
+the processed stages with its specified live bits and registers.
+There are at most \(16\,2^{b_i}\) entries at cut \(i\). With an
+indexed table of compact live keys the arithmetic-operation bound
+is \(O(k\,2^{\max_i b_i})\); a mask-based implementation also has
+key-handling costs.
+
+For the original join \(p(i)=i,\ q(j)=j+1\bmod k\),
+\(b_i=2\) at each proper nonempty prefix. Conditioning on \(x_0\)
+in the previous implementation accounts for one of those two bits.
+In contrast, for \(k=2r+1\), setting \(p\) to the identity and \(q\)
+to the shift by \(r\) still gives a single selector cycle, since
+\(\gcd(r,2r+1)=1\). Yet \(b_r=2r\). This only shows that the
+synchronized scan can have many live wires, not that it needs that
+many reachable entries or that all scan orders do.
+
+**The fixed planar seam is more restrictive than the selector-cycle
+condition.** Pin the carry port on both boundary circles. Reading
+from it, the left order is
+\(L_0^{out},L_1^{in},L_1^{out},\ldots,L_0^{in}\);
+the right order is
+\(R_0^{in},R_0^{out},R_1^{in},\ldots,R_{k-1}^{out}\).
+If the port wires meet the separating curve once each and the two
+disk orders are preserved, they must match in cyclic order up to
+reflection. Equivalently cut an annular collar at the carry: two
+arcs with inverted endpoints on the resulting opposite intervals
+would cross. Anchoring the carry removes rotations, and reversing
+the right order would first match an output with an output. The
+remaining order forces \(p(i)=i,\ q(j)=j+1\bmod k\). Thus the cheap
+scan is consistent with the fixed drawing for a reason stronger than
+having one selector cycle. This does not exclude other drawings,
+port orders, or planarizations with more cut wires.
+
+For a small counterexample to multiplicity invariance, take \(k=2\),
+\(z=1\) and all filters free. The original wiring gives 14,544
+full subsets, whereas \(p=(1,0),q=(0,1)\) gives 11,472.
+Both have a single selector cycle and the same feasible words in
+left coordinates. These are counts of precompiler banks with the
+stated wire constraints, not a claim that the second wiring fits
+the original planar seam. The checker in
+[bank-count.mjs](decision/bank-count.mjs) compares the general
+contraction to full enumeration of interface bits for every pair
+of permutations at \(1\le k\le4\), two carries, and three filter
+settings per width (3,702 comparisons). Its independent bank sums
+use raw column addition at \(k\le2\) and separate register
+products at \(k=3,4\). It also checks the fixed-seam indexing for
+both orientations at these sizes.
