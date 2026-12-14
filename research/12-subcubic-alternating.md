@@ -3403,3 +3403,144 @@ console.log({counts:nc,peak:shortPeak,colors:tested.map(({A,B})=>colors(edges(A,
 ~~~
 
 </details>
+
+## A modular flow relaxation with exponentially many false positives
+
+Retain the shared-matching layout and orient all numerical and
+selector pair wires forward in their respective chains. A pair
+has incoming bits \(a,c\) and outgoing bits \(b,d\). Dropping
+the local distinction between the selector and numerical wire
+gives the binary modular flow condition
+\[
+ b+d-a-c\equiv-1\pmod3.
+\]
+Use the original singleton conditions. This relaxation keeps all
+witnesses, but must not be used as a decision or count oracle.
+Even in the strong planar class it can have exponentially many
+assignments on an instance with no witnesses.
+
+**The only extra row and an exact cardinality repair.** The
+residue condition permits \(b+d-a-c=-1\) or \(2\). At value
+\(2\) it forces both outputs to one and both inputs to zero, a
+valid pair. At value \(-1\) the valid rows are precisely those
+with \(b=0\). There is one extra row, \(a=b=c=1,d=0\).
+Equivalently each relaxed row has
+\[
+ b+d-a-c=3b-1-3e_i,\qquad
+ e_i=\mathbf 1\{(a,b,c,d)=(1,1,1,0)\}.
+\]
+Summing across all \(m\) pairs cancels the internal wires, with
+net boundary value \(1-3\beta\), where \(\beta\) is the common
+bottom bit. For \(Q=\sum_i b_i\), the number of relaxed defects
+is exactly
+\[
+ \sum_i e_i=Q-(m+1)/3+\beta.
+\]
+Consequently the true count at fixed \(\beta\) is the coefficient
+at \(Q=(m+1)/3-\beta\) in the relaxed generating polynomial by
+outgoing selector ones. This is a global repair, not a claim that
+the polynomial can be computed efficiently. All higher layers are
+false positives; lower layers are empty. In particular neither an
+unweighted relaxation count nor its nonzeroness is sufficient.
+
+**A planar exponential separation.** Use the three-wire serial
+layout and local chord-color certificates from above. Besides
+\(D_0\) and \(Z\), take the nine-pair tile \(H\) with lists
+\(A=(1,3)\), \(B=(4,7,6,5,0,8,2)\) and chord colors
+\(0000101011\) in the same order as above. The residue rule is
+unchanged for relaxed transfers. In the zero-residue state order
+\(000,111\), the exact transfer on \(H\) is zero and its relaxed
+transfer is \(\operatorname{diag}(1,3)\). The corresponding
+matrices on \(D_0\) are \(\operatorname{diag}(2,1)\) and
+\(\operatorname{diag}(3,3)\). The terminal vectors on \(Z\) are
+\((1,0)^{\mathsf T}\) and \((1,7)^{\mathsf T}\), respectively.
+Each relaxed matrix can be obtained by exhaustively assigning bits
+on the internal selector wires and using the recurrence
+\(d\equiv c+a-b-1\pmod3\), rejecting a carry of two.
+
+Thus \(H^k Z\), \(k\ge1\), has **zero witnesses** but
+\(1+7\cdot3^k\) relaxed assignments. The positive comparison family
+\(D_0^k Z\) has \(2^k\) witnesses and \(8\cdot3^k\) relaxed
+assignments. Both use \(18k+18\) columns, and the original and
+relaxed counts use the same singleton restrictions, with no free
+external pins. The same full graphs retain the designated shared
+matching, bipartiteness, and the stitched plane embedding; the
+relaxation changes only the pair relation used in the computation.
+
+For an arbitrary set of pairs the wire sum also gives a cut
+condition: outgoing minus incoming crossing bits is \(-|S|\)
+modulo three. Known crossing bits can be subtracted first. With
+one unknown bit this pins it or rejects the partial assignment;
+with two it pins both or imposes equality or complementation,
+depending on their signs and the residue. These constraints may
+be added in affine preprocessing, but the exponential example
+rules out using the entire relaxed system alone as a certificate.
+It does not rule out algorithms that also enforce the cardinality
+layer or another equivalent condition.
+
+**Checks.** All exact tile boundary matrices were computed by
+independent integer subset sums and the pair scan. The modular
+matrices were enumerated by selector wires rather than by witness
+choices. Direct enumeration without tile cuts on the four
+instances at \(k=0,1\) also checked the relaxed count, the defect
+formula and the cardinality repair. The ordinary numerical
+frontier checker agreed with exact counts in both families for
+\(0\le k\le64\), including 1,170 columns.
+
+<details>
+<summary>Verification addendum (append to the original tile JavaScript)</summary>
+
+~~~js
+
+const H={A:[1,3],B:[4,7,6,5,0,8,2]},J={A:[2,4,6],B:[5,7,0,8,1,3]};
+function rawMod(A,B){
+ const m=A.length+B.length,S=ord(8).map(()=>Array(8).fill(0));
+ const s=[A,B].map(p=>p.slice(1).map((v,i)=>[p[i],v]));
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++)for(let x=0;x<2**(m-2);x++){
+  const a=Array(m),b=Array(m);let h=0;
+  [A,B].forEach((C,t)=>{a[C[0]]=i>>(1-t)&1;b[C.at(-1)]=j>>(1-t)&1;for(const [v,w] of s[t])a[w]=b[v]=x>>h++&1;});
+  let c=i>>2,ok=true;
+  for(let k=0;k<m;k++){const d=(c+a[k]-b[k]+2)%3;if(d===2){ok=false;break;}c=d;}
+  if(ok&&c===(j>>2))S[i][j]++;
+ }
+ return S;
+}
+for(const t of [H,J,Z]){
+ check(eq(mat(t.A,t.B),exactMat(t.A,t.B)));
+}
+check(eq(sub(rawMod(H.A,H.B)),[[1,0],[0,3]]));
+check(eq(sub(rawMod(J.A,J.B)),[[3,0],[0,3]]));
+check(eq(terminals(rawMod(Z.A,Z.B)),[1,7]));
+check(eq(sub(mat(H.A,H.B)),[[0,0],[0,0]]));
+check(eq(sub(mat(J.A,J.B)),[[2,0],[0,1]]));
+function direct(A,B){
+ const m=A.length+B.length, out=[0n,0n,0n];
+ for(let beta=0;beta<2;beta++)for(let u=0;u<2;u++)for(let v=0;v<2;v++){
+  const end=1-u-v;if(end<0)continue;
+  for(let x=0;x<2**(m-2);x++){
+   let h=0,a=[],b=[],c=beta,Q=0,exc=0;
+   [A,B].forEach((C,t)=>{a[C[0]]=beta;b[C.at(-1)]=[u,v][t];for(let j=1;j<C.length;j++)a[C[j]]=b[C[j-1]]=x>>h++&1;});
+   for(let j=0;j<m;j++){const d=(c+a[j]-b[j]+2)%3;if(d===2){c=-1;break;}exc+=+(d-c!==a[j]+2*b[j]-1);c=d;Q+=b[j];}
+   if(c===end){out[0]++;out[1]+=BigInt(!exc);out[2]+=BigInt(Q===(m+1)/3-beta);check(Q===(m+1)/3-beta+exc);}
+  }
+ }
+ return out;
+}
+let cases=0,full=0;
+for(let k=0;k<=64;k++)for(const type of [H,J]){
+ const ts=Array(k).fill(type).concat(Z),q=stitch(ts);
+ legal(q,ts,q.length<160);
+ const exact=type===H&&k>0?0n:2n**BigInt(k);
+ const relax=type===H?1n+7n*3n**BigInt(k):8n*3n**BigInt(k);
+ check(frontier(q)[0]===exact);
+ if(k<=1){
+  let A=[],B=[],m=0;
+  for(const t of ts){A.push(...t.A.map(i=>i+m));B.push(...t.B.map(i=>i+m));m+=t.A.length+t.B.length;}
+  const [a,b,c]=direct(A,B);check(a===relax&&b===exact&&c===exact);full++;
+ }
+ cases++;
+}
+console.log({cases,full,colors:[H,J,Z].map(t=>colors(edges(t.A,t.B))[0].map(x=>x[1]).join('')),maxN:18*64+18});
+~~~
+
+</details>
