@@ -4338,3 +4338,184 @@ check(trials===8056&&positive===175);
 ~~~
 
 </details>
+
+## Parity plus a selector-only binary formula
+
+The ordered-coverage formulation can dispense with the
+Hamming-weight test if we retain a sparse set of binary guards.
+Use \(s_0,\ldots,s_{n-1}\) for the even labels and
+\(h_0=h_n=0\) for the endpoint discrepancies. At an interior
+clause \(i=1,\ldots,n-1\), let \(a_i\) be the remaining neighbor
+label beside \(s_{i-1},s_i\), namely its selector predecessor.
+At the top clause let \(u,v\) be the labels at the two selector
+ends beside its numerical neighbor \(s_{n-1}\). Impose
+\[
+ As+\Delta h=\mathbf1\pmod2,\qquad
+ s_i\ \Longrightarrow\ \neg a_i,\qquad
+ h_i\ \Longrightarrow\ a_i,\qquad
+ \neg(u\land v),
+\]
+where \((\Delta h)_i=h_i\oplus h_{i-1}\); the two interior
+implications are imposed at each interior pair, and the final
+guard only once. There is a bijection with genuine witnesses.
+Thus the nonlinear clauses use no numerical adjacency.
+
+**Local proof.** The two guards say that \(a_i=0\) forces
+\(h_i=0\), whereas \(a_i=1\) forces \(s_i=0\).
+In both cases \(d_i=s_i+h_i\) and \(c_i=s_{i-1}+h_{i-1}\)
+are binary, including \(c_1=s_0\).
+The parity row therefore reads \(d_i=1\oplus a_i\oplus c_i\).
+If \(a_i=0\), \(s_i=d_i\); if \(a_i=1\), \(h_i=d_i\).
+This gives exactly the four earlier valid local rows.
+At the top \(s_{n-1}+h_{n-1}+u+v\) is odd by parity and
+at most two by the final guard, hence is one. Conversely the
+four rows and top singleton imply all guards and parity.
+The \(h_i\) are also uniquely determined by the \(s_i\) by
+starting from the bottom and taking prefix parities.
+
+When \(3\mid n\), the final guard is redundant. Indeed, the
+interior exact rows sum to \(n-1+h_{n-1}\) in the original
+neighbor totals. If the top guard fails, the top singleton's
+odd sum \(s_{n-1}+h_{n-1}+u+v\) must be three, and the sum of
+all original neighbor totals is \(n+2\). The latter must be
+divisible by three, because every selected even label is
+seen by three odd clauses. This contradicts \(3\mid n\).
+Instances with \(3\nmid n\) already give no genuine witnesses
+by the same degree count with a valid top.
+
+**Exact description of the opposite relaxation.** Drop parity
+but keep the final guard. The selector paths meet at the bottom
+and their ends are linked by the final guard. The \(s\) labels
+form an independent set on this cycle. Each \(h_i\) is a leaf
+conditioned only on \(a_i=1\), and otherwise must be zero.
+If \(y\) marks selected \(s\) and \(z\) marks positive \(h\),
+the two selector paths use the same one-step matrix
+\[
+ T(y,z)=\begin{pmatrix}1&y\\1+z&0\end{pmatrix}.
+\]
+For path lengths \(L,R\) (their numbers of visited common
+pairs), the relaxation polynomial is
+\[
+ \sum_{x\in\{0,1\}} y^x
+  \sum_{\substack{u,v\in\{0,1\}\\ uv=0}}
+          (T^L)_{xu}(T^R)_{xv}.
+\]
+It depends on the lengths but not on the numerical
+interleaving. This includes a length-zero selector path
+via the identity matrix. Extracting the coefficient of
+\(y^{n/3}\) imposes even the true cardinality without
+recovering the witnesses in general.
+
+For example, the earlier impossible planar family \(H^k Z\)
+has \(n=9(k+1)\), \(L=2k+4\), \(R=7k+4\). Set the root
+and both ends to zero. On each path take all odd-indexed
+nonterminal positions as available, a total of
+\(t=\lfloor L/2\rfloor+\lfloor R/2\rfloor\) independent
+positions. Choose any \(n/3\) of those. Their respective
+successor discrepancies may independently be zero or one.
+Thus even at cardinality \(n/3\) the selector-only
+relaxation has at least \(\binom{t}{n/3}2^{n/3}\)
+assignments, while the actual count is zero. This does
+not imply hardness of the general conjunction beyond the
+already established class: it pinpoints what the numerical
+parity coupling adds to an otherwise small formula.
+
+**Checks.** Counts match the independent numerical frontier
+on 558 layouts, including 29 with two-page certificates.
+The guard-dropping ablation finds a planar six-label instance
+\(A=(1,3)\), \(B=(2,4,0)\) where removing \(h_i\Rightarrow a_i\)
+changes the count from four to nine even with the true weight
+constraint. The clausal transfer was checked by direct counts
+with markers \(z=0,1,3\) on smaller layouts, and the zero actual
+counts for \(H^kZ\) were checked for \(1\le k\le64\).
+
+<details>
+<summary>Verification addendum (append to the tile and graph helpers in a fresh test scope)</summary>
+
+~~~js
+{
+
+function relaxedClausal(A,B,z){
+ const T=[[1n,1n],[1n+z,0n]], id=[[1n,0n],[0n,1n]];
+ function power(k){let M=id;while(k--)M=M.map(row=>ord(2).map(j=>row[0]*T[0][j]+row[1]*T[1][j]));return M;}
+ const L=power(A.length),R=power(B.length);
+ return ord(2).reduce((out,x)=>out+L[x][0]*(R[x][0]+R[x][1])+L[x][1]*R[x][0],0n);
+}
+function directClauses(A,B,z){
+ const n=A.length+B.length+1, q=edges(A,B),p=graphForm(q);
+ const a=ord(n-1).map(j=>p[j].find(k=>k!==j&&k!==j+1));
+ const tail=p.at(-1).filter(k=>k!==n-1);
+ let total=0n;
+ for(let mask=0;mask<2**n;mask++){
+  if(tail.every(j=>mask>>j&1))continue;
+  let ok=true;let p=0;
+  for(let i=1;i<n;i++)if(mask>>a[i-1]&1){
+   if(mask>>i&1){ok=false;break;}p++;
+  }
+  if(ok)total+=(1n+z)**BigInt(p);
+ }
+ return total;
+}
+
+function countGuards(q,mode=-1,restrictSize=false){
+ const p=graphForm(q),n=p.length;
+ const a=ord(n-1).map(j=>p[j].find(k=>k!==j&&k!==j+1));
+ const tail=p.at(-1).filter(k=>k!==n-1);
+ check(a.every(j=>j!==undefined)&&tail.length===2);
+ let total=0n, first=null;
+ for(let mask=0;mask<2**n;mask++){
+  const s=ord(n).map(j=>mask>>j&1);
+  if(restrictSize&&3*s.reduce((z,x)=>z+x,0)!==n)continue;
+  const h=[0];let ok=true;
+  for(let i=1;i<n;i++){
+   const u=s[i-1],v=s[i],b=s[a[i-1]];
+   h[i]=1^h[i-1]^u^v^b;
+   if((mode!==1&&b&&v)||(mode!==2&&h[i]&&!b)){ok=false;break;}
+  }
+  if(!ok||((1^h[n-1]^s[n-1]^s[tail[0]]^s[tail[1]])!==0)||(mode!==3&&s[tail[0]]&&s[tail[1]]))continue;
+  total++;
+  if(!first){const actual=p.map(row=>row.reduce((z,j)=>z+s[j],0));let sum=0;const actualH=actual.map(r=>sum+=r-1);if(actualH.some((z,i)=>z<0||z>1||z&&(i+1===n||s[i+1]))||sum!==0)first={s,actual,actualH};}
+ }
+ return {total,first};
+}
+let layouts=0,planar=0,ablate=ord(4).map(()=>null),sameWeight=ord(4).map(()=>null);
+function guardTrial(A,B){
+ if(!good(A,B))return;
+ const q=edges(A,B),p=graphForm(q),n=p.length,c=countGuards(q),expected=frontier(q)[0];
+ check(c.total===expected&&!c.first);layouts++;
+ if(n<=10)for(const z of [0n,1n,3n])check(relaxedClausal(A,B,z)===directClauses(A,B,z));
+ if(n%3===0)check(countGuards(q,3).total===expected);
+ const pl=colors(q);if(!pl)return;planar++;
+ for(let i=0;i<4;i++){
+  const a=countGuards(q,i),b=countGuards(q,i,true);
+  check(a.total>=expected&&b.total>=expected);
+  if(a.total>expected&&!ablate[i])ablate[i]={A,B,total:String(a.total),exact:String(expected),s:a.first.s,actualH:a.first.actualH};
+  if(b.total>expected&&!sameWeight[i])sameWeight[i]={A,B,total:String(b.total),exact:String(expected),s:b.first.s,actualH:b.first.actualH};
+ }
+}
+for(let m=2;m<=6;m++)for(let v of perms(ord(m)))for(let cut=1;cut<m;cut++)
+ if(v[0]<v[cut])guardTrial(v.slice(0,cut),v.slice(cut));
+let rng=648277;
+for(let m of [8,11,14])for(let t=0;t<45;t++){
+ const v=ord(m);
+ for(let j=m-1;j>0;j--){
+  rng=(Math.imul(rng,1664525)+1013904223)>>>0;
+  let k=(rng>>>8)%(j+1);[v[j],v[k]]=[v[k],v[j]];
+ }
+ let cut=1+t%(m-1);guardTrial(v.slice(0,cut),v.slice(cut));
+}
+
+const H={A:[1,3],B:[4,7,6,5,0,8,2]};
+function choose(n,k){let r=1n;for(let i=1;i<=k;i++)r=r*BigInt(n+1-i)/BigInt(i);return r;}
+for(let k=1;k<=64;k++){
+ const blocks=[...Array(k).fill(H),Z],q=stitch(blocks);
+ const l=2*k+4,r=7*k+4,t=Math.floor(l/2)+Math.floor(r/2),n=q.length/2;
+ check(q.length===18*k+18&&frontier(q)[0]===0n);
+ check(relaxedClausal(ord(l),ord(r),1n)>=choose(t,n/3)*(2n**BigInt(n/3)));
+}
+check(layouts===558&&planar===29&&sameWeight[2].total==='9'&&sameWeight[2].exact==='4');
+
+}
+~~~
+
+</details>
