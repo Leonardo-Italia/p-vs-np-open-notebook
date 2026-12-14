@@ -3544,3 +3544,182 @@ console.log({cases,full,colors:[H,J,Z].map(t=>colors(edges(t.A,t.B))[0].map(x=>x
 ~~~
 
 </details>
+
+## Ordered coverage and the exact-one face
+
+There is a direct reformulation on the original simple column
+graph. In the shared-matching class this graph is cubic and
+bipartite with even variable vertices \(0,2,\ldots,2m\) and odd
+clause vertices \(1,3,\ldots,2m+1\), where \(N=2m+2\).
+Pick a binary label \(s\) on the even vertices. For odd vertex
+\(2i-1\), write \(r_i\) for the sum of the three labels in its
+neighborhood, for \(i=1,\ldots,m+1\). Define prefix discrepancy
+\[
+ h_0=0,\qquad h_i=\sum_{j=1}^i(r_j-1).
+\]
+The following conditions characterize the witnesses **bijectively**:
+1. \(h_i\in\{0,1\}\) for \(1\le i\le m\), and \(h_{m+1}=0\);
+2. if \(h_i=1\) for \(1\le i\le m\), then the label at even
+   vertex \(2i\) is zero.
+
+In particular the chosen even vertices always number
+\((m+1)/3\), since each contributes to three clause totals.
+This can be viewed as an exact cover of the odd vertices with
+ordered overlaps and gaps: a double coverage and a zero coverage
+must alternate, beginning with a double, and an open discrepancy
+blocks the selection of its paired even column. Neither a mere
+cardinality test nor ordinary exact cover gives this condition.
+
+**Proof.** Give the bottom even singleton label \(\beta\).
+For a common pair, give its upper even vertex the outgoing
+selector label \(s=b\). The pair truth table has \(d=b\)
+except in the row \(a=c=1,b=0,d=1\). Write \(h=d-b\).
+The four rows are exactly
+\[
+ a+c+b=1+h,\qquad d=b+h,\qquad b+h\le1
+\]
+on binary \(a,b,c,d,h\). At the lower odd vertex, \(a\) is
+its selector predecessor's label; \(c\) is the numerical
+predecessor's label plus the previous \(h\) (take zero
+discrepancy at the bottom singleton); \(b\) is the label of
+its neighboring even vertex in the common pair. These are three
+distinct graph neighbors: equality of the two predecessor
+vertices would be a common edge outside the designated matching.
+Thus the pair equation becomes \(r_i=1+h_i-h_{i-1}\).
+At the top odd singleton the equation is \(r_{m+1}=1-h_m\),
+including the possibility of a direct selector edge from the
+bottom. This proves necessity. Conversely, compute the \(h_i\)
+from the labels; the two conditions make all reconstructed wire
+bits binary and satisfy these same equations, including both
+singletons. The pair truth table recovers the internal choice and
+carry uniquely. This also proves uniqueness.
+
+**The fractional relaxation cannot detect infeasibility.**
+On this face \(h_i=0\) for all \(i\), counting witnesses is
+literally the exact-one problem on the cubic bipartite graph:
+select even vertices such that every odd vertex has exactly one
+selected neighbor. At the level of local convex hulls the point
+\(s_v=1/3\), \(h_i=0\) is feasible for every graph in the class.
+For each pair its marginal tuple is the average of the three
+allowed rows with \(h=0\); at the bottom it is the average of
+the \(\beta=0,1\) settings with weights \(2/3,1/3\); at the top
+it is the average of the three allowed settings. Hence gluing
+the exact pair hulls by equality of wire marginals, and even
+imposing the global cardinality, still leaves this fractional
+point whenever \(m+1\) is divisible by three. The family
+\(H^kZ\) from the modular-flow section has that divisibility
+and no witnesses. This is a failure of the local relaxation,
+not a claim about higher-order hierarchies.
+
+**The exact-one face can lose all witnesses on positive inputs.**
+Use the same serial gluing and two-page certificates. Take the
+nine-pair tile \(Q\) with
+\(A=(1)\), \(B=(2,8,7,5,4,3,0,6)\) and chord colors
+\(0010101101\). On the zero-residue states \(000,111\) its
+transfer is
+\[
+ \begin{pmatrix}1&0\\1&0\end{pmatrix}.
+\]
+If one keeps only rows with \(d=b\) at each pair, the transfer
+on those states is zero. This last assertion is obtained by
+the same boundary enumeration with the row \(a=c=1\) removed.
+For \(D_0^k Q Z\) the ordinary count is
+\((1,1)\operatorname{diag}(2,1)^k(1,1)^{\mathsf T}=2^k+1\);
+the count of exact-one labelings is zero because every path
+through \(Q\) needs a discrepancy. This uses \(18k+36\)
+columns for \(k\ge0\), with no external pins and all the
+previous strong planar promises.
+
+**Checks.** The label counter was compared with the independent
+numerical frontier count on 695 layouts, 34 with plane certificates,
+and an additional exhaustive eight-pair scan through the 263
+two-page layouts with the list-order symmetry removed. The family
+\(D_0^kQZ\) was checked numerically for \(0\le k\le64\), up to
+1,188 columns. Direct graph counting at \(k=0,1\) found
+\((2,0)\), \((3,0)\) for ordinary and exact-one counts. These
+are finite checks of the representation and tile data, not a
+general complexity claim about ordered coverage.
+
+<details>
+<summary>Verification addendum (append to the original tile JavaScript)</summary>
+
+~~~js
+function matFace(A,B){
+ const m=A.length+B.length, O=ord(8).map(()=>ord(8).map(()=>0));
+ const z=[0,0],v=ord(m).map(()=>0);
+ for(const c0 of [0,1])for(const x of [0,1])for(const y of [0,1]){
+ let a0=[x,y];for(let mask=0;mask<2**m;mask++){
+  let ok=true;let c=c0;for(let i=0;i<m;i++){let a=mask>>i&1;if(a&&c){ok=false;break;}[c,v[i]]=gp(c,a);}
+  if(!ok)continue; for(let t=0;t<2;t++){let a=a0[t];for(const i of [A,B][t]){if((mask>>i&1)!==a){ok=false;break;}a=v[i];}z[t]=a;if(!ok)break;}
+  if(ok)O[enc(c0,x,y)][enc(c,z[0],z[1])]++;
+ }
+ }
+ return O;
+}
+
+function graphForm(q){
+ const n=q.length/2, v=ord(n).map(j=>2*j), prop=ord(n).map(j=>new Set());
+ const link=(x,y)=>{if(x&1)[x,y]=[y,x];prop[(y-1)>>1].add(x>>1);};
+ for(let i=1;i<q.length;i++)link(i-1,i);
+ q.forEach((x,i)=>link(x,q[(i+1)%q.length]));
+ check(prop.every(x=>x.size===3));return prop.map(x=>[...x]);
+}
+function graphCount(q){
+ const p=graphForm(q),n=p.length;
+ let exact=0,face=0,device=Array(n).fill(0);
+ if(n%3)return [0,0];
+ function visit(i,k){
+  if(k===0){
+   let h=0,z=true;
+   for(let j=0;j<n;j++){
+    h+=p[j].reduce((a,v)=>a+device[v],0)-1;
+    if(h<0||h>1||(h&& (j===n-1||device[j+1])))return;
+    if(h)z=false;
+   }
+   exact++;face+=Number(z);return;
+  }
+  for(let j=i;j<=n-k;j++){device[j]=1;visit(j+1,k-1);device[j]=0;}
+ }
+ visit(0,n/3);
+ return [exact,face];
+}
+let layoutN=0,planar=0,positive=0,strict=null,faceYes=null;
+function trial(A,B){
+ if(!good(A,B))return;
+ const q=edges(A,B),[exact,face]=graphCount(q);
+ check(BigInt(exact)===frontier(q)[0]);layoutN++;
+ if(exact)positive++;
+ if(colors(q)){planar++;if(exact>0&&face===0&&!strict)strict={A,B,q,exact,face};if(face>0&&!faceYes)faceYes={A,B,q,exact,face};}
+}
+for(let m=2;m<=6;m++)for(let p of perms(ord(m)))for(let k=1;k<m;k++){
+ if(p[0]<p[k])trial(p.slice(0,k),p.slice(k));
+}
+let j=78391;const step=()=>j=(Math.imul(j,1664525)+1013904223)>>>0;
+for(let m of [8,11,14,17,20])for(let t=0;t<100;t++){
+ let p=ord(m);for(let n=m-1;n>0;n--){let k=step()%(n+1);[p[k],p[n]]=[p[n],p[k]];}
+ let k=1+step()%(m-1);trial(p.slice(0,k),p.slice(k));
+}
+for(const t of [Z,L0,L1,R,NIL])trial(t.A,t.B);
+check(layoutN===695 && planar===34 && positive===220);
+let planar18=0;
+for(const p of perms(ord(8)))for(let k=1;k<8;k++){
+ if(p[0]>p[k])continue;const A=p.slice(0,k),B=p.slice(k);if(!good(A,B))continue;
+ const q=edges(A,B);if(!colors(q))continue;
+ check(BigInt(graphCount(q)[0])===frontier(q)[0]);planar18++;
+}
+check(planar18===263);
+
+
+const Q={A:[1],B:[2,8,7,5,4,3,0,6]},J={A:[2,4,6],B:[5,7,0,8,1,3]};
+for(const t of [Q,J,Z])check(eq(mat(t.A,t.B),exactMat(t.A,t.B)));
+check(eq(sub(mat(Q.A,Q.B)),[[1,0],[1,0]]));
+check(eq(sub(matFace(Q.A,Q.B)),[[0,0],[0,0]]));
+for(let k=0;k<=64;k++){
+ const ts=Array(k).fill(J).concat(Q,Z),q=stitch(ts);legal(q,ts,q.length<160);
+ const expect=2n**BigInt(k)+1n;
+ check(frontier(q)[0]===expect);
+ if(k<=1){const [x,y]=graphCount(q);check(BigInt(x)===expect&&y===0);}
+}
+~~~
+
+</details>
