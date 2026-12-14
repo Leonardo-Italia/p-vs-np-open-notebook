@@ -3723,3 +3723,114 @@ for(let k=0;k<=64;k++){
 ~~~
 
 </details>
+
+## Exact discrepancy profiles in planar families
+
+Call a pair discrepant if \(h=d-b=1\) in the ordered-coverage
+formulation. This is a property of a genuine witness, not the
+invalid row in the earlier modular relaxation. Write \(z\) for
+a marker of the number of discrepant pairs and weight every
+true local row by \(z^h\). A weighted transfer entry is now
+the polynomial summing these monomials over internal choices.
+At a gluing, discrepancies add and the same three-bit states
+must match, so ordinary polynomial matrix multiplication
+composes these profiles with no extra multiplicity.
+
+In the zero-residue states \(000,111\) the weighted matrices for
+the already certified tiles are
+\[
+ D_0(z)=\begin{pmatrix}2&0\\0&1\end{pmatrix},\qquad
+ D_1(z)=\begin{pmatrix}z^2+z^3&0\\1&z\end{pmatrix},\qquad
+ Q(z)=\begin{pmatrix}z&0\\z&0\end{pmatrix}.
+\]
+The terminal \(Z\), after summing into the weight-one states,
+still gives \((1,0)^{\mathsf T}\), and the starting row remains
+\((1,1)\). These entries are finite enumerations. In one
+implementation, enumerate incoming selectors and scan forward
+using NOR and parity. Independently, enumerate bits of the
+internal selector edges, directly apply \(d=c+a+2b-1\), and
+reject any value outside the binary range. In each algorithm
+record \(d-b\) after every accepted pair. The check below
+compares all coefficients at all 64 boundary settings.
+
+**A single discrepancy can be compatible with arbitrarily many
+witnesses, and a linear number can be unavoidable.** For
+\(D_0^k Q^r Z\), \(k\ge0,r\ge1\), the profile is
+\((2^k+1)z^r\) on \(18(k+r)+18\) columns. Thus every witness
+in one instance can be required to have the same specified
+positive number of discrepancies. In contrast, the profile of
+\(D_1^k Z\), \(k\ge1\), is
+\[
+ (z^2+z^3)^k+
+ \sum_{j=0}^{k-1}z^j(z^2+z^3)^{k-1-j}.
+\]
+Indeed a path either starts in \(000\) and stays there, or starts
+in \(111\) and switches to \(000\) once after \(j\) self-loops.
+This gives \(2^{k+1}-1\) witnesses on \(N=18k+18\) columns,
+with minimum discrepancy count \(k-1\) and maximum \(3k\).
+The minimum follows from the term \(j=k-1\); the maximum comes
+from choosing \(z^3\) in every factor of the first term.
+The latter witness starts in \(000\), hence has \(\beta=0\).
+
+For any layout, \(h=1\) needs \(a=1\), so the total discrepancy
+is at most \(P=\sum a\). From the shared-matching cardinality
+identity, \(P=(m+1)/3+\beta-u-v\le N/6+1\). The maximum
+\(3k=N/6-3\) in the planar example is therefore within a
+constant of this general bound. Conversely a search for witnesses
+with sublinear discrepancy cannot handle all positive instances,
+even in the strong planar class. This does not bound the time
+of general counting algorithms.
+
+Besides the independent weighted tile checks, the ordinary
+full numerical frontier checked the sums of coefficients for
+both families at \(0\le k\le64\), using \(r=2\) in the first
+family. Those checks count without any tile cuts; the profile
+proof uses the checked local coefficients.
+
+<details>
+<summary>Verification addendum (append to the original tile JavaScript)</summary>
+
+~~~js
+
+function weightMat(A,B){
+ const m=A.length+B.length, O=ord(8).map(()=>ord(8).map(()=>Array(m+1).fill(0)));
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++)for(let mask=0;mask<2**m;mask++){
+  let c=i>>2, defects=0, y=Array(m);
+  for(let k=0;k<m;k++){const a=mask>>k&1;defects+=a&c;[c,y[k]]=gp(c,a);}
+  if(c!==(j>>2))continue;
+  if([A,B].every((C,t)=>C.every((v,p)=>(mask>>v&1)===(p===0?(i>>(1-t)&1):y[C[p-1]]))&&y[C.at(-1)]===(j>>(1-t)&1)))O[i][j][defects]++;
+ }
+ return O;
+}
+
+const P0={A:[2,4,6],B:[5,7,0,8,1,3]},P1={A:[1,4,6,3,2,7],B:[8,0,5]},Q={A:[1],B:[2,8,7,5,4,3,0,6]};
+function independentProfiles(A,B){
+ const m=A.length+B.length, O=ord(8).map(()=>ord(8).map(()=>Array(m+1).fill(0)));
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++)for(let mask=0;mask<2**(m-2);mask++){
+  let a=[],b=[],z=0,c=i>>2,defects=0;
+  [A,B].forEach((C,t)=>{a[C[0]]=i>>(1-t)&1;b[C.at(-1)]=j>>(1-t)&1;for(let p=1;p<C.length;p++)a[C[p]]=b[C[p-1]]=mask>>z++&1;});
+  for(let k=0;k<m;k++){
+   let d=c+a[k]+2*b[k]-1;if(d<0||d>1){c=-1;break;}
+   defects+=d-b[k];c=d;
+  }
+  if(c===(j>>2))O[i][j][defects]++;
+ }
+ return O;
+}
+const WH=t=>weightMat(t.A,t.B), nz=p=>p.map((v,k)=>v?[k,v]:null).filter(Boolean);
+const coeff=t=>[0,7].map(i=>[0,7].map(j=>nz(WH(t)[i][j])));
+for(const t of [P0,P1,Q,Z])check(eq(WH(t),independentProfiles(t.A,t.B)));
+check(eq(coeff(P0),[[[[0,2]],[]],[[],[[0,1]]]]));
+check(eq(coeff(P1),[[[[2,1],[3,1]],[]],[[[0,1]],[[1,1]]]]));
+check(eq(coeff(Q),[[[[1,1]],[]],[[[1,1]],[]]]));
+const zz=WH(Z);
+check(eq([0,7].map(i=>nz(zz[i][1].map((x,k)=>x+zz[i][2][k]+zz[i][4][k]))),[[[0,1]],[]]));
+for(let k=0;k<=64;k++)for(let t of [0,1]){
+ const ts=t===0?[...Array(k).fill(P0),Q,Q,Z]:[...Array(k).fill(P1),Z],q=stitch(ts);
+ legal(q,ts,q.length<160);
+ const exact=t===0?2n**BigInt(k)+1n:2n**BigInt(k+1)-1n;
+ check(frontier(q)[0]===exact);
+}
+~~~
+
+</details>
