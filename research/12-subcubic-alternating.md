@@ -3988,3 +3988,161 @@ check(large===24&&largePatterns===6144);
 ~~~
 
 </details>
+
+## Factor the weight test into independent affine coordinates
+
+In a consistent fixed-profile slice \(V_h\), use elimination to
+parametrize its points by independent bits \(u\in\mathbb F_2^\nu\).
+Write even label \(s_j=b_j\oplus L_j(u)\) with \(b_j\) constant and
+\(L_j\) linear. As an integer,
+\[
+ |s|=\sum_j b_j+\sum_{L\ne0}w_L L(u),\qquad
+ w_L=\#\{j:L_j=L,\ b_j=0\}-\#\{j:L_j=L,\ b_j=1\}.
+\]
+In particular, complementary coordinates cancel in the varying
+part of the **weight**, although neither may be constant on the
+slice. Discard forms with \(w_L=0\), and take a basis of the span
+of those remaining, of rank \(r\). The basis values range over
+all bit vectors with exactly \(2^{\nu-r}\) preimages each.
+
+For any such basis, join two basis coordinates when some
+remaining form uses both in its expansion. Each form stays in
+one connected component of this auxiliary graph. In component
+\(C\), enumerate its \(2^{|C|}\) values and compute the minimum
+\(m_C\) of its signed contribution and the number \(a_C\) of
+attainers. The minimum weight on the slice is then
+\(\sum_j b_j+\sum_C m_C\). The previous identity guarantees
+that this number is at least \(n/3\), since even the relaxed
+points can add only positive surplus. If it is larger, the
+slice contains no witnesses. If equal, all components must be
+at their minima, and the witness count is
+\[
+ 2^{\nu-r}\prod_C a_C .
+\]
+In particular **no convolution across components is needed**.
+Empty support is the constant-weight case, with an empty product
+of one. Time is polynomial overhead times
+\(1+\sum_C 2^{|C|}\) and space is polynomial; the basis may be
+picked by ordinary elimination. A small number of runs does not
+by itself certify a small largest component.
+
+**Checks and scope.** The factorized count matched direct affine
+enumeration on 81,664 profiles sampled by generating legal layouts
+with five, eight or eleven common pairs and taking all their
+profiles (247 nonzero counts, counted with repetition). Only three
+consistent profiles had smaller rank after cancellation and only
+two had more than one component in the chosen basis. In a positive
+instance with \(A=(6,0,2)\), \(B=(10,3,9,1,5,7,4,8)\) and only
+\(h_{10}=1\), one free bit disappears from the weight entirely:
+both points attain the target. No planarity is claimed for this
+example. For the planar \(D_0^k Z\) family at \(k=0,\ldots,8\),
+the all-zero profile gives nullity \(k+1\), and the chosen basis
+still has one component of that full size; the count is \(2^k\).
+This last observation is a finite check, not an asymptotic
+claim. The method is an exact optional shortcut, not an
+empirical improvement on most tested profiles.
+
+<details>
+<summary>Verification addendum (append with the earlier helpers, in a fresh test scope)</summary>
+
+~~~js
+function affineProfile(p,h){
+ const n=p.length, one=i=>1n<<BigInt(i), rhs=one(n), rows=[];
+ if(n%3)return null;
+ for(let i=1;i<=n;i++){
+  const t=1+h[i]-h[i-1];
+  rows.push(p[i-1].reduce((r,j)=>r^one(j),t%2?rhs:0n));
+  if(h[i])rows.push(one(i));
+  if(t===2)for(const j of p[i-1])if(j!==i)rows.push(one(j)|rhs);
+  if(t===0)for(const j of p[i-1])rows.push(one(j));
+ }
+ const piv=[],free=[]; let k=0;
+ for(let j=0;j<n;j++){
+  const v=rows.findIndex((r,i)=>i>=k&&(r&one(j)));
+  if(v<0){free.push(j);continue;}
+  [rows[v],rows[k]]=[rows[k],rows[v]];
+  for(let i=0;i<rows.length;i++)if(i!==k&&(rows[i]&one(j)))rows[i]^=rows[k];
+  piv.push(j);k++;
+ }
+ if(rows.includes(rhs))return null;
+
+ const phi=Array(n);free.forEach((v,j)=>phi[v]=[0,one(j)]);
+ piv.forEach((v,i)=>phi[v]=[Number(!!(rows[i]&rhs)),free.reduce((x,u,j)=>x|((rows[i]&one(u))?one(j):0n),0n)]);
+ return {nu:free.length,phi};
+}
+
+function countWeightBlocks(S,T,scanLimit=20){
+ if(!S)return [0n,0,0];
+ const {nu,phi}=S, map=new Map(), bm=new Map(), parent=[];
+ let constant=0;
+ for(const [b,v] of phi){
+  if(v)map.set(v,(map.get(v)||0)+1-2*b);
+  constant+=b;
+ }
+ const list=[...map].filter(([,w])=>w!==0), rep=[];
+ const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+ for(const [v,w] of list){
+  let x=v,z=0n;
+  while(x){
+   const b=x&(-x),e=bm.get(b);
+   if(!e){const j=parent.length;parent.push(j);bm.set(b,[x,z^(1n<<BigInt(j))]);z=1n<<BigInt(j);break;}
+   x^=e[0];z^=e[1];
+  }
+  let ids=ord(parent.length).filter(i=>z>>BigInt(i)&1n);
+  for(const i of ids)parent[find(i)]=find(ids[0]);
+  rep.push([z,w,ids[0]]);
+ }
+ const groups=new Map();
+ for(const [z,w,i] of rep){const k=find(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push([z,w]);}
+ const ranks=new Map();parent.forEach((_,i)=>ranks.set(find(i),(ranks.get(find(i))||0)+1));
+ const max=Math.max(0,...ranks.values());if(max>scanLimit)return [null,parent.length,max];
+ let minimum=constant,multiplicity=1n;
+ for(const [k,g] of groups){
+  let ids=ord(parent.length).filter(i=>find(i)===k);
+  let best=Infinity,ways=0n;const parity=x=>{let b=0;while(x){b^=1;x&=x-1n;}return b;};
+  function scan(i,y){
+   if(i<ids.length){scan(i+1,y);scan(i+1,y|(1n<<BigInt(ids[i])));return;}
+   const q=g.reduce((s,[z,w])=>s+w*parity(z&y),0);
+   if(q<best){best=q;ways=1n;}else if(q===best)ways++;
+  }
+  scan(0,0n);
+  minimum+=best;multiplicity*=ways;
+ }
+ check(minimum>=T);
+ return [(minimum===T?multiplicity:0n)<<BigInt(nu-parent.length),parent.length,max];
+}
+
+{
+
+let cases=0,positive=0,shrink=0,split=0,best=null,seed=612303;
+function trial(A,B){
+ if(!good(A,B))return;
+ const q=edges(A,B),p=graphForm(q),n=p.length;
+ for(let mask=0;mask<2**(n-1);mask++){
+  const h=[0,...ord(n-1).map(j=>mask>>j&1),0], S=affineProfile(p,h),[c,r,d]=countWeightBlocks(S,n/3);
+  const old=fixedDiscrepancy(p,h);
+  check(c===old[0]);cases++;positive+=+(c>0n);
+  if(S&&r<S.nu){shrink++;if(c>0n&&(!best||S.nu-d>best.nu-best.d))best={A,B,h,nu:S.nu,r,d,c:String(c),planar:!!colors(q)};}
+  if(d<r)split++;
+ }
+}
+for(let m of [5,8,11])for(let t=0;t<100;t++){
+ let p=ord(m);for(let j=m-1;j>0;j--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  let k=(seed>>>8)%(j+1);[p[j],p[k]]=[p[k],p[j]];
+ }
+ let cut=1+t%(m-1);trial(p.slice(0,cut),p.slice(cut));
+}
+check(cases===81664&&positive===247&&shrink===3&&split===2&&best.c==='2');
+const J={A:[2,4,6],B:[5,7,0,8,1,3]};
+for(let k=0;k<=8;k++){
+ const p=graphForm(stitch([...Array(k).fill(J),Z])),n=p.length;
+ const S=affineProfile(p,Array(n+1).fill(0));
+ const [c,r,d]=countWeightBlocks(S,n/3);
+ check(S.nu===k+1&&r===S.nu&&d===r&&c===2n**BigInt(k));
+}
+
+}
+~~~
+
+</details>
