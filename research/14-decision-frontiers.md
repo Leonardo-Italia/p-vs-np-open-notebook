@@ -754,3 +754,71 @@ The test does not re-check physical compilation. The identity
 submatrix still forces exponentially many alternative labels for the
 one-sided rectangle model. The same examples exhibit why that lower
 bound insight cannot be transferred to a symbolic joint computation.
+
+## Counting full subsets with the two banks interleaved
+
+The previous count is for interface words. Full subsets can have
+different multiplicities even at the same carry. For the same
+**annotated** sharp construction, including optional pins on either
+bank, one can also count full subsets using a 32-entry transfer
+vector. This uses the shared order of the data channels and the
+known register implementation, not just the supported residue equation.
+
+**Local weights.** In the arithmetic certificate for a block, count
+how many internal subsets have the required sum instead of testing
+membership. Contract the five two-channel blocks of a stage, keeping
+the unused channel unchanged at each step. Write \(A_{a,s;b,t}\)
+for the resulting \(8\)-by-\(8\) integer matrix, where \(a,b\) are
+the input/output data bits and \(s,t\) are the two-bit register
+states. For example, \(A_{0,00;0,00}=9\) and
+\(A_{0,00;1,11}=2\). The spacer, matching swap for closing a
+register, caps and zero closure each have one completion at the
+required boundary settings. A free data filter has 2 completions
+at bit 0 and 1 at bit 1. The filter pinned to 0 has 1 completion
+at 0, and the filter pinned to 1 has 2 completions at 1; each
+has no completions at the other bit. Thus a pin changes the
+physical block, not just the allowed event set.
+
+**Joint transfer.** Fix the cut carry \(z\) and the first bit
+\(x_0\). At channel \(i\) keep the state \((s_i,t_i,x_i)\) of the
+left and right registers and the next left input. Guess \(y_i\)
+and \(x_{i+1}\) and the new registers. Multiply the two entries
+\[
+ A_{x_i,s_i;y_i,s_{i+1}}
+ A_{y_i,t_i;x_{i+1},t_{i+1}}
+\]
+by the four filter weights at these ports: left input \(x_i\),
+left output \(y_i\), right input \(y_i\), right output \(x_{i+1}\).
+Sum over transitions in ordinary integer arithmetic. Start at
+\((00,z0,x_0)\), and require \((z0,00,x_0)\) after the last stage.
+Sum the two starting-bit counts and the allowed carry counts.
+
+Indeed, for each fixed transfer trajectory the enumerated local
+choices occur on disjoint internal edges, and their shared boundary
+bits are fixed consistently. They can be combined independently.
+Conversely any full solution uniquely recovers the binary carries,
+the data and register states, and a local subset in each block. The
+permitted numerical carries and register closures are exactly those
+in Theorem 3. Both compilers have a unique extension and inverse for
+these interfaces, so the count is unchanged for the corresponding
+compiled instance. Nothing in the algorithm attempts to recover
+the annotation from the compiled graph.
+
+This is a constant-width contraction in the annotated description
+(the general finite-sum method is standard; cf. [Markov and Shi](https://arxiv.org/abs/quant-ph/0511069)).
+It takes \(O(k)\) arithmetic operations and a constant number of
+integer registers; integers can have \(O(k)\) bits, because even
+before compilation only \(O(k)\) selector edges are chosen. The
+known high width of the physical graph and the fixed-cut label
+lower bound remain valid: neither constrains this contraction of the
+annotated description.
+
+[bank-count.mjs](decision/bank-count.mjs) compares the transfer against
+a separate raw column-addition counter on the precompiler layouts.
+It checks all 81 combinations of the four filters at \(k=1\), and
+33 free or mixed-filter instances at \(k=2\), for each fixed carry
+(228 comparisons, 135 zeros). For free banks the counts by carry are
+\((1297,8)\) at \(k=1\) and \((1685377,14544)\) at \(k=2\).
+Run `node research/decision/bank-count.mjs`. The test does
+not enumerate the large compiled instances; the two parsimonious
+maps give that equality.
