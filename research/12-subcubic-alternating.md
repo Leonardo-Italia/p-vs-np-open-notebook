@@ -3316,3 +3316,90 @@ console.log({checks,large,colors:chosen.map(({A,B})=>colors(edges(A,B))[0].map(x
 ~~~
 
 </details>
+
+### Shorter digit tiles and the limit of serial gluing
+
+The binary construction above can use one nine-pair tile per
+nonterminal digit and absorb the final digit into the terminal.
+For \(K\ge2\) and \(\ell=\lfloor\log_2 K\rfloor\) it gives
+\[
+ N=\begin{cases}
+ 18\ell & K\text{ even},\\
+ 18\ell-6 & K\text{ odd}.
+ \end{cases}
+\]
+The previous eight- and eighteen-column examples for \(K=0,1\)
+remain available. The selector construction and all promises are
+unchanged.
+
+| Tile | \(A\) | \(B\) | Colors |
+|---|---|---|---|
+| \(D_0\) | \(2,4,6\) | \(5,7,0,8,1,3\) | \(0000011111\) |
+| \(D_1\) | \(1,4,6,3,2,7\) | \(8,0,5\) | \(0010100011\) |
+| \(F_0\) | \(1,5,7,4,3\) | \(6,0,2\) | \(000010111\) |
+| \(F_1\) | \(1,3\) | \(4,0,2\) | \(000011\) |
+
+The two \(D_b\) have exactly the respective two-by-two restrictions
+of \(L_bR\). The \(F_b\) have terminal vectors \((2,b)^{\mathsf T}\),
+obtained by summing entries at outgoing weight one as before. Read
+all digits strictly between the leading one and the last digit with
+the \(D_b\); the last bit chooses \(F_b\). For the initial row
+\((1,1)\) this also covers the two-digit numbers with no middle tile.
+There are \(\ell-1\) middle tiles and either eight or five terminal
+pairs, giving the displayed sizes. The appendix checks all boundary
+entries against the independent subset-sum definition, checks
+gluing, and counts all 260 test instances without using tile
+boundaries. The largest test integer is \(2^{256}-1\), on 4,584
+columns.
+
+**What this architecture cannot do by itself.** Suppose a family
+is supplied as an explicit list of bounded-size two-chain tiles
+with this serial gluing, including a terminal condition. Then its
+count, even if not given in advance, is computable by an eight-state
+transfer product. Each of the two selector wires and the numerical
+wire contributes one bit at a cut; every global witness corresponds
+to exactly one sequence of cut states and one set of local choices
+per tile. Multiplication and summation therefore neither lose
+witnesses nor introduce multiplicity. There are linearly many
+constant-dimension operations; counts have \(O(N)\) bits because
+they count assignments to \(O(N)\) edges. The family has a direct
+graph certificate as well. If each tile has at most \(s\) pairs,
+make one bag per tile with its columns plus the left endpoints of
+its at most three incoming wire edges, and include the two singleton
+columns as end bags, with incoming endpoints as needed. Internal
+edges are covered by a tile bag, external edges by the next bag,
+and each column appears in one bag and possibly the next. Thus
+the column graph has pathwidth at most \(2s+2\). The same
+polynomial-time counting conclusion holds if larger tiles are used
+but their eight-state matrices are computable in polynomial time.
+In particular, a parsimonious polynomial reduction to an explicit
+serial list of such tiles would already give a polynomial-time
+algorithm for its source counting problem. The short realization
+of each known count does not provide such a reduction. A useful
+next target is a composition with an interface that grows, rather
+than adding more constant-size digit operations.
+
+<details>
+<summary>Verification addendum (append to the JavaScript above)</summary>
+
+~~~js
+
+const D0={A:[2,4,6],B:[5,7,0,8,1,3]},D1={A:[1,4,6,3,2,7],B:[8,0,5]};
+const F0={A:[1,5,7,4,3],B:[6,0,2]},F1={A:[1,3],B:[4,0,2]};
+const tested=[D0,D1,F0,F1];
+for(const {A,B} of tested)check(good(A,B)&&colors(edges(A,B))!==null&&eq(mat(A,B),exactMat(A,B)));
+check(eq(sub(mat(D0.A,D0.B)),[[2,0],[0,1]]));
+check(eq(sub(mat(D1.A,D1.B)),[[2,0],[1,1]]));
+check(eq(terminals(mat(F0.A,F0.B)),[2,0]));
+check(eq(terminals(mat(F1.A,F1.B)),[2,1]));
+function shorter(n){if(n<2n)return n===0n?[NIL]:[Z];const b=n.toString(2);return b.slice(1,-1).split('').map(x=>x==='0'?D0:D1).concat(n%2n===0n?F0:F1);}
+let nc=0,shortPeak=0;
+for(let n of ord(256).map(BigInt).concat([1234n,1n<<64n,(1n<<80n)+987654321n,(1n<<256n)-1n])){
+ const t=shorter(n),q=stitch(t);legal(q,t,q.length<=2500);const [v,s]=frontier(q);check(v===n);
+ const l=n.toString(2).length-1;check(q.length===(n===0n?8:n===1n?18:18*l-(n%2n===0n?0:6)));
+ nc++;shortPeak=Math.max(shortPeak,s);
+}
+console.log({counts:nc,peak:shortPeak,colors:tested.map(({A,B})=>colors(edges(A,B))[0].map(x=>x[1]).join(''))});
+~~~
+
+</details>
