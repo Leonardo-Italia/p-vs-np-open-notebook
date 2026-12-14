@@ -4146,3 +4146,195 @@ for(let k=0;k<=8;k++){
 ~~~
 
 </details>
+
+## Count a fixed profile by a weighted syndrome trellis
+
+The connected-component shortcut can leave one large block.
+Instead retain the \(M\) distinct nonzero forms with \(w_L\ne0\)
+in their first-occurrence order. Let their joint value vector be
+\(y\), whose possible values form the binary linear code
+\(C\subseteq\mathbb F_2^M\) of dimension \(r\); each value has
+\(2^{\nu-r}\) preimages in the affine slice. Let \(H\) be any
+full-row-rank parity-check matrix of \(C\). In the preferred
+vector \(p\), a coordinate is one exactly when its coefficient
+is negative. For \(e=y\oplus p\), the label weight is
+\[
+  W_0+\sum_{j=1}^M |w_j| e_j,\qquad
+  W_0=\sum_j b_j+\sum_{j:w_j<0}w_j,\qquad He=Hp .
+\]
+Thus we need a minimum-cost syndrome and its multiplicity.
+If the minimum is greater than \(n/3-W_0\), there are no
+witnesses. It cannot be smaller by the fixed-profile identity.
+If equal, multiply the number of minimum-cost error vectors
+by \(2^{\nu-r}\). This is an application of the classical
+[syndrome trellis for linear codes](https://ocw.mit.edu/courses/6-451-principles-of-digital-communication-ii-spring-2005/resources/chap10/),
+not a new trellis construction.
+
+**Dynamic program.** At a cut retain the prefix syndromes that
+can be completed to \(Hp\) by the suffix columns. Each prefix
+syndrome stores only its lowest cost and the count attaining it.
+For either value of the next bit add its cost and XOR its
+column if selected; discard states that fail the suffix span
+test, take the lower cost on collision, and add counts on ties.
+Higher-cost prefixes with the same syndrome cannot lead to a
+minimum. One may also prune above \(n/3-W_0\).
+Let \(U\) and \(V\) be the syndrome-column spans on the two
+sides of a cut. The admissible syndromes lie in
+\(U\cap(Hp+V)\), a coset of \(U\cap V\).
+If \(w\) is the maximum intersection dimension in the fixed
+order, time and space are \(O^*(2^w)\), with all rank tests
+performed by binary elimination. The bound also covers the
+empty code and singleton slices.
+
+**A bound from the original constraints.** Order the full
+label coordinates numerically before grouping equal forms.
+For a cut in the retained forms, take the cut just after the
+original first occurrence of its last prefix form. Each
+retained span is a subspace of its full-side span. Let \(B\)
+be the coefficient matrix of the full affine slice, including
+pins. For the full label cut \((L,R)\), the dimension of
+the intersection of the two linear-form spans is
+\[
+ \operatorname{rank} B_L+\operatorname{rank} B_R
+       -\operatorname{rank} B.
+\]
+Indeed, the projection to \(L\) of the homogeneous kernel of
+\(B\) has dimension \(\nu-(|R|-\operatorname{rank}B_R)\);
+use also the symmetric formula and subtract \(\nu\).
+The displayed rank difference is the dimension of the
+intersection of the two column spans of \(B\), so is bounded
+by the number of rows of \(B\) touching both sides. Pins
+never count as such rows. The intersection dimension for
+the retained forms equals that for their parity-check
+syndrome columns: for example
+\(\operatorname{rank}H_L=|L|-r+\dim\operatorname{proj}_R C\);
+add the symmetric formula and subtract \(M-r\).
+Consequently the weighted syndrome trellis width is no
+larger than the maximum number of mixed neighborhood rows
+in the original numerical label order. Cancellation and
+retention of a single representative do not invalidate
+this bound.
+
+For \(D_0^k Z\) with \(h=0\), the numerical blocks have bounded
+size and the graph has only a constant number of links between
+adjacent blocks (the two selector chains and the numerical
+path). At a cut, mixed rows are among the bounded number of
+rows of the cut block and the rows incident to its boundary
+links, or just boundary rows at a block boundary. Hence this
+trellis is polynomial on this family, even though its affine
+slice has dimension at least \(k\) by the already verified
+\(2^k\) witnesses. This recovers the family’s tractability by
+a different representation. It gives no general width bound
+for arbitrary planar layouts, nor a polynomial count over all
+profiles.
+
+**Checks.** Counts in the forward and reverse form orders
+matched direct affine enumeration over 8,056 profiles, as
+well as the full numerical frontier after summing profiles.
+Both orders respected the mixed-row bound. On \(D_0^kZ\) for
+\(0\le k\le64\), the numerical form order has computed width
+\(\min(k,2)\); at most two prefix states survive cost pruning
+and the ordinary frontier gives the same count \(2^k\).
+The exact small width values here are checked on that range,
+not asserted for all \(k\).
+
+<details>
+<summary>Verification addendum (run with the earlier helpers in a fresh test scope)</summary>
+
+~~~js
+
+function weightSignature(S,T){
+ const G=new Map(), B=new Map(),syndrome=[],cost=[];let lower=0n, rhs=0n;
+ for(const [b,z] of S.phi){if(z)G.set(z,(G.get(z)||0)+1-2*b);lower+=BigInt(b);}
+ let rank=0,k=0;
+ for(const [form,w] of G){
+  if(!w)continue;
+  const e=1n<<BigInt(k++); let a=form,z=e;
+  while(a){
+   const b=a&-a,v=B.get(b);
+   if(!v){B.set(b,[a,z]);rank++;break;}
+   a^=v[0];z^=v[1];
+  }
+  if(!a)syndrome.push(z);
+  if(w<0){rhs|=e;lower+=BigInt(w);}
+  cost.push(Math.abs(w));
+ }
+ // Transpose the independent relations into one packed syndrome per form.
+ const sig=cost.map((_,j)=>syndrome.reduce((acc,row,k)=>acc|((row>>BigInt(j)&1n)<<BigInt(k)),0n));
+ const target=sig.reduce((z,x,j)=>((rhs>>BigInt(j))&1n)?z^x:z,0n);
+ return {target,sig,cost,E:T-Number(lower),rank,nullity:S.nu};
+}
+
+function trellisProfile(S,T,order){
+ if(!S)return [0n,0,0,0];
+ let {target,sig,cost,E,rank,nullity}=weightSignature(S,T), n=sig.length;
+ if(E<0)return [0n,0,0,rank];
+ if(order){const p=order(n);sig=p.map(j=>sig[j]);cost=p.map(j=>cost[j]);}
+ function insert(map,x){while(x){const b=x&-x;if(!map.has(b)){map.set(b,x);return;}x^=map.get(b);}}
+ function contains(map,x){while(x){const b=x&-x;if(!map.has(b))return false;x^=map.get(b);}return true;}
+ const suf=ord(n+1).map(()=>new Map());let pre=new Map();
+ for(let i=n-1;i>=0;i--){suf[i]=new Map(suf[i+1]);insert(suf[i],sig[i]);}
+ const d=suf[0].size;check(d===n-rank&&contains(suf[0],target));
+ let width=0;
+ for(let i=0;i<n;i++){insert(pre,sig[i]);width=Math.max(width,pre.size+suf[i+1].size-d);}
+ let tab=new Map([[0n,[0,1n]]]),peak=1;
+ for(let i=0;i<n;i++){
+  const out=new Map();
+  for(const [a,[w,count]] of tab)for(let bit=0;bit<=1;bit++){
+   const x=bit?a^sig[i]:a, c=w+bit*cost[i];
+   if(c>E||!contains(suf[i+1],x^target))continue;
+   const old=out.get(x);
+   if(!old||c<old[0])out.set(x,[c,count]);else if(c===old[0])old[1]+=count;
+  }
+  tab=out;peak=Math.max(peak,tab.size);
+  if(!tab.size)return [0n,width,peak,rank];
+ }
+ const last=tab.get(target);
+ check(!last||last[0]===E);
+ return [last?last[1]<<BigInt(nullity-rank):0n,width,peak,rank];
+}
+
+{
+
+function splitWidth(p){
+ return Math.max(...ord(p.length).map((_,k)=>p.filter(row=>row.some(v=>v<k)&&row.some(v=>v>=k)).length));
+}
+let trials=0,positive=0,largest=0,biggest=0;
+function trellisTrial(A,B){
+ if(!good(A,B))return;
+ const q=edges(A,B),p=graphForm(q),n=p.length,mixed=splitWidth(p);
+ let sum=0n;
+ for(let mask=0;mask<2**(n-1);mask++){
+  const h=[0,...ord(n-1).map(j=>mask>>j&1),0], S=affineProfile(p,h);
+  const a=trellisProfile(S,n/3),b=trellisProfile(S,n/3,n=>ord(n).reverse());
+  check(a[0]===fixedDiscrepancy(p,h)[0]&&b[0]===a[0]);
+  check(a[1]<=mixed&&b[1]<=mixed&&BigInt(a[2])<=1n<<BigInt(a[1]));
+  trials++;positive+=+(a[0]>0n);sum+=a[0];largest=Math.max(largest,a[1]);biggest=Math.max(biggest,a[2]);
+ }
+ check(sum===frontier(q)[0]);
+}
+for(let m=2;m<=5;m++)for(let v of perms(ord(m)))for(let cut=1;cut<m;cut++)
+ if(v[0]<v[cut])trellisTrial(v.slice(0,cut),v.slice(cut));
+let seed=663851;
+for(let trial=0;trial<120;trial++){
+ const m=8,v=ord(m);for(let j=m-1;j>0;j--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  let k=(seed>>>8)%(j+1);[v[j],v[k]]=[v[k],v[j]];
+ }
+ let cut=1+trial%(m-1);trellisTrial(v.slice(0,cut),v.slice(cut));
+}
+const J={A:[2,4,6],B:[5,7,0,8,1,3]};
+for(let k=0;k<=64;k++){
+ const q=stitch([...Array(k).fill(J),Z]),p=graphForm(q),n=p.length;
+ const S=affineProfile(p,Array(n+1).fill(0));
+ const [c,w,peak,r]=trellisProfile(S,n/3);
+ check(S.nu===k+1&&r===S.nu&&w===Math.min(k,2)&&peak<=2&&c===2n**BigInt(k));
+ check(frontier(q)[0]===c);
+}
+
+check(trials===8056&&positive===175);
+
+}
+~~~
+
+</details>
