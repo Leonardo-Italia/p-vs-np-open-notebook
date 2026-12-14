@@ -3047,3 +3047,272 @@ console.log({tests,mixed,colors:[R,D,E].map(q=>colors(q)[0])});
 ~~~
 
 </details>
+
+
+## Every nonnegative integer occurs as an exact witness count
+
+For each integer \(K\ge1\) there is a planar, bipartite, subcubic
+alternating instance with a single selector cycle and shared edges
+forming a matching, with exactly \(K\) witnesses and
+\[
+           N=24\lfloor\log_2 K\rfloor+18
+\]
+columns. There is also an eight-column instance with zero witnesses.
+No individual weight reaches the target. The construction reads the
+binary expansion of \(K\), so its output has polynomial bit length
+in the input and can be written in polynomial time. This is a
+realizability result for an **explicitly given integer**, not a
+reduction from the unknown number of satisfying assignments of a
+formula.
+
+**A different kind of tile.** Take \(m\) consecutive numerical pairs
+with target bits \(1,0\) in each pair. The tile is specified by two
+nonempty lists \(A,B\) partitioning the pair indices
+\(\{0,\ldots,m-1\}\). Traverse each listed pair from low column to
+high column. Unlike the preceding construction, the numerical wire
+and both selector wires go through the tile. Index the eight states
+\((c,a_1,a_2)\) or \((d,b_1,b_2)\) by their binary value, carry first.
+For a pair the relation is \(d-c=a+2b-1\). Summing over the tile,
+the two selector lists telescope. If \(P,Q\) are the sums of
+incoming and outgoing selector bits over all its pairs, then
+\(Q-P=b_1+b_2-a_1-a_2\) and \(d-c=P+2Q-m\). Hence the weight of the
+outgoing three-bit state equals the weight of the incoming state
+minus \(m\), modulo three. In particular a tile product with total
+pair count divisible by three preserves the set \(\{000,111\}\),
+which is exactly the zero-residue class. Here two distinct states
+share a residue, allowing transitions between them. The previous
+one-selector boundary had only one admissible outgoing state per
+residue.
+
+The transfer entry of a tile counts its internal choices, given
+the boundary bits. To compute it, one can enumerate the \(m\)
+incoming selector bits of the \(m\) pairs, then scan the numerical
+order from the boundary carry. Each pair fixes its internal bits and
+its outgoing selector bit. Retain the assignment exactly when the
+two selector chains agree at every join and at all four selector
+terminals. Distinct accepted assignments are distinct choices.
+An independent check uses ordinary integer subset sums of the
+internal selector edges, including each boundary selector bit as
+its one contribution at the corresponding terminal column.
+
+**Planarity under arbitrary concatenation.** Use the following
+conditions on a tile. Neither chain starts at pair zero or ends at
+pair \(m-1\); no chain has a step \(j\to j+1\). For the planarity
+test only, attach a virtual low and a virtual high singleton to
+both lists, forming one circular selector order: low singleton,
+\(A\), high singleton, reverse \(B\). Add the numerical links from
+these singletons to the numerical endpoints. The nonshared
+numerical links must have a two-coloring with different colors on
+each interlacing pair. The conditions ensure those two boundary
+links are chords in this local test.
+
+In the full instance concatenate the \(A\) lists in numerical
+tile order, concatenate the \(B\) lists in the same order, and
+close them at the two real singletons. In the full circular order,
+the two intervals of an earlier tile surround both intervals
+of every later tile: the order is \(A_i,A_j,B_j,B_i\) for \(i<j\).
+Internal chords of distinct tiles therefore never interlace. At
+a tile, the far endpoint of its incoming numerical link lies in
+the outer gap between its two intervals; the far endpoint of its
+outgoing link lies in their inner gap. These are precisely the
+positions represented by the two virtual singletons. This preserves
+the local interlacing tests involving either boundary chord,
+including the test between those two chords. A numerical link
+not incident to a tile has both endpoints within just one of these
+gaps; two boundary links that do not touch a common tile never
+interlace. Consequently local colorings can be stitched by flipping
+all colors of the next tile, if needed, to make its incoming link
+agree with the outgoing link of the preceding tile. There is no
+last-to-first numerical link, so no closing condition on colors.
+This gives a two-page embedding of the whole graph.
+
+The chain restrictions leave exactly the designated numerical pairs
+as common edges, also at the joins and the two real singletons.
+Every interior column belongs to one pair, so the simple degree is
+at most three. All selector edges connect columns of opposite
+parity and are distinct; the two chains give one simple cycle.
+The two highest columns are not selector neighbors, so every
+weight is strictly below the alternating target at these widths.
+
+**Binary digits and a terminal filter.** Use the tiles below,
+with zero-based pair indices. The colors, in each row, are listed
+by increasing lower numerical endpoint of the nonshared numerical
+links in that tile's local singleton test.
+    
+| Tile | \(A\) | \(B\) | Colors |
+|---|---|---|---|
+| \(L_0\) | \(2,4,1,0\) | \(3\) | \(010111\) |
+| \(L_1\) | \(2\) | \(3,0,4,1\) | \(000111\) |
+| \(R\) | \(1\) | \(2,5,0,6,4,3\) | \(00110110\) |
+| \(Z\) | \(2,1,0,3\) | \(4,7,6,5\) | \(010100101\) |
+
+In the zero-residue state order \(000,111\), the two twelve-pair
+products, and the eight-pair terminal's sums into weight-one states,
+are
+\[
+        L_0R:\begin{pmatrix}2&0\\0&1\end{pmatrix},
+ \qquad L_1R:\begin{pmatrix}2&0\\1&1\end{pmatrix},
+ \qquad Z:\begin{pmatrix}1\\0\end{pmatrix}.
+\]
+The rightmost vector is the restriction to incoming states \(000,111\)
+and a sum over outgoing states \(001,010,100\), not the full transfer.
+These equalities follow from the finite transfer checks below.
+The zero bottom target bit with outside carry zero admits just
+\(000,111\), with multiplicity one each; the one top target bit
+with outside carry zero admits exactly the weight-one states.
+There are thus no external pins or conditions on the constructed
+instance.
+
+Starting with the row \((1,1)\), read the binary digits of \(K\)
+after the leading one, appending \(L_0R\) or \(L_1R\) accordingly.
+The row \((x,1)\) becomes \((2x,1)\) or \((2x+1,1)\).
+Finally \(Z\) reads out the first coordinate, giving exactly \(K\).
+The resulting width is two columns per pair plus the two
+singletons. The bound is of optimal order in \(\log K\), since even
+without the restrictions an instance on \(N\) selector edges has
+at most \(2^N\) subsets. For zero use the single three-pair tile
+\(A=(1),B=(2,0)\), with local chord colors \(0011\). Its three
+pairs preserve residue zero, so the weight-one terminal cannot be
+reached.
+
+**Checks.** All 64 boundary settings of each of the five tiles
+were checked by two independent methods: an integer subset-sum
+histogram and the pair scan. The full cyclic count was checked
+independently by a numerical frontier algorithm, which has no
+notion of tiles, on 104 explicit values including every \(K\) from
+0 to 99 and a 256-bit value on 6,138 columns. The glued chord
+coloring was also checked directly against interlacing pairs on
+all those examples through 2,500 columns.
+
+<details>
+<summary>Executable tile, gluing and exact witness-count checks (JavaScript)</summary>
+
+~~~js
+const ord=n=>Array.from({length:n},(_,i)=>i);
+const path=p=>[0,...p.flatMap(j=>[2*j+1,2*j+2]),2*p.length+1];
+function* perms(a){if(!a.length){yield [];return;} for(const [i,x] of a.entries())for(const p of perms(a.filter((_,k)=>i!==k)))yield [x,...p];}
+const mins=q=>q.slice(1,-1).filter((x,j)=>x<q[j]&&x<q[j+2]).length;
+function trans(q){
+ const n=q.length,H=1<<n,t=(H-1)*2/3, a=Array.from({length:4},()=>Array(4).fill(0));
+ const w=q.slice(1).map((v,i)=>(1<<v)+(1<<q[i]));
+ const sums=w.reduce((x,k)=>x.concat(x.map(s=>s+k)),[0]),hist=new Map();
+ for(const x of sums)hist.set(x,(hist.get(x)||0)+1);
+ for(let l=0;l<4;l++)for(let r=0;r<4;r++)a[l][r]=hist.get(t+(r>>1)*H-(l>>1)-(l&1)-(r&1)*(H>>1))||0;
+ return a;
+}
+function colors(q){
+ const n=q.length,pos=ord(n),E=[];q.forEach((v,i)=>pos[v]=i);
+ for(let i=0;i<n-1;i++){
+  const a=Math.min(pos[i],pos[i+1]),b=Math.max(pos[i],pos[i+1]);
+  if(b-a!==1&&b-a!==n-1)E.push({a,b,j:i});
+ }
+ const K=E.map(({a,b})=>E.flatMap(({a:c,b:d},j)=>a<c&&c<b&&b<d||c<a&&a<d&&d<b?[j]:[]));
+ const C=E.map(()=>-1);
+ for(let i=0;i<E.length;i++)if(C[i]<0){
+  C[i]=0;const Q=[i];
+  for(const u of Q)for(const v of K[u]){if(C[v]===C[u])return null;if(C[v]<0){C[v]=1-C[u];Q.push(v);}}
+ }
+ return [E.map((x,j)=>[x.j,C[j]]),K];
+}
+const check=b=>{if(!b)throw Error('check failed');};
+const P12=[0,9,10,7,8,5,6,3,4,1,2,11],P18=[0,5,6,15,16,13,14,11,12,9,10,7,8,3,4,1,2,17];
+const form=a=>JSON.stringify([[a,0,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]]);
+check(JSON.stringify(trans(P12))===form(2));
+check(JSON.stringify(trans(P18))===form(3));
+const gp=(c,a)=>[1^a^c,Number(!(a||c))];
+const enc=(c,a,b)=>4*c+2*a+b;
+function mat(A,B){
+ const m=A.length+B.length, O=ord(8).map(()=>ord(8).map(()=>0));
+ const z=[0,0],v=ord(m).map(()=>0);
+ for(const c0 of [0,1])for(const x of [0,1])for(const y of [0,1]){
+ let a0=[x,y];for(let mask=0;mask<2**m;mask++){
+  let ok=true;let c=c0;for(let i=0;i<m;i++){let a=mask>>i&1;[c,v[i]]=gp(c,a);}
+  for(let t=0;t<2;t++){let a=a0[t];for(const i of [A,B][t]){if((mask>>i&1)!==a){ok=false;break;}a=v[i];}z[t]=a;if(!ok)break;}
+  if(ok)O[enc(c0,x,y)][enc(c,z[0],z[1])]++;
+ }
+ }
+ return O;
+}
+const edges=(A,B)=>[0,...A.flatMap(i=>[2*i+1,2*i+2]),2*(A.length+B.length)+1,...B.slice().reverse().flatMap(i=>[2*i+2,2*i+1])];
+const good=(A,B)=>[A,B].every(v=>v.length&&v[0]!==0&&v.at(-1)!==A.length+B.length-1&&v.every((x,j)=>!j||x!==v[j-1]+1));
+const sub=(t)=>[0,7].map(i=>[0,7].map(j=>t[i][j]));
+const S=[1,2,4];
+const terminals=t=>[0,7].map(i=>S.reduce((a,j)=>a+t[i][j],0));
+function frontier(q){
+ // Independent numerical scan of the full selector cycle; no block boundaries are used.
+ let n=q.length,pr=ord(n).map(()=>[]);
+ q.forEach((v,j)=>{let u=q[(j+1)%n],l=Math.min(v,u),r=Math.max(v,u);pr[l].push([j,true]);pr[r].push([j,false]);});
+ let tab=new Map([[0n,1n]]),peak=1;
+ for(let i=0;i<n;i++){
+  const out=new Map;
+  for(let [state,k] of tab)for(let l=0;l<2;l++)for(let r=0;r<2;r++){
+   let c=Number(state&1n),d=(c+l+r-(i&1))/2;if(d!==0&&d!==1)continue;
+   let b=state&~1n,ok=true;
+   for(let z=0;z<2;z++){
+    const [j,open]=pr[i][z],bit=2n<<BigInt(j),y=z?r:l;
+    if(open){check(!(b&bit));if(y)b|=bit;}
+    else {if(+(!!(b&bit))!==y){ok=false;break;}b&=~bit;}
+   }
+   if(!ok)continue;b|=BigInt(d);out.set(b,(out.get(b)||0n)+k);
+  }
+  tab=out;peak=Math.max(peak,tab.size);
+ }
+ return [tab.get(0n)||0n,peak];
+}
+const L0={A:[2,4,1,0],B:[3]},L1={A:[2],B:[3,0,4,1]},R={A:[1],B:[2,5,0,6,4,3]};
+const Z={A:[2,1,0,3],B:[4,7,6,5]}, NIL={A:[1],B:[2,0]};
+const chosen=[L0,L1,R,Z,NIL];
+function exactMat(A,B){
+ const m=A.length+B.length, n=2*m,H=2**n,t=(H-1)/3;
+ const paths=[A,B].map(p=>p.flatMap(x=>[2*x,2*x+1]));
+ const w=paths.flatMap(p=>p.slice(1).map((v,j)=>2**v+2**p[j]));
+ const hist=w.reduce((x,k)=>x.concat(x.map(s=>s+k)),[0]).reduce((h,s)=>h.set(s,(h.get(s)||0)+1),new Map);
+ return ord(8).map(i=>ord(8).map(j=>{
+  let c=i>>2,d=j>>2, ins=(i>>1&1)*2**paths[0][0]+(i&1)*2**paths[1][0],outs=(j>>1&1)*2**paths[0].at(-1)+(j&1)*2**paths[1].at(-1);
+  return hist.get(t+H*d-c-ins-outs)||0;
+ }));
+}
+const mm=(A,B)=>A.map(r=>ord(8).map(j=>r.reduce((n,x,k)=>n+x*B[k][j],0)));
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const {A,B} of chosen){
+ check(good(A,B)&&colors(edges(A,B))!==null&&eq(mat(A,B),exactMat(A,B)));
+}
+const M0=mm(mat(L0.A,L0.B),mat(R.A,R.B)),M1=mm(mat(L1.A,L1.B),mat(R.A,R.B));
+check(eq(sub(M0),[[2,0],[0,1]])&&eq(sub(M1),[[2,0],[1,1]])&&eq(terminals(mat(Z.A,Z.B)),[1,0]));
+function tiles(n){if(n===0n)return [NIL];return n.toString(2).slice(1).split('').flatMap(b=>[b==='0'?L0:L1,R]).concat(Z);}
+function stitch(tiles){let A=[],B=[],u=0;for(let s of tiles){A.push(...s.A.map(x=>u+x));B.push(...s.B.map(x=>u+x));u+=s.A.length+s.B.length;}
+ check(good(A,B));return edges(A,B);}
+function proofColor(ts){
+ const clr=[];let d=0;
+ for(let tile of ts){
+  let q=edges(tile.A,tile.B), [cs]=colors(q);
+  const local=new Map(cs);
+  check(local.has(0)&&local.has(q.length-2));
+  let flip=local.get(0)^(clr[d]??0);
+  for(const [j,z] of cs){
+   check(clr[d+j]===undefined||clr[d+j]===(z^flip));clr[d+j]=z^flip;
+  }
+  d+=q.length-2;
+ }
+ return clr;
+}
+function legal(q,t,runPairwise=true){
+ const n=q.length,c=proofColor(t);let d=ord(n).map(()=>0),T=2n*((1n<<BigInt(n))-1n)/3n;
+ check(q.length===new Set(q).size);q.forEach((v,i)=>{const u=q[(i+1)%n];check((v&1)!==(u&1));check((1n<<BigInt(v))+(1n<<BigInt(u))<T);if(Math.abs(u-v)===1){d[u]++;d[v]++;}});
+ check(d.every((x,j)=>x===+(j>0&&j<n-1)));
+ if(!runPairwise)return;
+ const at=ord(n);q.forEach((x,i)=>at[x]=i);
+ let ee=ord(n-1).filter(j=>Math.abs(at[j]-at[j+1])!==1).map(j=>[Math.min(at[j],at[j+1]),Math.max(at[j],at[j+1]),j]);
+ check(ee.every(([a,b,j])=>c[j]===0||c[j]===1));
+ for(const [a,b,j] of ee)for(const [x,y,k] of ee)if(a<x&&x<b&&b<y)check(c[j]!==c[k]);
+}
+let checks=0,large=[];
+for(const n of ord(100).map(BigInt).concat([1234n,1n<<64n,(1n<<80n)+987654321n,(1n<<256n)-1n])){
+ const t=tiles(n),q=stitch(t);legal(q,t,q.length<=2500);
+ const [v,s]=frontier(q);check(v===n);checks++;
+ if(n>=100n)large.push([q.length,s,v.toString()]);
+}
+console.log({checks,large,colors:chosen.map(({A,B})=>colors(edges(A,B))[0].map(x=>x[1]).join(''))});
+~~~
+
+</details>
