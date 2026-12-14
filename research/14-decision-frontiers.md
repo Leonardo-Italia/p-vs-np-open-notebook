@@ -614,3 +614,86 @@ column addition, without the local signature tables or the generated
 witnesses. It tests exclusion as well as existence before planarization;
 the inverse disk argument supplies exclusion after the two compilers.
 The results are not formalized in Lean.
+
+## The sharp family also forces wide decompositions
+
+The two-bank construction of Theorem 3 has large **structural** width,
+not just a wide numerical frontier. Put \(t=\lfloor k/3\rfloor\) and
+\(q=\lfloor 2\(k-1\)/3\rfloor\); assume \(q\ge2\). The graph after contracting
+the designated common pairs has treewidth \(\Omega\(k\)=\Omega(\sqrt N)\).
+Moreover, for every binary pair-decomposition tree, the particular
+independent-set capacity \(C\) in Theorem 1 is at least
+\(2^{\lceil q/6\rceil}\). This bounds its relaxed key universe, not the
+number of feasible or distinguishable keys on every decomposition.
+
+**A mesh in one bank.** Work in the left drawing, and number the strips
+from \(0\) to \(k-1\). Take the two terminal tails in each of strips
+\(1,\ldots,t\). For each \(j=t+1,\ldots,k-1\), take the numerical segment
+from the spacer immediately preceding the entrance filter of channel
+\(j\) into that filter. The spacer lies in strip zero and the filter in
+strip \(j\). Both endpoints of the segment are higher than both ends of
+the original selector path in each intermediate strip \(1,\ldots,t\).
+This follows from the numerical entrance-then-exit order of the filters
+and the scale factor \(4n^3+1\) in the drawing. Thus each chosen segment
+crosses each chosen tail at a distinct interior point.
+
+After planarization, take the connected set of full crossover disks
+on each chosen segment, and likewise on each chosen tail. Consecutive
+disks along a numerical segment join by a numerical edge; consecutive
+disks on a tail join by a selector edge. A disk belongs to just one
+numerical segment and one selector segment, so the sets of the first
+kind are mutually disjoint, as are the sets of the second kind. For
+each chosen segment and tail, their sets intersect in the disk at their
+crossing. Under the second compiler include all the replacement vertices
+of these disks. This preserves connectedness, same-kind disjointness and
+the intersections. Contraction of the designated common pairs also
+preserves them: each contracted pair is entirely within one replacement
+disk of the second compiler. No endpoint singleton is used.
+
+Keep \(q=\min(2t,k-1-t)\) sets of each kind, writing them as \(H_i,V_j\).
+Assign unit weight to one vertex in each \(H_i\cap V_j\), giving total
+weight \(q^2\); the chosen vertices are distinct. These facts apply
+also to the banks with pinned filters. Only the arrangement of the
+filters in their strips and the spacers is used.
+
+**Treewidth and weighted separation.** The connected crosses \(H_i\cup V_j\) meet pairwise. A set of fewer than \(q\) vertices misses an entire
+row and an entire column, hence misses their cross. In a tree
+decomposition the bags meeting each connected cross form a subtree;
+these subtrees meet pairwise and therefore have a common bag by the
+Helly property for trees. That bag has at least \(q\) vertices. This is
+the usual easy direction of [Seymour and Thomas's bramble theorem](https://doi.org/10.1006/jctb.1993.1027);
+the new point here is the mesh preserved by this particular compiler.
+
+If fewer than \(q/3\) vertices, or fewer than \(q/3\) edges, are removed,
+more than \(2q/3\) rows remain untouched and at least one column remains
+untouched. Here an edge touches a set if both its endpoints belong to
+that set. The untouched column connects all untouched rows, and their
+\(q\) representatives apiece survive. A component therefore has more
+than two thirds of the original weight. Thus every separator balanced
+for these specified weights needs at least \(\lceil q/3\rceil\) vertices
+or edges, respectively. No claim is made for uniform weights over all
+columns.
+
+**Consequence for the capacity certificate.** Place those weights on
+the leaves of an arbitrary binary pair-decomposition tree. Some tree
+edge splits the weight into two parts each at least \(q^2/3\): take a
+weighted centroid, whose at most three incident branches weigh at most
+half. The centroid is internal since no leaf has more than one unit;
+one branch weighs at least a third. The corresponding cut crosses at
+least \(\lceil q/3\rceil\) wires, since deleting the crossing wires is
+a balanced edge separator. The two-part graph of Theorem 1 on those
+wires is bipartite, so every subset of its larger color class contributes
+an independent set. Its capacity is at least \(2^{\lceil q/6\rceil}\),
+and is no greater than the three-part join capacity at the split's
+parent. In particular changing the tree alone cannot make this
+**unpruned capacity bound** subexponential in \(k\) on this family. This
+leaves open whether the realizable-state relations can be represented
+or decided more efficiently across all such cuts.
+
+[mesh.py](decision/mesh.py) checks the selected contacts in exact
+arithmetic against the layout generator: 54,756 contacts in 228 left-bank layouts
+(\(3\le k\le40\)), with and without fixed filters and with both carry
+values. Use the same NetworkX installation as for lift.py and run
+`python3 research/decision/mesh.py` from the checkout root. The test
+checks the geometric premises on finite cases, not the width of
+arbitrary graphs.
