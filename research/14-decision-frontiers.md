@@ -1,0 +1,616 @@
+# Decision at a cut of a planar alternating cycle
+
+Working proof and executable certificates against [3b08aa947300e8695b636818555cdf506642460c](https://github.com/Leonardo-Italia/p-vs-np-open-notebook/tree/3b08aa947300e8695b636818555cdf506642460c).
+
+The question here is **existence**. The target is \(T_N=2(2^N-1)/3\)
+for even \(N\). Distinct weights \(2^i+2^j<T_N\) form a single simple
+selector cycle through columns \(0,\ldots,N-1\). Its simple union with
+the numerical path is planar, bipartite and subcubic, with common edges
+forming a matching.
+
+* For a supplied decomposition, Theorem 1 bounds the **join work**
+  using the number of independent sets of paths and even cycles on
+  the crossing wires. This can save an exponential factor.
+* For a numerical sweep, Theorem 2 gives a different polynomial-time
+  certificate of the maximum table size. A family with order \(4^h\)
+  raw states needs only \(O(2^h)\) by this certificate.
+* Theorem 3 determines exactly the largest possible number of viable
+  words on a numerical cut of width \(2k+1\), including its carry.
+  All \((2\cdot4^k+1)/3\) can occur together and can be distinguished by
+  legal completions. This gives a sharp obstruction for Boolean joins
+  that factor through independent predicates on the two sides.
+
+These are results about the **chosen cuts**. The separator bound in
+[Note 11](11-planar-bipartite-alternating.md), the hardness transfer
+and polynomial-space selector scans in
+[Note 12](12-subcubic-alternating.md) still apply. There is no new
+worst-case exponent in \(N\), complexity assumption or claim about
+P versus NP. The Boolean tables forget multiplicities.
+
+## From the guards to a pair with interchangeable inputs
+
+By [Note 12](12-subcubic-alternating.md#when-shared-edges-form-a-matching),
+every interior column needs a common edge, and the top edge exceeds
+the target. Thus \(N=2m+2\), with pairs \((2i-1,2i)\) for
+\(1\le i\le m\). The two selector paths from bottom to top traverse each pair
+from its lower endpoint to its higher endpoint, by bipartiteness.
+The pairs themselves can occur out of numerical order. Denote the lists by
+\(A,B\), allowing an empty list.
+
+Use input bits \(a,c\) and output bits \(b,d\) in selector, carry order.
+In [Note 13](13-guarded-parity.md#start-from-the-guarded-equations)
+the parity equation gives \(d=1\oplus a\oplus c\), with \(b=s_i\)
+and \(d=s_i\oplus h_i\). The guards give \(b=(1-a)d,\ h_i=ad\).
+Thus the rows \(acbd\) are
+\[
+                0011,\quad0100,\quad1000,\quad1101.
+\]
+The common selector bit is \(d\), and the internal carry is \(ac\).
+Two consequences will be used together.
+
+1. The output depends only on the **ordinary sum** \(a+c\).
+2. Every output satisfies \(b\le d\).
+
+For the algorithms, try the at most six settings of the bottom bit
+\(\beta\) and top bits \(u,v,\gamma\) with \(u+v+\gamma=1\).
+The two first selectors and first carry equal \(\beta\). The final
+selectors and final carry equal \(u,v,\gamma\) respectively. Check
+an empty path by equating its terminal bit to \(\beta\).
+Delete those singleton wires and keep their pins. The remaining
+directed wires run from \(i\) to \(i+1\) numerically and between
+successive pairs on either selector path. Contracting the shared
+edges preserves planarity. Two wires cannot have the same source
+and same destination, since that would give an extra common edge.
+
+## Theorem 1. A join bound from both ends of a wire
+
+Color the pairs by two or three parts of a partition. Form a graph
+\(H\) on the wires crossing between parts. Insert the following edges.
+
+* Join two crossing outputs of the same pair.
+* Join two crossing inputs of the same pair **if their sources have
+  the same color**. Call these two inputs a group.
+
+Each type is a matching. Components are isolated vertices, paths and
+even cycles. Let \(I(H)\) be the number of independent sets. With
+\(F_0=0,F_1=1\), each path on \(l\) vertices contributes \(F_{l+2}\),
+each cycle \(F_{l-1}+F_{l+1}\), and the factors multiply. This follows
+by conditioning on one end of a path or one vertex of a cycle.
+
+For a rooted binary tree whose leaves are the pairs, use the leaf
+versus the rest at each leaf. At an internal node use the two
+children \(X,Y\) and the rest \(Z\), possibly empty. Put
+\[
+                     C=\max_{\text{nodes}} I(H).
+\]
+**Decision takes \(O^*(C)\) time and space**, with polynomial factors
+in \(N\) suppressed. In particular the bound includes combining the
+tables, without squaring \(C\). Planarity of the decomposition is
+unnecessary.
+
+### Exact key universe for a relaxation
+
+On each group retain only the sum of its two physical bits. Retain
+other bits individually. Encode a selector by its bit and a carry by
+its complement. Now \(b\le d\) forbids encoded \(11\) at a sender.
+At a group the two settings of sum one have codes \(00,11\).
+Use \(00\) for both. This normalization only clears bits, hence
+preserves every sender prohibition. Groups are disjoint.
+
+The canonical keys of words obeying just the crossing sender
+inequalities are **exactly** the independent sets of \(H\). Indeed
+each such set decodes to a word that already obeys the inequalities
+and is in canonical form. The three codes \(01,00,10\) give sums
+\(0,1,2\) respectively. Further constraints can shrink this universe.
+
+### Gluing proof
+
+Store one Boolean table per subtree, using its two-part cut. For a
+key to be sound there must be a realization inside the subtree with
+true outgoing bits and some incoming bits representing that key.
+In particular an incoming group of sum one may be supplied in
+either order without changing the outputs at its receiver. Require
+completeness only for restrictions of globally feasible assignments.
+
+At a leaf try its four rows subject to the pins and normalize. For a
+join enumerate the independent sets of the three-part graph. For
+each code restrict it to the cuts of \(X,Y,X\cup Y\) and normalize
+again for each cut. A group in the three-part graph survives whole
+or disappears whole. A two-part cut can additionally group wires
+whose sources were formerly in different parts. Thus all three
+projections are well-defined on keys. If both child entries are
+present, set the parent entry to true.
+
+To check soundness, choose the two actual child realizations. Retain
+their true outputs. On each receiving pair in \(X\) or \(Y\), take
+the actual incoming wires sent by the sibling, and supply the
+incoming wires from \(Z\) according to the trial code. For each
+receiver the total from the sibling is exactly its trial total.
+Indeed any ambiguity in the sibling's outgoing key involved two
+wires to this very receiver. The combined incoming total therefore
+agrees with the child's demand, including when its two incoming
+wires came from different parts. With just one cut input its bit
+agrees individually. Interchanging two inputs of the same total
+preserves the row's outputs. This realizes all internal wires. At
+each receiver in \(Z\) the true totals from \(X\) and \(Y\) likewise
+agree, so the resulting parent key is the projected one. No
+canonical representative had to be a physical output word.
+
+Conversely a global solution normalizes to an enumerated joint code.
+Its two child projections are present by induction, so its parent
+projection is present. The root has the empty key precisely on
+success. Depth-first branching on whether to include the next
+allowed vertex lists independent sets with polynomial delay. A
+binary trie suffices for deterministic membership. Every projected
+two-part graph is obtained by dropping vertices and possibly adding
+group edges, so its independent-set count is bounded by the joint
+count as well.
+
+For any fixed leaf order an optimal **interval tree for this bound**
+can be found in polynomial time. For each interval minimize over
+its splits the maximum of the two child costs and the joint cost
+for that split against the rest. There are \(O(m^3)\) candidate
+splits, each with a polynomial-time weight computation. The
+implementation is in [frontier.py](decision/frontier.py).
+
+### A cut with an exponential saving
+
+Concatenate \(r\ge1\) copies of the 12-column path \(B\) of
+[Note 13](13-guarded-parity.md#a-family-on-12r6-columns) and close
+the cycle. The same local alternating pages certify planarity.
+Equivalently one chain is empty and the other consists of
+\((5,4,3,2,1,6)\) translated by \(6j\), \(0\le j<r\), omitting the
+final \(6r\). Color pairs by parity. All \(12r-4\) internal wires
+cross. The key capacity is
+\[
+                         64\cdot18^{2r-2}
+              \quad\text{versus}\quad 2^{12r-4}.
+\]
+Indeed label numerical wires by \(1,\ldots,6r-2\). Each selector
+\(p\to q\) is a vertex between numerical vertices \(p,q-1\) in
+\(H\), omitting an absent endpoint. For \(L=6j\), the descending
+arcs link the triples \(L+1,L+3,L+5\) and \(L,L+2,L+4\) in steps
+of two. The arcs \(L+1\to L+6\) and \(L+6\to L+11\) close the
+first triple of this block and the second of the next when present.
+This gives \(2r-2\) six-cycles and two four-vertex paths at the
+ends. Even for the entire tree with this root split and arbitrary
+further splits, the capacity never exceeds \(3^{6r-1}\). Each of
+the \(6r-1\) senders contributes at most three choices on its zero,
+one or two crossing outputs, and the group edges can only reduce
+this bound. A different tree following the blocks can be much
+cheaper.
+
+## Theorem 2. Two three-state tests for a numerical sweep
+
+After fixing the singleton setting, cut after numerical pair \(j\).
+There are \(w_j\) internal selector wires across the cut and a carry.
+For either side retain the pair rows and numerical chain, forget
+the equalities on selector wires internal to that side and relax
+its pins. Keep the crossing selector occurrences and the cut carry.
+Write \(L_j,R_j\) for the two resulting numbers of distinct words.
+
+**All bounds are computable in polynomial time. Decision takes**
+\[
+           O^*\left(\max_{0\le j\le m}\min(L_j,R_j)\right)
+\]
+**time and space.** At the two ends use the corresponding singleton
+carry as cut carry, allowing both values in the relaxed test.
+
+Read from the cut outwards, backwards on the left and forwards on
+the right. Each crossing selector occurs exactly once on that side.
+The symbol at a pair is the tuple of its exposed selector bits,
+possibly empty. Start separately at each value of the cut carry.
+A state is a nonempty subset of the two possible current carries.
+For each symbol take the union of successor carries over all
+compatible rows, discarding the empty set. There are three states.
+A deterministic scan counts distinct words by propagating prefix
+counts along these transitions. Different symbols reaching the
+same subset still count separately. All integers have \(O(N)\)
+bits.
+
+For actual decision sweep in increasing numerical order, keeping
+the carry and the true crossing bits. Try each compatible row,
+consuming incident old wires and introducing new ones regardless
+of their selector direction. Test the new word with the right
+automaton before insertion, optionally retaining the future pins.
+This only rejects words with no completion. The left relaxation
+already accepts every stored word. Merging identical words is safe
+since the unprocessed part sees exactly these bits. Constant
+branching and polynomial work per candidate prove the bound.
+
+A useful local estimate follows immediately. On \(t\ge1\) consecutive
+pairs exposing both selector bits, the carry sequence determines
+the entire word by
+\[
+                       a=[c=d],\qquad b=(1-c)d .
+\]
+There are \(2^{t+1}-1\) such selector words without endpoint pins.
+A change \(c\ne d\) determines the direction of that change from
+\(b\), and all the other carries follow from the \(a\)'s. Only
+the two constant sequences collide.
+
+### An explicit planar family
+
+For \(h\ge1\) put \(m=3h+8\). Take an empty second chain. The first
+starts with \(3,2,1\), appends
+\[
+                   (m-2i,m-2i-1,4+i),\qquad 0\le i<h
+\]
+in that order, then ends with \(h+8,h+7,\ldots,h+4\).
+There is no forward numerical succession, including at either
+singleton. The lists partition the pairs, so all restrictions
+except planarity are immediate.
+
+Index nonshared numerical chords by \(i\) for \((2i,2i+1)\),
+\(0\le i\le m\). Their interlacing graph has the paths on
+\(0,\ldots,3\) and \(h+3,\ldots,m\) in increasing order, together
+with
+\[
+ (0,3),\ (h+3,h+8),\ (3,m),\ (3,m-2),\quad
+ (3+j,m-2j),\ (3+j,m-2j-2)\quad(1\le j<h).
+\]
+For a direct endpoint check, the one-based positions of pair labels
+\(1,2,3\) are \(3,2,1\). Those of the three labels in triple \(i\)
+are \(4+3i,5+3i,6+3i\), and position of \(h+8-i\) in the final
+run is \(4+3h+i\). With positions \(p_i\), set \(p_0=0,p_{m+1}=m+1\).
+The endpoints to compare are \(2p_i,2p_{i+1}-1\). The displayed
+edges are the strict alternations of these endpoints. Color
+\(0,1,2\) by \(0,1,0\), use color one from 3 through \(h+3\),
+then alternate. Drawing the two colors on opposite pages of the
+cycle proves planarity.
+
+At \(j=h+3\), \(w_j=2h+1\). Over the whole sweep the raw maximum
+is \(\Theta(4^h)\) **in number of assignments**, whereas the
+certified maximum is \(O(2^h)\). To see this, call the two high
+labels of each triple a block and its last label a single. For
+\(3\le j\le h+3\), the processed singles form a consecutive
+numerical interval, each flanked by unprocessed labels. Apart
+from their two incidences each, only constantly many wires cross.
+For \(j>h+3\), all singles are processed. In selector order the
+high blocks are first wholly unprocessed, then at most one partial
+block, then wholly processed. Treat the final descending run as a
+last block in this description. The singles flanked by two wholly
+unprocessed blocks form a consecutive interval. All other crossings
+are at the first block, at a transition or within or next to a
+partial block, hence bounded by a constant. The first three cuts
+are also bounded. The carry-sequence estimate on that interval,
+times a constant for the remaining wires and cut carry, bounds
+\(L_j\) uniformly. This compares two tables in the same order,
+without an optimality claim against other orders or algorithms.
+
+## Theorem 3. A sharp bound on a numerical cut
+
+Here **include the singleton wires**, before the constant number of
+endpoint guesses. Put the bottom singleton and the first \(j\) whole
+pairs on the left, \(1\le j<m\), with the top singleton on the
+right. The cycle crosses \(2k\) times, \(k\ge1\), and there is one
+numerical carry. A word records the bits on these \(W=2k+1\)
+labeled wires. Call it viable if some full solution uses it.
+
+1. At most \(M_k=(2\cdot4^k+1)/3\) words are viable.
+2. For every \(k\) there is a promised instance with exactly \(M_k\)
+   viable words at such a cut. Both sides have \(\Theta(k^2)\)
+   columns. A simple closed curve separates them, crossing just
+   these wires once each. Both sides are connected.
+3. With the same port order there are also legal left and right
+   sides testing each individual word. For these sides, any decision
+   rule at this interface of the form
+   \[
+       \operatorname{YES}(L,R)=
+       \bigvee_{\lambda=1}^t
+       \big(P_\lambda(L)\land Q_\lambda(R)\big)
+   \]
+   needs \(t\ge M_k\). The predicates may perform arbitrary local
+   computation. Side sizes may vary within the stated bounds.
+
+For the upper bound sum the identity
+\(b+d-a-c=3b-1\) modulo three on the left. The bottom contributes
+\(3\beta\), including a direct singleton edge if present. Internal
+wires cancel. Thus the sum of outward bits minus inward bits is
+\(-j\bmod3\). Complement the negatively signed bits. For \(W\)
+bits the three residue counts of ordinary weight differ by at
+most one. Adding one bit replaces each count by the sum of two
+neighboring counts, preserving this property starting from
+\((1,0,0)\). Hence the bound is \(\lceil 2^W/3\rceil=M_k\).
+[Note 12](12-subcubic-alternating.md#a-modular-flow-relaxation-with-exponentially-many-false-positives)
+already gives the local modular relaxation. The issue is attaining
+its full **cut** capacity with the actual guards and planarity.
+
+### A smallest interior example
+
+For \(k=1\), take \(N=18\), \(A=(2,4)\),
+\(B=(3,5,1,8,7,6)\), \(j=5\). In cycle order starting up \(A\),
+with the carry last, the viable words are \(100,010,001\).
+[The integer enumerator](decision/audit.py) checks this and excludes
+smaller examples up to interchange of the two chains. For \(N<6\)
+there are too few pairs for a strict interior cut. This minimality
+is for simultaneous saturation, without asking for singleton tests
+at that size.
+
+### Construction before planarization
+
+Use two consecutive numerical intervals of \(n=144k+84\) columns
+each, starting in phase zero. Each has \(k\) disjoint directed
+selector paths covering the interval, starting on even positions
+and ending on odd positions. Join them in cyclic order
+\(L_0,R_0,L_1,R_1,\ldots,L_{k-1},R_{k-1}\).
+The incoming and outgoing bits of \(L_i\) are \(x_i,y_i\).
+Those of \(R_i\) are \(y_i,x_{i+1\bmod k}\).
+Write \(z\) for the carry from the left interval to the right.
+Each side will allow exactly
+\[
+                       \sum_i x_i-\sum_i y_i\equiv z\pmod3.       \tag{1}
+\]
+There are \((4^k+2)/3\) settings for \(z=0\) and
+\((4^k-1)/3\) for \(z=1\). Indeed appending one pair of bits
+gives the three residue counts by adding their previous total
+to each previous count. This proves the formulas by induction.
+
+**Finite arithmetic certificates.** The paths in the next table
+use local indices and are separated by a slash. For a block of
+width \(l\) let \(c,d\) be the boundary carries, and \(u,v\)
+the vectors of selector inputs and outputs in path order. For
+every subset of the internal path edges form the sum of their
+actual weights. A boundary setting is possible precisely if one
+sum equals
+\[
+        T_l+2^l d-c-\sum_p
+             (2^{\mathrm{first}(p)}u_p+2^{\mathrm{last}(p)}v_p).
+\]
+This criterion includes intermediate binary carries by ordinary
+addition. The first six rows below specify support at \(c=d=0\)
+only. Write \(\delta=|v|-|u|\) modulo three, using Hamming weight.
+The last four rows specify their carry restrictions explicitly.
+
+| Block | Path lists | Exact support under the stated conditions |
+|---|---|---|
+| \(+\) | 6 5 2 7 4 1 / 0 3 | \(\delta=1\) |
+| \(0\) | 8 3 / 0 5 6 9 10 7 4 11 2 1 | \(\delta=0\) |
+| \(-\) | 6 1 8 7 / 4 3 0 5 2 9 | \(\delta=-1\) |
+| free | 0 5 2 1 4 3 | \(u=v\) |
+| filter zero | 4 1 2 3 0 5 | \(u=v=0\) |
+| filter one | 2 3 4 5 0 1 | \(u=v=1\) |
+| left cap | 0 5 2 3 4 1 | given \(c=0\), \(u=d,\ v=0\) |
+| right cap | 2 3 0 1 4 5 | given \(d=0\), \(u=0,\ v=c\) |
+| spacer | 2 1 4 3 6 7 10 9 8 11 0 5 | \(c=d=0,\ u=v\) |
+| swap | 2 1 4 3 10 9 / 6 7 8 11 0 5 | \(c=d=0,\ v=(u_2,u_1)\) |
+
+The last two are the pin and crossing of
+[Note 10](10-bipartite-alternating.md#two-small-blocks). A short exhaustive proof
+for the table is [sharp.py](decision/sharp.py), functions
+\(\mathrm{arithmetic}\) and \(\mathrm{audit}\). Starting from the
+list containing zero, append a shifted copy for each internal
+edge. Test membership by the formula above for every boundary
+setting. There are at most \(2^{11}\) entries in any such list.
+
+**A two-bit register.** On three channels numbered \(0,1,2\)
+apply the following five blocks to the indicated two channels,
+carrying the untouched channel through unchanged.
+\[
+                +_{01},\quad +_{02},\quad 0_{01},\quad
+                -_{02},\quad -_{01}.
+\]
+Their product allows exactly the 22 pairs of triples with
+equal weight modulo three. For a finite check start with the eight
+diagonal pairs \((s,s)\). In each step replace the indicated two
+coordinates of the second triple by every output in the table for
+those inputs. The resulting output sets indexed by input residue
+are
+\[
+       \{000,111\},\quad \{001,010,100\},\quad \{011,101,110\}.
+\]
+The same check appears in \(\mathrm{triples}\) in the script.
+
+Repeat this program once per data path, using its data bit on
+channel 0, and carrying the same two register channels 1 and 2
+between stages. The left register starts at \(00\) and ends at
+\(z0\). The right starts at \(z0\) and ends at \(00\). Each
+stage updates the register residue by data input minus data output.
+Every residue is representable by two bits, and the last transition
+can use the specified ending representative. This gives exactly
+(1) on both sides, including \(k=1\).
+
+**Closing the register without adding a cycle.** Put the left
+cap after the first register path on the left, the right cap before
+it on the right. Put a filter zero after the second register path
+on each side. Each register path now has one end forced to zero.
+To equate its ends, insert on data path 0 the first path of a swap,
+the entire register path just described, then the second path of
+that swap. The swap enforces equality of the register ends and
+transmits the data bit. Use two such insertions, one per register,
+before the data stages. Put one free filter at the entrance and one
+at the exit of each data channel, enclosing the swap insertions.
+Replacing these by prescribed zero or one filters restricts the
+external data exactly as desired.
+
+**Numerical placement.** Put the right cap first on the right
+and the left cap last on the left. On each side the other blocks
+are the \(2k\) entrance and exit filters, the register zero filter,
+two swaps and the \(5k\) program blocks, in that numerical order.
+Allocate each entrance followed by its exit, in increasing channel
+order on the left and decreasing order on the right. Separate
+and bracket this list of \(7k+3\) blocks by \(7k+4\) spacers, all
+traversed in numerical block order on path 0 before its entrance
+filter. This forces precisely the zero carries used above without
+any external prescriptions. A stage has width \(8+8+12+10+10=48\),
+so a side has width \(60k+24+12+12(7k+4)=144k+84\).
+All paths have the required endpoint parities. The global bottom
+and top are internal to path 0 on their respective sides. The
+highest two positions are nonadjacent along the last spacer.
+
+### Preserving the cut through both compilers
+
+We give the drawing details because unrestricted planarization
+could increase the width of the chosen cut.
+
+On each side assign \(x=1,\dots,n\) by concatenating its paths.
+Place local column \(i\) at
+\[
+        (x,(4n^3+1)i+x^2)
+\]
+on the left and use \(n-1-i\) in place of \(i\) on the right.
+Draw straight segments. The numerical path is vertically monotone,
+each selector path horizontally monotone in its own strip. Continue
+both ends of each selector path vertically to a common top line
+above all points. Extend the numerical path at its cut end to that
+line at \(x=3/2\) on the left and \(x=1/2\) on the right. The
+continuation is above the highest point except at its start.
+No three old points are collinear. In the area determinant the
+coefficient of \(4n^3+1\) is integral and the remaining term is a
+nonzero product of three coordinate differences of magnitude below
+\(n^3\). Separate coincident wires locally. There are no crossings
+within a layer. The terminal orders are
+\[
+  L_0^{in},\ \mathrm{num},\ L_0^{out},\ L_1^{in},\ L_1^{out},\ldots
+  \quad\text{and}\quad
+  \mathrm{num},\ R_0^{in},\ R_0^{out},\ R_1^{in},\ R_1^{out},\ldots
+\]
+on the two disks. Under the specified connections the orders
+agree up to a rotation, with reflection of a disk available.
+Thus they glue across a single separating curve.
+
+Each side has \(O(k^2)\) crossings and also \(\Omega(k^2)\) in
+this drawing. For data channel \(j=2,\ldots,k-1\), the numerical
+edge from the preceding spacer to its entrance filter goes from
+strip 0 to strip \(j\). It crosses both vertical tails of each
+strip \(i=1,\ldots,j-1\). Both edge endpoints are above those
+tails' starting points by the order of the filters and the reversed
+vertical order on the right. This gives at least
+\((k-1)(k-2)\) crossings on each side.
+
+At each crossing insert the transparent 18-column disk of
+[Note 11](11-planar-bipartite-alternating.md#a-bipartite-crossover)
+in the orders along the two curves. Use the numerical gap phase
+and orient the disk selector from parity opposite to the preceding
+selector vertex to that vertex's parity. This applies on terminal
+tails as well, treating their external predecessor as odd at an
+input. The disk preserves both bits. Each side still has width
+divisible by six. The old highest pair stays nonadjacent if its
+gap is empty. If disks intervene, the last disk's numerical top
+is internal to its selector path (the disk selector endpoints are
+14 and 1), so there is still no forbidden top edge. No terminal
+pin is needed.
+
+Finally use the 16- and 22-column disks of
+[Note 12](12-subcubic-alternating.md#planar-hardness-with-a-shared-matching)
+according to the four-port rotation at each vertex other than the
+global bottom and top. Orient selector arcs from bottom to top.
+At old target bit \(t\) the new numerical and selector inputs
+are the old ones XOR \(1-t\), the outputs XOR \(t\).
+The local tables work in both directions. Consecutive encodings
+agree because every wire changes parity. The internal common edges
+are exactly the designated pairs, with no new common edge between
+disks, by the endpoint check in Note 12. Its disk argument gives
+planarity, bipartiteness, maximum simple degree three, a single
+selector cycle and strict distinct weights. The two retained
+singletons are on opposite sides. Each side's width is now
+\(1+4(-1)\equiv3\pmod6\), since both disk widths are 4 modulo 6.
+The cut therefore falls between whole pairs, and the final
+\(N=\Theta(k^2)\).
+
+In the original cyclic traversal, \(y_0\) alone crosses on the
+forward bottom-to-top arc. All other crossing selector edges are
+on the reversed arc. Their traversal sources are odd, even after
+the 18-column insertions. Hence the new cut bits, in traversal
+order starting at the exit of \(L_0\), are
+\[
+               1-y_0,\ x_1,\ y_1,\ x_2,\ \ldots,\
+               y_{k-1},\ x_0
+\]
+with indices cyclic (for \(k=1\), \(1-y_0,x_0\)). The numerical
+cut bit is \(1-z\). In particular this is a **fixed bijection**
+independent of the filter choices on either side. No disk crosses
+the separating curve, and each side still contains its numerical
+path. All promises and the labeled cut survive independently
+on the two sides.
+
+### What this rules out
+
+With free filters the two sides realize all \(M_k\) words. A filter
+for each data input and output fixes \(x,y\), hence fixes \(z\) by
+(1) for an allowed word. For each such word use this construction
+on either side. Gluing a left test to a right test gives YES exactly
+for equal words. Mixed tests obey the same structural promises.
+The decision matrix thus contains an identity submatrix of order
+\(M_k\). A product of two Boolean predicates covering two diagonal
+entries would also cover an off-diagonal zero. This proves the
+claimed lower bound. On these interfaces testing the words one
+at a time gives the matching upper bound. If both side lengths
+must be fixed, pigeonholing their \(O(k^4)\) possible length pairs
+still leaves \(M_k/O(k^4)\) diagonal entries.
+
+Guessing the singleton settings in advance cannot change this
+exponential rate. For every diagonal choose one full solution and
+partition the diagonals by its at most six settings. In the largest
+part at least \(\lceil M_k/6\rceil\) diagonal entries remain positive
+with that setting fixed. The off-diagonals remain negative. The
+bottom and top are internal to their own sides, so no cut wire
+is removed by those guesses. The same pigeonhole argument on the
+free instance retains at least that many viable words for one
+setting.
+
+The obstruction concerns the number of alternative **join labels**.
+It gives neither a lower bound of \(M_k\) bits for a symbolic
+description nor a running-time lower bound for unrestricted
+decision. Another cut or a different joint computation can evade
+it. The next test is to optimize the decomposition on these same
+instances and measure whether every balanced cut still has many
+distinguishable states. Saturating one chosen cut does not settle
+that question.
+
+## Reproduction and scope of the evidence
+
+Run from the checkout root after applying the patch, with Python
+3.10 or newer and assertions enabled. The last three commands
+need NetworkX (tested with 3.7 under Python 3.12).
+
+~~~sh
+python3 research/decision/audit.py
+python3 research/decision/sharp.py
+python3 research/decision/lift.py 1
+python3 research/decision/lift.py 2
+python3 research/decision/review.py
+~~~
+
+* [audit.py](decision/audit.py) enumerates permutations and splits
+  up to reversal, testing the matching, parity and strict weights.
+  Planarity is equivalent to two-colorability of interlacing chords.
+  The selector cycle separates the sphere into two pages, and
+  conversely noninterlacing chords on a page can be drawn disjointly.
+  On all 390 legal layouts from 6 through 18 columns the Boolean
+  solvers agree with unrestricted integer meet-in-the-middle search.
+  The numbers of layouts in increasing even widths are
+  \(0,2,0,7,29,71,281\). The script also checks a seeded three-way
+  partition per layout by raw word enumeration and the two automata
+  at every cut by full carry-sequence enumeration. It compares
+  several decomposition trees and includes three negative and
+  two positive controls at 30 columns plus one of each at 36
+  columns verified by integer search.
+* The structural checks go through \(r=30\) and \(h=80\), with
+  actual numerical sweeps through \(h=12\). For \(h=12\) the peak
+  raw universe is 134,217,728, the certified peak is 65,528 and
+  the largest stored table in this run is 673. The last number
+  depends on the search order and early success.
+* [sharp.py](decision/sharp.py) enumerates the local subsets and
+  every interface word for \(1\le k\le7\). The supported counts are
+  \(3,11,43,171,683,2731,10923\).
+* [lift.py](decision/lift.py) builds the two disks independently
+  using exact rational intersections and checks each port order
+  with a wheel. It reuses the [Note 13 checks](parity/integration.py)
+  for the final matching, two-page embedding, guarded equations and
+  full integer sum. All 3 and 11 free words respectively lift at
+  \(N=138210\) and \(257070\). For the first two words at each size
+  it also tests left filters, right filters and both together.
+  These large checks verify constructed solutions. Exclusion of
+  unwanted words uses the local tables and the inverse construction,
+  without enumerating all subsets of the large instances.
+
+An independent review checked the join invariant, the one-sided
+projection bounds, and the cut construction in both directions. The
+additional [review.py](decision/review.py) compares both algorithms against
+raw integer subset search on 123 fresh instances and checks 832 free or
+pinned bank settings at widths 228 and 372. The bank check uses raw
+column addition, without the local signature tables or the generated
+witnesses. It tests exclusion as well as existence before planarization;
+the inverse disk argument supplies exclusion after the two compilers.
+The results are not formalized in Lean.
