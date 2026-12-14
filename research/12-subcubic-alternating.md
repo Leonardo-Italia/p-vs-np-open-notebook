@@ -4663,3 +4663,121 @@ if(cases!==1296||trees!==126)throw Error('counts');
 ~~~
 
 </details>
+
+## Parity on ordinary-port rings in characteristic two
+
+A cyclic grouping can behave differently from a tree. Take
+\(n\ge3\) normalized pair tensors on a ring. At each pair use
+two of its three symmetric legs for the ring connections,
+leaving the third symmetric leg and the selector output open.
+Each internal edge is independently equality or complemented
+equality. Over any characteristic-two field, no independent
+binary basis changes on the open legs can produce single-parity
+support if \(n\ge4\). For \(n=3\) this still holds unless all
+three edges are complemented, in which case the ring already
+has even support. These are assertions about the open tensor
+with the specified wire type, not about arbitrary cyclic
+groupings or the computational complexity of parity counting.
+
+**How the proof sees the ring.** For the two local internal
+bits \(00\), \(11\), or unequal, the open two-bit word is
+respectively \(C=11\), \(A=10\), or \(B=01\). Write \(w_i=1\)
+if edge \(i\) is complemented. The number of \(B\)'s is
+congruent to \(\sum_i w_i\) modulo two: it is the sum of all
+local internal bits. A prescribed boundary word with at least
+one non-\(B\) position fixes both incident bits there, and then
+determines each remaining bit around the ring. Thus if
+consistent, its coefficient is one. The all-\(B\) boundary has
+either zero or two completions, so has coefficient zero.
+
+Any supported boundary with **at least two non-\(B\) positions**
+is isolated under one-bit changes to the open bits. A change
+\(B\leftrightarrow C\) changes the parity of the number of
+\(B\)'s. A change \(A\leftrightarrow C\) cannot work because
+the unchanged non-\(B\) position fixes all the internal bits
+using only the otherwise unchanged positions. These are the
+only one-bit changes staying inside \(\{A,B,C\}\). For two
+isolated supported words of opposite parity, the diagonal
+equations in the preceding section give incompatible
+eigenvalues if all open-leg traces are one. Indeed the
+diagonal contribution at an isolated supported word is the
+sum of the upper-left entries plus its weight modulo two.
+The contradiction does not depend on entries outside the
+prime field.
+
+For \(n\ge5\), choose the two local internal bits at vertex
+\(0\) to be zero. At each of its two neighbors set its
+*other* local bit (away from \(0\)) to zero. At vertex \(2\)
+use its still unassigned edge towards vertex \(3\) to make
+its two local bits equal. This is possible for any wire
+twists, and fixes a non-\(B\) vertex not adjacent to \(0\).
+Now flip the physical bits of the two edges incident to
+vertex \(0\), so both endpoint bits on each of those edges
+flip while preserving its pairing. Vertex \(0\) changes
+\(C\) to \(A\); each neighbor switches between \(B\) and
+\(C\); the remaining boundary bits do not change. The two
+boundary words differ in exactly three bits, and both are
+isolated because vertex \(0\) and vertex \(2\) stay non-\(B\).
+This gives the required opposite parities.
+
+The \(n=3,4\) verification is finite: the code below lists
+the \(2^n\) physical edge-bit tuples for each twist mask,
+cancels duplicate words over characteristic two, and checks
+for witnesses of opposite parity. For the exceptional triangle
+the support, with each two-bit block written as a symbol, is
+exactly the six permutations of \(A,B,C\), all even. This
+removes the parity obstruction for this particular triangle;
+it does not assert that its signature satisfies matchgate
+identities or that it can occur as an admissible gadget of
+the original instances.
+
+**Checks.** All 508 twist profiles for lengths 2 through 8
+were tested, with no obstruction asserted for length two.
+For 56 profiles at lengths 3 through 5, an independent
+contraction enumerating the four vertex rows, rather than
+the wire assignments, gave identical boundary supports.
+The arbitrary-local-operator linear system from the preceding
+section was also infeasible in both parities on all 55
+obstructed profiles of that independent check.
+
+<details>
+<summary>Ordinary-port ring checker (standalone JavaScript)</summary>
+
+~~~js
+const bit=(x,i)=>(x>>i)&1;
+const parity=x=>{let p=0;while(x){p^=1;x&=x-1;}return p;};
+function boundary(n,u,w){
+ let y=0;
+ for(let i=0;i<n;i++){
+  const a=bit(u,(i+n-1)%n)^bit(w,(i+n-1)%n),b=bit(u,i);
+  y=(y<<2)|(a!==b?1:a?2:3);
+ }
+ return y;
+}
+function support(n,w){
+ const S=new Set();
+ for(let u=0;u<2**n;u++){
+  const y=boundary(n,u,w);if(S.has(y))S.delete(y);else S.add(y);
+ }
+ return S;
+}
+function isolated(S,n){
+ return [...S].filter(x=>Array.from({length:2*n},(_,i)=>x^(1<<i)).every(y=>!S.has(y)));
+}
+let profiles=0, obstructions=0;
+for(let n=2;n<=8;n++)for(let w=0;w<2**n;w++){
+ const S=support(n,w), iso=isolated(S,n);
+ const forbidden=new Set(iso.map(parity)).size===2;
+ if(forbidden!==(n>=4||(n===3&&w!==7)))throw Error('obstruction classification');
+ if(!forbidden&&new Set([...S].map(parity)).size!==1&&n===3)throw Error('triangle parity');
+ if(n>=5){
+  const u=(bit(w,n-1)<<(n-1))|(bit(w,n-2)<<(n-2))|(bit(w,1)<<2);
+  const a=boundary(n,u,w), b=boundary(n,u^1^(1<<(n-1)),w);
+  if(!iso.includes(a)||!iso.includes(b)||parity(a)===parity(b))throw Error('explicit witness');
+ }
+ profiles++;obstructions+=Number(forbidden);
+}
+if(profiles!==508||obstructions!==503)throw Error('totals');
+~~~
+
+</details>
