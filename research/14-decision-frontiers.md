@@ -895,3 +895,63 @@ settings per width (3,702 comparisons). Its independent bank sums
 use raw column addition at \(k\le2\) and separate register
 products at \(k=3,4\). It also checks the fixed-seam indexing for
 both orientations at these sizes.
+
+## Reordering stages rescues some permutations, but not all
+
+Still work in the **annotated precompiler contraction**, with \(p\)
+the identity and \(q(j)=j+s\bmod k\). Pair \(L_i\) and \(R_i\) by
+summing over the common \(y_i\) locally. The graph of paired factors
+has a path through the \(k\) indices (four register bits between
+consecutive stages) and the shift edges \(\{j,j+s\}\) (one data bit
+each, retaining their individual identities). At arbitrary stage
+order, keep the assignments to the crossing wires, with the
+two-bit register links treated as two binary indices. Multiply the
+local tensor when visiting its vertex and sum over each wire once
+its second endpoint is processed. The initial and final register
+conditions are local to the corresponding factors; the carry \(z\)
+can be fixed throughout and summed at the end if free. If the
+maximum number of live bits is \(w\), the scan takes
+\(O(k\,2^w)\) arithmetic operations, with at most \(2^w\) table keys.
+This differs from the synchronized scan, which assumes just two
+live register values.
+
+**A large shift with a small scan.** Let \(k=2r+1\) and \(s=r\). The
+synchronized scan has at least \(2r\) live data bits at its cut
+after \(r\) stages. Instead visit the indices \(0,r,2r,\ldots\bmod k\).
+This is a permutation since \(\gcd(r,k)=1\). In the new coordinates
+a data edge steps by one modulo \(k\); a register edge steps by
+minus two, since \(-2r\equiv1\bmod k\). A contiguous prefix of the
+new circular order has at most two crossing edges of step one and
+four of step two. The register path omits one edge of the step-two
+cycle. Thus there are at most \(2+4\cdot4=18\) live bits and
+linear arithmetic time. Large width in numerical order alone
+was not an obstruction.
+
+**A family wide in every stage order.** Take \(k=m^2+1,\ s=m\).
+Again \(\gcd(s,k)=1\). On indices \(am+b\), \(0\le a,b<m\), keep
+the path edges within rows and the shift edges to the next row.
+These are an \(m\)-by-\(m\) grid subgraph on the paired factors,
+ignoring additional edges. Even before pairing, contracting the
+\(y_i\) links yields that grid as a minor. The connected
+row-plus-column crosses form a bramble of hitting number at
+least \(m\): fewer than \(m\) vertices leave a row and a column
+untouched. Thus the original factor graph has treewidth at least
+\(m-1\). For any order, a path decomposition can keep the visited
+vertices incident to live wires plus the next vertex; the number
+of such visited vertices is bounded by the number of live bits.
+Consequently every stage order, paired or not, has a cut with at
+least \(m-1\) live bits. The natural paired order has width at most
+\(2m+4\): at most \(m\) nonwrapping and \(m\) wrapping data edges
+cross, plus the four register bits. The best **structural live-bit
+width** is therefore \(\Theta(\sqrt{k})\) on this family. This is
+not a lower bound on the number of reachable table entries,
+a different symbolic representation, or arbitrary counting
+algorithms. It does not assert that the original disks of
+Theorem 3 admit these shifts on their fixed planar seam.
+
+[bank-order.mjs](decision/bank-order.mjs) checks the reordering
+bound on \(1\le r\le200\), the grid contacts and upper bound on
+\(2\le m\le45\), and computes the exact best paired width for
+eight small instances by dynamic programming over all processed
+vertex subsets. These are geometry-independent checks of the
+annotated wire graph, not benchmarks of the counting code.
