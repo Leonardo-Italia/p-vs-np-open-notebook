@@ -3834,3 +3834,157 @@ for(let k=0;k<=64;k++)for(let t of [0,1]){
 ~~~
 
 </details>
+
+## Count a prescribed discrepancy pattern on a binary affine slice
+
+Let \(n=m+1=N/2\), let \(A\) be the odd-by-even adjacency
+matrix in the ordered-coverage formulation and prescribe a binary
+profile \(h_0,\ldots,h_n\) with \(h_0=h_n=0\). Put
+\(t_i=1+h_i-h_{i-1}\), using ordinary integers here. There is a
+binary affine space \(V_h\), computable by elimination, such that
+the witnesses of profile \(h\) are exactly its vectors of Hamming
+weight \(n/3\). If \(3\nmid n\), the count is zero.
+
+Construct \(V_h\) over \(\mathbb F_2\):
+1. Impose \(As=t\bmod2\).
+2. Impose \(s_i=0\) for \(h_i=1\) (label \(s_i\) is at even
+   column \(2i\)).
+3. At a rise (\(t_i=2\)), pin the two neighbors other than \(s_i\)
+   to one. At a fall (\(t_i=0\)), pin all three neighbors to zero.
+
+Every witness satisfies these equations. Conversely, at a rise
+or fall the actual neighbor sum is exactly \(t_i\); at a flat
+step it is either one or three. Consequently
+\[
+ 3|s|=\sum_i (As)_i^{\rm int}
+     = n+2\#\{i:t_i=1,\ (As)_i^{\rm int}=3\},
+\]
+where the superscript means use the ordinary integer neighbor sum.
+Thus weight \(n/3\) excludes precisely the extra rows and gives the
+prescribed profile by the ordered-coverage bijection. This avoids
+guessing which flat clauses violate exact-one: for a consistent
+slice of nullity \(\nu_h\), enumerate its \(2^{\nu_h}\) points and
+test just their weights (polynomial extra work and space).
+The weight condition cannot in general be discarded.
+
+**Run endpoint filter.** Write \(e_i\) for the \(i\)-th clause
+coordinate vector, \(\pi:\mathbb F_2^n\to
+\mathbb F_2^n/\operatorname{im}A\), \(\sigma_i=\pi(e_i)\), and
+\(\tau=\pi(\mathbf1)\). A run \(h_l=\cdots=h_{f-1}=1\)
+contributes \(e_l+e_f\) to \(t\bmod2\) relative to \(\mathbf1\).
+Therefore any \(k\)-run witness must have
+\[
+ \bigoplus_{j=1}^k(\sigma_{l_j}\oplus\sigma_{f_j})=\tau.
+\]
+The signatures use one elimination on \(A\), independently of
+the pins. In the one-run case a scan in increasing fall index
+can list the eligible earlier rises by looking up
+\(\sigma_f\oplus\tau\) in a table of signatures. This costs
+polynomial preprocessing and polynomial work per candidate;
+it is an exact filter for the *unpinned parity equations*, not
+an exact feasibility or counting test. There is also a local
+filter: \(l_{j+1}\ge f_j+2\). The fall pins \(s_{f_j}=0\) when
+a next rise is possible, whereas a rise at \(f_j+1\) would pin
+that same numerical predecessor to one.
+
+Summing the fixed-profile counts does not overcount, since an
+assignment determines its unique profile. For a prescribed run
+count \(k\), at most \(\binom n{2k}\) endpoint sets are considered,
+with polynomial overhead plus the affine enumeration only for
+consistent remaining slices. This is a joint run/nullity bound;
+few runs alone do not control the cost of the weight layer. In
+particular, the zero-run slice already contains the ordinary
+exact-one face.
+
+**Checks.** On 88 legal layouts with at most eight common pairs,
+the fixed-profile counts matched enumeration of all even labels
+for all 8,056 binary profiles, including impossible ones.
+Their sum also matched the independent numerical frontier count
+on each layout. Among the 64 smaller layouts there were 56
+profiles with a nonempty affine slice containing assignments of
+larger weight. The checks test the affine-slice identity; the
+endpoint filters follow from the preceding derivations.
+
+<details>
+<summary>Verification addendum (append to the original tile JavaScript and graphForm)</summary>
+
+~~~js
+
+function fixedDiscrepancy(p,h){
+ const n=p.length, one=i=>1n<<BigInt(i), rhs=one(n), rows=[];
+ if(n%3)return [0n,0,0n];
+ for(let i=1;i<=n;i++){
+  const t=1+h[i]-h[i-1];
+  rows.push(p[i-1].reduce((r,j)=>r^one(j),t%2?rhs:0n));
+  if(h[i])rows.push(one(i));
+  if(t===2)for(const j of p[i-1])if(j!==i)rows.push(one(j)|rhs);
+  if(t===0)for(const j of p[i-1])rows.push(one(j));
+ }
+ const piv=[],free=[]; let k=0;
+ for(let j=0;j<n;j++){
+  const v=rows.findIndex((r,i)=>i>=k&&(r&one(j)));
+  if(v<0){free.push(j);continue;}
+  [rows[v],rows[k]]=[rows[k],rows[v]];
+  for(let i=0;i<rows.length;i++)if(i!==k&&(rows[i]&one(j)))rows[i]^=rows[k];
+  piv.push(j);k++;
+ }
+ if(rows.includes(rhs))return [0n,free.length,0n];
+ let count=0n;
+ const parity=x=>{let b=0;while(x){b^=1;x&=x-1n;}return b;};
+ function visit(j,x,w){
+  if(w>n/3)return;
+  if(j<free.length){visit(j+1,x,w);visit(j+1,x|one(free[j]),w+1);return;}
+  for(let i=0;i<k;i++)w+=parity(rows[i]&(x|rhs));
+  if(w===n/3)count++;
+ }
+ visit(0,0n,0);
+ return [count,free.length,1n<<BigInt(free.length)];
+}
+function allDiscrepancies(p){
+ const n=p.length, h=Array(n+1).fill(0), c=new Map();
+ for(let mask=0;mask<2**n;mask++){
+  let ok=true;for(let i=1;i<=n;i++){
+   h[i]=h[i-1]+p[i-1].reduce((s,j)=>s+(mask>>j&1),0)-1;
+   if(h[i]<0||h[i]>1||h[i]&&(i===n||(mask>>i&1))){ok=false;break;}
+  }
+  if(ok){const key=h.join('');c.set(key,(c.get(key)||0n)+1n);}
+ }
+ return c;
+}
+let layouts=0,patterns=0,rejected=0,surplus=0,peak=0;
+for(let m=2;m<=5;m++)for(let v of perms(ord(m)))for(let cut=1;cut<m;cut++){
+ const A=v.slice(0,cut),B=v.slice(cut);if(A[0]>B[0]||!good(A,B))continue;
+ const q=edges(A,B),p=graphForm(q),c=allDiscrepancies(p),n=p.length;
+ let total=0n;
+ for(let mask=0;mask<2**(n-1);mask++){
+  const h=[0,...ord(n-1).map(j=>mask>>j&1),0], [x,nu,aff]=fixedDiscrepancy(p,h);
+  check(x===(c.get(h.join(''))||0n));
+  total+=x; patterns++; rejected+=Number(!aff); surplus+=Number(aff>x); peak=Math.max(peak,nu);
+  if(x)for(let i=1;i<n;i++)check(!(h[i-1]&&!h[i]&&h[i+1]));
+ }
+ check(total===frontier(q)[0]);layouts++;
+}
+
+let large=0,largePatterns=0,largePeak=0,seed=663851;
+for(let trial=0;trial<120;trial++){
+ const m=8,v=ord(m);for(let j=m-1;j>0;j--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  let k=(seed>>>8)%(j+1);[v[j],v[k]]=[v[k],v[j]];
+ }
+ let cut=1+trial%(m-1),A=v.slice(0,cut),B=v.slice(cut);
+ if(!good(A,B))continue;
+ const q=edges(A,B),p=graphForm(q),c=allDiscrepancies(p),n=p.length;
+ let total=0n;
+ for(let mask=0;mask<2**(n-1);mask++){
+  const h=[0,...ord(n-1).map(j=>mask>>j&1),0], [x,nu]=fixedDiscrepancy(p,h);
+  check(x===(c.get(h.join(''))||0n));
+  total+=x;largePatterns++;largePeak=Math.max(largePeak,nu);
+ }
+ check(total===frontier(q)[0]); large++;
+}
+check(layouts===64&&patterns===1912&&rejected===1788&&surplus===56);
+
+check(large===24&&largePatterns===6144);
+~~~
+
+</details>
