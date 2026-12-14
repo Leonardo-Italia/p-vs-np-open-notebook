@@ -4519,3 +4519,147 @@ check(layouts===558&&planar===29&&sameWeight[2].total==='9'&&sameWeight[2].exact
 ~~~
 
 </details>
+
+## The parity obstruction also holds in characteristic two
+
+The earlier proof used a multiplicative parity operator that
+degenerates to the identity in characteristic two. Its
+conclusion for an isolated pair, and for tree groupings of
+pairs, nevertheless holds over **every** field of characteristic
+two. This is a restriction on local changes of basis, not a
+hardness result for the parity of the number of witnesses.
+
+Use \(D=\operatorname{diag}(0,1)\). On the tensor product of
+binary legs the sum of the copies of \(D\) acting one leg at a
+time is diagonal with eigenvalue equal to the weight modulo two.
+If a change of basis made the support single-parity, then in
+the original basis the tensor would be an eigenvector of
+\(\sum_i D_i^{(i)}\), where \(D_i=S_i^{-1} D S_i\) is a
+rank-one idempotent and has trace one. Superscript \((i)\)
+means acting on leg \(i\) alone.
+
+In the normalized support
+\(\{1110,1001,0101,0011\}\) no two supported tuples differ on
+exactly one leg. Thus at a supported tuple \(x\) only diagonal
+entries of the \(D_i\) contribute to the coefficient of
+\(\sum_i D_i^{(i)}T\). Writing \(c=\sum_i(D_i)_{00}\) and
+\(\tau_i=\operatorname{tr}D_i\), the common eigenvalue must be
+\[
+  \lambda=c+\sum_{i:x_i=1}\tau_i
+\]
+for each of the four tuples. This calculation works for
+**arbitrary** local endomorphisms, regardless of idempotence.
+Comparing \(1001,0101,0011\) gives
+\(\tau_1=\tau_2=\tau_3=t\). Comparing any of these with \(1110\)
+gives \(t+\tau_4=3t=t\), hence \(\tau_4=0\).
+The fourth leg is the selector output. Taking all traces one
+is impossible, proving the isolated-pair assertion over any
+extension field as well.
+
+**Tree groupings.** Cut an internal wire. As in the
+characteristic-not-two argument, the two side maps \(Q_A,Q_B\)
+from the cut leg into their open legs are injective, since every
+pair has one-leg rank two and the internal graph is a tree.
+Use any invertible wire pairing, represented by a full rank
+two-leg tensor at the cut. For a hypothetical fixed-parity
+grouping, let \(E_A,E_B\) be the sums of the corresponding
+conjugated grading operators on the open legs of its sides.
+The equation \((E_A^{(A)}+E_B^{(B)})T=\lambda T\)
+implies that \(E_A\) preserves \(\operatorname{im}Q_A\):
+project onto the quotient by that image on side \(A\);
+the right-hand side and the term acting on \(B\) vanish,
+and full rank on the \(B\) side forces
+\(E_A Q_A\) to have image within \(\operatorname{im}Q_A\).
+Likewise on side \(B\). Thus the action on each branch
+descends to an endomorphism of its cut leg. Transport it
+across the nondegenerate pairing (transpose in a dual basis)
+to get the effective action on the adjoining vertex.
+
+At any vertex, express the full tensor by embedding the
+vertex tensor through its branch maps and the identities on
+its free legs. Acting by the additive grading and cancelling
+the injective embedding yields the same eigenvalue equation
+on that vertex, with effective endomorphisms on the internal
+legs and the original grade operators on its free legs.
+By the local trace identity, its selector-output endomorphism
+has trace zero. In a tree of \(m\) vertices there are \(m\)
+selector outputs and only \(m-1\) internal wires, each using
+at most one such output. A free selector output therefore
+exists, where the conjectured grade operator has trace one,
+a contradiction. This does not cover groupings that contain
+an internal cycle or attach singleton boundary constraints.
+
+**Checks.** All \(6^4=1,296\) independent invertible binary
+basis changes over \(\mathbb F_2\) leave both parities in the
+isolated support. An independent binary linear feasibility
+check allows arbitrary local endomorphisms with prescribed
+trace one at the boundary, and rejects both parities on 126
+tree contractions with two to five vertices, including
+complemented internal wire pairings. The proof, not this
+finite check, covers all characteristic-two fields.
+
+<details>
+<summary>Characteristic-two checks (standalone JavaScript)</summary>
+
+~~~js
+
+const support=[14,9,5,3], bits=(n,i)=>n>>(3-i)&1;
+function addGradeConsistent(supp,k,lambda){
+ let basis=new Map();
+ function add(row,r){
+  while(row){const b=row&-row;if(!basis.has(b)){basis.set(b,[row,r]);return true;}const [a,c]=basis.get(b);row^=a;r^=c;}
+  return r===0;
+ }
+ const eq=new Map(),one=i=>1n<<BigInt(i);
+ for(const x of supp)for(let i=0;i<k;i++)for(let y=0;y<=1;y++){
+  const w=k-i-1,b=x>>w&1,z=x^((b^y)<<w);
+  eq.set(z,(eq.get(z)||0n)^one(4*i+2*y+b));
+ }
+ const S=new Set(supp);
+ for(const [z,r] of eq)if(!add(r,lambda*Number(S.has(z))))return false;
+ for(let i=0;i<k;i++)if(!add(one(4*i)|one(4*i+3),1))return false;
+ return true;
+}
+function treeTensor(m,edges){
+ const free=Array.from({length:4*m},(_,i)=>i).filter(i=>!edges.some(([a,b])=>i===a||i===b));
+ const acc=new Set(), tuple=Array(4*m);
+ function recur(i){
+  if(i===m){
+   if(edges.some(([a,b,w])=>(tuple[a]^tuple[b])!==w))return;
+   const o=free.reduce((n,j)=>2*n+tuple[j],0);
+   if(acc.has(o))acc.delete(o);else acc.add(o);
+   return;
+  }
+  for(const x of support){for(let j=0;j<4;j++)tuple[4*i+j]=bits(x,j);recur(i+1);}
+ }
+ recur(0);return {k:free.length,s:[...acc]};
+}
+function parityTreeCheck(m,e){
+ const {s,k}=treeTensor(m,e);
+ if(!s.length||addGradeConsistent(s,k,0)||addGradeConsistent(s,k,1))throw Error('tree grading check');
+}
+const GL=[];
+for(let n=0;n<16;n++){const q=[3,2,1,0].map(i=>n>>i&1);if((q[0]&q[3])^(q[1]&q[2]))GL.push(q);}
+let cases=0;
+for(const a of GL)for(const b of GL)for(const c of GL)for(const d of GL){
+ const out=Array.from({length:16},(_,i)=>i).filter(x=>support.reduce((v,s)=>v^([a,b,c,d].every((M,j)=>M[2*bits(x,j)+bits(s,j)])?1:0),0));
+ if(new Set(out.map(x=>[0,1,2,3].reduce((z,j)=>z^bits(x,j),0))).size!==2)throw Error('local basis check');
+ cases++;
+}
+let trees=0;
+for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==3||j!==3)for(let b=0;b<=1;b++){parityTreeCheck(2,[[i,4+j,b]]);trees++;}
+for(let k=3;k<=5;k++)for(let t=0;t<32;t++){
+ const e=[],used=new Set();
+ for(let i=1;i<k;i++){
+  const u=(t+i)%i;
+  const a=[0,1,2,3].map(x=>(x+t)%4).find(x=>!used.has(4*u+x));
+  const b=(t+i)%(a===3?3:4);
+  e.push([4*u+a,4*i+b,(t>>i)&1]);used.add(4*u+a);used.add(4*i+b);
+ }
+ parityTreeCheck(k,e);trees++;
+}
+if(cases!==1296||trees!==126)throw Error('counts');
+
+~~~
+
+</details>
