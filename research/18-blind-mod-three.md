@@ -823,3 +823,49 @@ patterns with the unmodified quotient propagator; on SAT controls
 the even branch does not close. The largest control has 37,104
 cubic triples and 4,224 retained names. These are cubic-quotient
 tests, not additional physical weight replays.
+
+### Summing arbitrary one-block affine equations still fails
+
+The preceding fixed-scope lower bound does not itself rule out
+the affine verifier, which can add many independently justified
+equations. Here is a narrower obstruction that does apply to such
+sums. For k ≥ 2, no sum of UP-justified F3 affine equations can
+refute the all-odd family if each equation uses only the common
+names and private names from at most one block. Common names are
+the selectors with their complements and the constants. The
+restriction is on support, not width: a row could use every
+private auxiliary of its one block. This does not claim that a
+particular extractor always obeys the restriction.
+
+Fix block j. At each selector word different from j, fill the
+inactive block with a genuine Boolean assignment (including its
+chain and gadget auxiliaries). Such values are compatible with a
+UP-stable partial assignment of the whole quotient: fill every
+other inactive block, and leave the one active block locally
+consistent as above. Therefore no equation supported on block j
+and the common names can be accepted by the UP justification if
+it fails on any of these inactive witnesses.
+
+The selector parts of the inactive witnesses affinely span F3^k.
+In coordinates obtained by flipping the one bits of j, take the
+k unit vectors and the sum of the first two. The unit vectors
+span the affine hyperplane with coordinate sum one, and their
+sum lies outside it. Thus the affine hull of the witnesses has
+a point above **any** common F3 selector vector. Choose the same
+vector for every block, with complementary coordinates set
+accordingly and the constants fixed. The resulting block lifts
+fit together because the private names are disjoint. They
+satisfy every one-block affine equation simultaneously, so no
+linear combination of those equations can give 0 = 1.
+
+[The check](parity/mod3_guarded_affine_checks.py) constructs
+these points above the all-zero selector vector on relabeled
+cubic quotients with k from 2 through 4, using both the all-odd
+instances and the even-cycle SAT controls. An independent scalar
+UP routine checks that each complete inactive-block witness
+with its selector word survives on the entire quotient. The
+assembled point is checked on every retained triple. The
+adaptive refutations above nevertheless close the all-odd
+cases. No result here rules out affine equations mixing private
+variables from multiple blocks, nonlinear certificates, or
+general SAT algorithms.
