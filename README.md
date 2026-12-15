@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **A mod-three contradiction can be recovered from the weights on the specified compiler image.** A polynomial-time procedure recovers a checkable certificate for the Tseitin family of Note 16 without source labels or a placement trace. This does not decide the general NP-complete class. [Note 18](research/18-blind-mod-three.md).
+
 - **The explicit compiler's outer gadgets can be decoded from the weights.** The 16/22-column tiles, transparent crossings, pins and swaps are recognizable on the compiler image. This recovers the cubic exact-one core, not a way to solve it. [Note 17](research/17-decoding-the-compiler.md).
 
 - **The worst-case polynomial-calculus degree is Θ(√N) for the planar shared-matching class.** A transfer from mod-three Tseitin gives the lower bound; a planar separator certificate gives the matching upper bound. Both the local Boolean carry encoding and guarded encoding have this order over the binary field. This is a proof-system limitation, not a time lower bound for arbitrary algorithms. [Proof and checks](research/16-polynomial-calculus.md).
@@ -53,6 +55,7 @@ These are results on subproblems of the notebook's reduction. They do not resolv
 | [15 — Balanced decision cuts](research/15-balanced-decision.md) | Distinguishable states on unavoidable cuts; a compact layout separates cut saturation from decomposition width | Independent finite, geometric and integer checks; no Lean verification |
 | [16 — Polynomial calculus](research/16-polynomial-calculus.md) | Matching lower and upper degree bounds for the local encodings over the binary field | Finite checks of the local transfer identities and the separator certificate; no Lean verification |
 | [17 — Decoding the compiler](research/17-decoding-the-compiler.md) | Recovery of the cubic exact-one core from the compiled weights on the image of the specified compiler | 301 induced-pattern overlap checks and 180 structural round trips of the two outer layers; no Lean verification |
+| [18 — Mod-three certificates](research/18-blind-mod-three.md) | Extract a mod-three contradiction on the specified compiler image, with a characteristic-three Polynomial Calculus upper bound | Independent finite and physical checks; no Lean verification |
 | [Technical appendix (PDF)](research/technical-appendix.pdf) | Expanded selector gadgets, matchgate arguments, and circuit constructions | Historical experiments are identified in the text |
 
 The notes distinguish proofs in prose, finite checks, and formally verified results. The Lean build does not verify the results of Notes 13–17.
