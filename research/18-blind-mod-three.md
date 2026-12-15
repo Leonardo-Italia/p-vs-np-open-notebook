@@ -677,3 +677,66 @@ the optional physical round trips):
 python research/parity/mod3_probe_checks.py
 python research/parity/mod3_probe_checks.py --physical 3 4
 ```
+
+## Adaptive branches can be smaller than a fixed Boolean scope
+
+This is ordinary case splitting with unit propagation, not a new
+general SAT algorithm. Compare only two restricted ways to use the
+same quotient propagator: a fixed scope whose every assignment
+conflicts, and a binary tree that may choose different variables in
+its two branches.
+
+Take two disjoint triangles of disequalities, with a single selector
+\(g\). Guard every clause of the first triangle with \(g\), and every
+clause of the second with \(\neg g\). In the source system a local
+table contains a full plane of assignments when its guard makes the
+clauses vacuous, plus points off that plane when the corresponding
+edge has its two bits unequal. Its affine hull over \(\mathbb F_3\)
+is full, so these scope tables give no affine contradiction. The
+Boolean formula is impossible: each value of \(g\) requires a
+different odd cycle of disequalities. Splitting on \(g\), then on
+one vertex of just the active triangle, gives four propagation
+leaves at depth two.
+
+More generally, with \(k\) selector bits, give each of their
+\(2^k\) assignments a disjoint triangle. For each triangle clause
+add the disjunction of selector literals saying that the selector
+differs from that triangle's assignment. There is a source-CNF
+case-split tree of depth \(k+1\): assign the selector, then one
+vertex of the chosen triangle. Conversely, if a fixed scope misses
+all variables of some triangle, choose that triangle's selector
+and give any compatible values to the remaining variables of the
+scope. Even adding the entire chosen selector as extra information
+leaves only unpinned binary disequalities in the chosen triangle;
+all other guards are true. There is no unit conflict. Therefore
+a successful fixed scope in this source encoding must meet all
+\(2^k\) triangles. This lower bound does **not** apply to other
+proof systems, to algorithms that derive binary implications, or
+automatically to the auxiliary variables of larger compilations.
+
+[The optional depth-two checker](parity/mod3_adaptive.py) validates a
+tree from recovered quotient names alone. Each internal node splits
+a new variable into 0 and 1, and each leaf must conflict under the
+assignment on its own path. Thus the four leaves need not share one
+scope of size two. For this compiled example one can also take
+the union of the two branches' variables and use the original
+fixed-scope format, but it tests eight assignments instead of four.
+Neither format replaces the existing affine checker.
+
+[Checks](parity/mod3_adaptive_checks.py): five permutations and sign
+changes for each of the 3+3, 3+4, 4+4 and 5+5 guarded cycles. The
+depth-two procedure refuted all ten unsatisfiable inputs and none
+of the ten satisfiable controls (checked by direct source
+enumeration); the affine search returned no proof on all twenty.
+On each 3+3 compilation, every fixed scope of size at most two
+failed, even allowing **all** names exposed by the quotient
+propagator, not only source variables. The source-only
+two-selector check separately tests 470 scopes of size below four.
+The weights-only physical test recovered 1,104 cubic triples from
+18,622,182 columns and replayed the adaptive tree on the unannotated
+weights. No new Lean certification or runtime lower bound is claimed.
+
+```sh
+python research/parity/mod3_adaptive_checks.py
+python research/parity/mod3_adaptive_checks.py --physical
+```
