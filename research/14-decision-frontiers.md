@@ -1091,3 +1091,72 @@ The checker computes the integer minors from the arithmetic
 kernel and compares the compressed count with the original
 32-entry count on 240 instances, including mixed filters and both
 carry choices, for \(1\le k\le24\).
+
+## Free banks favor one carry exponentially in full subset count
+
+Cut words and solutions induce very different distributions on the
+same cut. Keep the **original aligned construction** with all four
+data filters free at every step. Write \(A_z(k)\) for the number of
+full subsets with old carry \(z\) (the compiled carry is \(1-z\)).
+Summing the labeled transfer at a step gives one nonnegative
+matrix \(T_C\) for each invariant residue \(C=x_0+z\bmod3\).
+
+More explicitly let \(M_C(x,y,x')\) be that step's restricted
+matrix without filter factors. Set \(w(0)=2,w(1)=1\) and use
+\[
+ T_C=\sum_{x,y,x'\in\{0,1\}}
+           w(x)w(y)^2w(x')\,M_C(x,y,x').
+\]
+The two terms for \(A_0(k)\) are entries of \(T_0^k,T_1^k\),
+and those for \(A_1(k)\) are entries of \(T_1^k,T_2^k\).
+The endpoints in each term are exactly those of the preceding
+section. In particular the first terms for \(k=1,2,3\) are
+\[
+ A_0: 1297,\ 1685377,\ 2190574849;\qquad
+ A_1: 8,\ 14544,\ 14962328.
+\]
+
+**The carry bias is exponential.** The checker verifies that
+each directed support graph is strongly connected with a
+self-loop, so \(T_C\) is primitive. It also gives certified
+brackets for the Perron roots:
+\[
+1300.017<\rho_0<1300.018,\quad
+782.883<\rho_1<782.884,\quad
+455.431<\rho_2<455.432.
+\]
+For these brackets take the positive integer vector \(v=T_C^{256}\mathbf{1}\)
+and check \(l v<T_Cv<hv\) entry by entry with the indicated rational
+\(l,h\). Taking the inner product with a positive left Perron
+vector proves the strict bounds. Positive left and right Perron
+vectors and the strict spectral gaps then give
+\(A_0(k)\sim a\,\rho_0^k\) and \(A_1(k)\sim b\,\rho_1^k\) for
+positive constants \(a,b\). Thus the fraction of full subsets with
+\(z=1\) is asymptotic to \((b/a)(\rho_1/\rho_0)^k\), with base
+about \(0.602210\). In contrast, the fraction of **viable cut
+words** with \(z=1\) is \((4^k-1)/(2\cdot4^k+1)\), which tends
+to one half. This comparison transfers to the physical instances
+by the parsimonious compilers. It does not concern other schedules
+or the distribution of witnesses returned by a search heuristic.
+
+**Exact recurrence order for the free counts.** The characteristic
+polynomials of \(T_C\) are \(X^{d_C-8}P_C(X)\), where the \(P_C\)
+are monic of degree 8 with nonzero constant term and
+\((d_0,d_1,d_2)=(11,10,11)\). Cayley–Hamilton gives the scalar
+recurrence with characteristic polynomial \(P_z P_{z+1}\) for
+the tail \(k\ge3\). The rank of the scalar tail is exactly 16:
+the determinant of \([A_z(3+i+j)]_{0\le i,j<16}\) is nonzero
+modulo \(1,000,000,007\), with residues \(599781803\) and
+\(340957446\) respectively. No shorter constant-coefficient
+rational recurrence can hold on that tail. In fact no such
+recurrence can start later either: multiply by a power of the
+shift to account for a later start and use a Bézout identity with
+\(P_z P_{z+1}\), which is coprime to that shift. This excludes
+a reduction of the two aggregate sequences to a smaller
+stationary linear recurrence, not a faster general algorithm.
+
+[bank-count.mjs](decision/bank-count.mjs) constructs the integer
+matrices, certifies the root brackets and characteristic
+polynomials, checks exact recurrence instances, and reproduces
+the two nonzero scalar minors. It also cross-checks both carries
+against the original full-subset transfer through \(k=8\).

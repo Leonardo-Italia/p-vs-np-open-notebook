@@ -330,3 +330,56 @@ const one=(w)=>w.reduce((v,j)=>{
 },[1n,0n,0n,0n])[0];
 const us=[[0],[2],[2,0],[2,2]],vs=[[],[1],[0,1],[1,1]];
 assert(det(us.map(u=>vs.map(v=>one(u.concat(v)))))===5184n);
+
+{
+ const W=[2n,1n], PRIME=1000000007n;
+ const expected=[["1","-1700","565474","-60579432","1887733945","-17468092628","19837870148","144449472","262144"],["1","-1809","1041864","-207029752","16444057296","-440630340624","-188118744064","-21142454272","16777216"],["1","-1164","486894","-88760944","6805620257","-201911971140","1328049504512","-86051389440","1073741824"]].map(p=>p.map(BigInt));
+ const brackets=[[1300017n,1300018n],[782883n,782884n],[455431n,455432n]];
+ const all=[];
+ const ml=(A,B)=>A.map(a=>B[0].map((_,j)=>a.reduce((s,n,i)=>s+n*B[i][j],0n)));
+ const pm=(A,B)=>{
+  let C=Array(A.length+B.length-1).fill(0n);
+  for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++)C[i+j]+=A[i]*B[j];
+  return C;
+ };
+ function characteristic(T){
+  let A=T.map((r,i)=>r.map((_,j)=>BigInt(i===j))),p=[1n];
+  for(let j=1;j<=T.length;j++){
+   A=ml(T,A);const tr=A.reduce((s,r,i)=>s+r[i],0n);
+   assert(tr%BigInt(j)===0n);
+   const c=-tr/BigInt(j);p.push(c);A=A.map((r,i)=>r.map((n,k)=>i===k?n+c:n));
+  }
+  assert(A.every(r=>r.every(n=>n===0n)));
+  return p;
+ }
+ for(const z of B){
+  const count=Array(64).fill(0n);
+  for(const x of B){
+   const {M,F,G}=build(kernel,z,x);
+   const T=M[0].map((r,i)=>r.map((_,j)=>M.reduce((a,m,h)=>{
+    const [x,y,t]=sym[h];return a+m[i][j]*W[x]*W[y]*W[y]*W[t];
+   },0n)));
+   const C=z+x,p=characteristic(T);
+   assert(p.slice(0,9).every((a,i)=>a===expected[C][i])&&p.slice(9).every(a=>a===0n));
+   const arc=T.map((r,i)=>r.map((a,j)=>i===j||a>0n));
+   assert(T.some((r,i)=>r[i]>0n));
+   for(let k=0;k<T.length;k++)for(let i=0;i<T.length;i++)for(let j=0;j<T.length;j++)
+    arc[i][j]||=arc[i][k]&&arc[k][j];
+   assert(arc.every(r=>r.every(Boolean)));
+   let u=T.map(()=>1n);for(let i=0;i<256;i++)u=col(T,u);
+   const v=col(T,u),[l,h]=brackets[C];
+   assert(u.every((a,j)=>l*a<1000n*v[j]&&1000n*v[j]<h*a));
+   u=F;for(let i=0;i<count.length;i++){count[i]+=dot(u,G);u=row(u,T);}
+  }
+  const ref=z?[8n,14544n,14962328n,14546261152n]:[1297n,1685377n,2190574849n,2847350019457n];
+  assert(ref.every((n,i)=>n===count[i+1]));
+  const rec=pm(expected[z],expected[z+1]);
+  for(let k=3;k+16<count.length;k++)assert(rec.reduce((a,c,i)=>a+c*count[k+16-i],0n)===0n);
+  const D=Array.from({length:16},(_,i)=>count.slice(i+3,i+19));
+  const minor=(det(D)%PRIME+PRIME)%PRIME;
+  assert(minor===(z?340957446n:599781803n));
+  for(let k=1;k<=8;k++)assert(count[k]===joint(free(k),k,z));
+  all.push({carry:z,first:count.slice(1,5).map(String),minor:String(minor)});
+ }
+ console.log({freeCarryRecurrences:all,rootBracketsThousandths:brackets.map(r=>r.map(String))});
+}
