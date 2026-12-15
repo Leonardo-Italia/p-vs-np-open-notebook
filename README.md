@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **The explicit compiler's outer gadgets can be decoded from the weights.** The 16/22-column tiles, transparent crossings, pins and swaps are recognizable on the compiler image. This recovers the cubic exact-one core, not a way to solve it. [Note 17](research/17-decoding-the-compiler.md).
+
 - **The worst-case polynomial-calculus degree is Θ(√N) for the planar shared-matching class.** A transfer from mod-three Tseitin gives the lower bound; a planar separator certificate gives the matching upper bound. Both the local Boolean carry encoding and guarded encoding have this order over the binary field. This is a proof-system limitation, not a time lower bound for arbitrary algorithms. [Proof and checks](research/16-polynomial-calculus.md).
 
 - **One guessed selector bit per numerical local minimum is enough.** For a selector cycle with \(k\) local minima, every target has at most \(2^k\) solutions, counted by a forward scan per seed; alternating bipartite examples attain the bound. [Proof and checks](research/12-subcubic-alternating.md#count-by-the-number-of-numerical-local-minima-on-the-selector-cycle).
