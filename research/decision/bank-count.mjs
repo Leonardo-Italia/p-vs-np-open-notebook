@@ -239,3 +239,94 @@ for(let k=1;k<=4;k++){
 }
 assert(smallest!==null);
 console.log({rewiredChecks:checked,legalSeams,smallest});
+
+const wt=[0,1,1,2];
+const mod=x=>(x+6)%3;
+const sym=Array.from({length:8},(_,a)=>[a>>2,a>>1&1,a&1]);
+function build(K,z,start){
+ const keys=[];
+ for(let x of B)for(let l=0;l<4;l++)for(let r=0;r<4;r++)
+  if(mod(x+wt[l]+wt[r])===mod(start+z))keys.push([x,l,r]);
+ const M=sym.map(([x,y,nx])=>keys.map(([a,l,r])=>keys.map(([b,s,t])=>a===x&&b===nx?BigInt(K[4*x+l][4*y+s]*K[4*y+r][4*nx+t]):0n)));
+ const e=(x,l,r)=>keys.map(([a,b,c])=>BigInt(x===a&&l===b&&r===c));
+ return {M,F:e(start,0,2*z),G:e(start,2*z,0),keys};
+}
+const dot=(u,v)=>u.reduce((a,x,i)=>a+x*v[i],0n);
+const row=(u,m)=>m[0].map((_,j)=>u.reduce((a,x,i)=>a+x*m[i][j],0n));
+const col=(m,u)=>m.map(v=>dot(v,u));
+function gcd(a,b){while(b)[a,b]=[b,a%b];return a<0n?-a:a;}
+function basis(m,v,back=false){
+ const idx=[], lin=[],words=[],queue=back?[[v,[]]]:m.map((a,j)=>[row(v,a),[j]]);
+ for(let i=0;i<queue.length;i++){
+  const [u,w]=queue[i];let a=u.slice();
+  for(let j=0;j<lin.length;j++){
+   const k=idx[j],r=lin[j];if(a[k])a=a.map((x,h)=>x*r[k]-a[k]*r[h]);
+   const d=a.reduce(gcd,0n);if(d>1n)a=a.map(x=>x/d);
+  }
+  const k=a.findIndex(x=>x!==0n);if(k<0)continue;
+  idx.push(k);lin.push(a);words.push([u,w]);
+  for(let j=0;j<m.length;j++)queue.push(back?[col(m[j],u),[j,...w]]:[row(u,m[j]),[...w,j]]);
+ }
+ return words;
+}
+function det(A){
+ A=A.map(a=>[...a]);let d=1n,sgn=1n;
+ for(let i=0;i<A.length-1;i++){
+  const j=A.findIndex((a,k)=>k>=i&&a[i]);if(j<0)return 0n;
+  if(j!==i){[A[j],A[i]]=[A[i],A[j]];sgn=-sgn;}
+  const p=A[i][i];
+  for(let r=i+1;r<A.length;r++)for(let c=i+1;c<A.length;c++){
+   const n=A[r][c]*p-A[r][i]*A[i][c];assert(n%d===0n);A[r][c]=n/d;
+  }
+  for(let r=i+1;r<A.length;r++)A[r][i]=0n;
+  d=p;
+ }
+ return sgn*A.at(-1).at(-1);
+}
+
+const witnesses=[[0,0,"11577567507380938580287165562880",[[0],[1],[2],[3],[1,4],[1,5],[2,0],[2,2],[2,3],[1,4,1],[1,5,7]],[[],[2],[4],[6],[0,2],[2,2],[6,2],[1,4],[5,4],[6,0,2],[7,6,2]]],[0,1,"-155267279694122742448128",[[4],[5],[6],[7],[4,0],[4,1],[5,4],[5,5],[6,0],[6,3]],[[],[1],[3],[5],[0,1],[4,1],[0,3],[2,3],[6,3],[5,5]]],[1,0,"103027913975594533996940230656",[[0],[1],[2],[3],[0,0],[0,3],[1,4],[1,5],[2,2],[2,3]],[[],[0],[2],[4],[6],[6,0],[2,2],[6,2],[1,4],[5,4]]],[1,1,"-364791569817010176",[[4],[5],[6],[7],[4,0],[4,1],[4,3],[5,4],[5,5],[5,6],[7,4]],[[],[1],[3],[5],[7],[0,1],[4,1],[2,3],[6,3],[3,5],[1,7]]]];
+function streamWord(u,w,M){for(const j of w)u=row(u,M[j]);return u;}
+for(const [z,x,d,U,V] of witnesses){
+ const {M,F,G,keys}=build(kernel,z,x);
+ assert(U.length===keys.length && V.length===keys.length);
+ assert(U.every(u=>u.length>0));
+ const H=U.map(u=>V.map(v=>dot(streamWord(F,u.concat(v),M),G)));
+ assert(det(H)===BigInt(d));
+ const reached=basis(M,F), observed=basis(M,G,true);
+ assert(reached.length===keys.length && observed.length===keys.length);
+}
+function compressed(f,k,z){
+ let sum=0n;
+ for(const x0 of B){
+  const {M,F,G}=build(kernel,z,x0);
+  let u=F;
+  for(let i=0;i<k;i++){
+   const next=u.map(()=>0n);
+   for(const [j,[x,y,nx]] of sym.entries()){
+    const q=filt(f.li[i],x)*filt(f.lo[i],y)*filt(f.ri[i],y)*filt(f.ro[i],nx);
+    if(!q)continue;
+    row(u,M[j]).forEach((a,h)=>{next[h]+=a*BigInt(q);});
+   }
+   u=next;
+  }
+  sum+=dot(u,G);
+ }
+ return sum;
+}
+let rankChecks=0, rankSeed=297013;
+const rankRnd=n=>{rankSeed=(Math.imul(rankSeed,1664525)+1013904223)>>>0;return (rankSeed>>>8)%n;};
+for(let k=1;k<=24;k++){
+ for(let j=0;j<5;j++){
+  const f=free(k);
+  if(j)for(const p of modes)f[p]=f[p].map(()=>rankRnd(7)<3?rankRnd(2):2);
+  for(const z of B){assert(compressed(f,k,z)===joint(f,k,z));rankChecks++;}
+ }
+}
+console.log({rankChecks,hankel:witnesses.map(([z,x,d,U])=>({z,x,order:U.length,det:d}))});
+
+const one=(w)=>w.reduce((v,j)=>{
+ const a=j>>1,b=j&1;
+ return row(v,kernel.slice(4*a,4*a+4).map(r=>r.slice(4*b,4*b+4).map(BigInt)));
+},[1n,0n,0n,0n])[0];
+const us=[[0],[2],[2,0],[2,2]],vs=[[],[1],[0,1],[1,1]];
+assert(det(us.map(u=>vs.map(v=>one(u.concat(v)))))===5184n);

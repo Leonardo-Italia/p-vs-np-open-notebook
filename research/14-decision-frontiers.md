@@ -1024,3 +1024,70 @@ disk order with the exterior wheels and verifies the expanded
 guarded arithmetic, selector cycle and cut mapping on two
 nontrivial orders. Run it from the checkout root with
 `python3 research/decision/stage-order.py --full` (NetworkX).
+
+## The exact interleaving needs only ten or eleven linear states
+
+Return to the aligned, interleaved two-bank construction, not the
+column-snake order. For fixed carry \(z\) and starting data bit
+\(x_0\), keep the same state \((s,t,x)\) as the 32-entry transfer,
+where \(s,t\) are the two registers and \(x\) is the next left
+input. Write \(|s|\) for the Hamming weight of its two bits.
+The support of a paired step with label \((x,y,x')\) gives
+\[
+ |s'|-|s|\equiv x-y,\qquad
+ |t'|-|t|\equiv y-x'\pmod3.
+\]
+Therefore \(x+|s|+|t|\equiv x_0+z\pmod3\) at every step.
+The two register weights have residue multiplicities \((1,2,1)\);
+their sum has cyclic multiplicities \((5,5,6)\). Accounting for
+\(x=0,1\) gives the following exact state-space sizes:
+\[
+\begin{array}{c|cc}
+     & x_0=0 & x_0=1\\\hline
+ z=0 & 11 & 10\\
+ z=1 & 10 & 11
+\end{array}
+\]
+Restrict every transfer to its invariant class. The start and end
+states lie in the same class. The four weight factors from filters
+multiply a transition as before and cannot add support. In
+particular this is an exact count with free or pinned filters,
+not a deletion of small weights. The single-bank Boolean
+residue test was already smaller; this reduction concerns counts.
+
+**A matching linear lower bound.** Omit the known filter factors
+and keep the triples as a visible alphabet. Fix \(z,x_0\); the
+series \(F(w)\) is the integer multiplicity assigned to a word
+of triples, starting at \((00,z0,x_0)\) and ending at
+\((z0,00,x_0)\). Inconsistent successive triples automatically
+give zero. If any \(d\)-dimensional rational linear representation
+reads one triple at a time, its Hankel matrix
+\(H(u,v)=F(uv)\) factors through a row of length \(d\) at prefix
+\(u\) and a column of length \(d\) at suffix \(v\). Thus every
+nonzero \(j\)-by-\(j\) minor requires \(d\ge j\).
+
+[The exact checker](decision/bank-count.mjs) records four short
+prefix/suffix certificates with determinants, in order
+\((z,x_0)=(0,0),(0,1),(1,0),(1,1)\):
+\[
+\begin{split}
+ &11577567507380938580287165562880,\quad -155267279694122742448128,\\
+ &103027913975594533996940230656,\quad -364791569817010176.
+\end{split}
+\]
+All prefixes in the certificates have at least one triple, so the
+bound does not depend on a convention for an empty complete bank.
+These certify the dimensions in the table for representations of
+the **labeled multiplicity series**, not for an algorithm that only
+returns the aggregate count. For instance, knowing a specific
+pin pattern in advance, choosing a different stage order,
+or using non-linear symbolic methods is outside this bound.
+For comparison, a single bank with endpoints \(00\) has a
+four-by-four Hankel minor of determinant \(5184\).
+Thus its three Boolean residue classes cannot by themselves be
+reused as a linear count state.
+
+The checker computes the integer minors from the arithmetic
+kernel and compares the compressed count with the original
+32-entry count on 240 instances, including mixed filters and both
+carry choices, for \(1\le k\le24\).
