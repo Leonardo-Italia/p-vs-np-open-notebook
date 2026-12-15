@@ -383,3 +383,53 @@ assert(det(us.map(u=>vs.map(v=>one(u.concat(v)))))===5184n);
  }
  console.log({freeCarryRecurrences:all,rootBracketsThousandths:brackets.map(r=>r.map(String))});
 }
+
+{
+ const SCALE=1000000000n,N=64n;
+ const kernels=[build(kernel,0,0).M,build(kernel,0,1).M,build(kernel,1,1).M];
+ function weighted(C,a,flip){
+  const [l,r]=flip?[a,N]:[N,a],mats=kernels[C];
+  return mats[0].map((r0,i)=>r0.map((_,j)=>mats.reduce((s,m,h)=>{
+   const [x,y,t]=sym[h];const q=BigInt(x+2*y+t);
+   return s+m[i][j]*l**(4n-q)*r**q;
+  },0n)));
+ }
+ // An integer candidate vector is enough; estimates are never used as certificates.
+ function bracket(T,lower){
+  let u=T.map(()=>SCALE);
+  for(let i=0;i<96;i++){
+   const v=col(T,u),m=v.reduce((a,b)=>a>b?a:b,1n);
+   u=v.map(a=>lower?a*SCALE/m:1n+a*SCALE/m);
+  }
+  let bound=null;
+  const den=N**4n;
+  col(T,u).forEach((a,i)=>{
+   if(!u[i]){assert(lower);return;}
+   const b=u[i]*den;
+   const q=lower?(a*SCALE/b):((a*SCALE+b-1n)/b);
+   bound=bound===null?q:lower?(q<bound?q:bound):(q>bound?q:bound);
+  });
+  assert(bound!==null && bound>0n);
+  return bound;
+ }
+ let cert=[];let minGap=10n**20n,ratio01=0n,ratio12=0n;
+ for(const flip of [false,true]){
+  const lo=[],hi=[];
+  for(let a=0n;a<=N;a++){
+   lo.push([0,1].map(C=>bracket(weighted(C,a,flip),true)));
+   hi.push([1,2].map(C=>bracket(weighted(C,a,flip),false)));
+  }
+  for(let i=0;i<Number(N);i++){
+   const L=lo[i],U=hi[i+1];
+   assert(L[0]>U[0]&&L[1]>U[1]);
+   for(const g of [L[0]-U[0], L[1]-U[1]])if(g<minGap)minGap=g;
+   const ceil=(x,y)=>(x+y-1n)/y;
+   const a=ceil(U[0]*SCALE,L[0]),b=ceil(U[1]*SCALE,L[1]);
+   if(a>ratio01)ratio01=a;if(b>ratio12)ratio12=b;
+   cert.push([flip,i,...L.map(String),...U.map(String)]);
+  }
+ }
+ const equal=[0,1,2].map(C=>[bracket(weighted(C,N,false),true),bracket(weighted(C,N,false),false)].map(String));
+ assert(ratio01<916000000n&&ratio12<793000000n);
+ console.log({equalWeightNanos:equal,intervals:cert.length,minGapNanos:String(minGap),ratio01Nanos:String(ratio01),ratio12Nanos:String(ratio12)});
+}

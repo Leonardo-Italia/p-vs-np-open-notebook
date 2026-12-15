@@ -1160,3 +1160,63 @@ matrices, certifies the root brackets and characteristic
 polynomials, checks exact recurrence instances, and reproduces
 the two nonzero scalar minors. It also cross-checks both carries
 against the original full-subset transfer through \(k=8\).
+
+## The carry bias survives every common positive filter tilt
+
+The separation above is not caused solely by the free filters
+favoring zero. Keep the same aligned register kernel but give
+each data port weight \(a\) at zero and \(b\) at one, with
+\(a,b>0\). This defines a weighted sum, not a claim that every
+choice is implemented by a new physical filter. Each complete
+data assignment with \(h\) ones among its \(2k\) data bits
+has its original register multiplicity multiplied by
+\(a^{4k-2h}b^{2h}\), since each shared data bit appears at two
+ports. The physical free filters give \((a,b)=(2,1)\);
+\((1,1)\) removes all preference from the filters.
+
+Denote the three transfer matrices and their Perron roots by
+\(T_C(a,b)\) and \(\rho_C(a,b)\). For every common positive
+choice,
+\[
+   \rho_1(a,b)<0.916\,\rho_0(a,b),
+   \qquad
+   \rho_2(a,b)<0.793\,\rho_1(a,b).
+\]
+In particular the full-subset partition sums still favor \(z=0\)
+exponentially. For each fixed pair \((a,b)\), the proportion of
+weight with \(z=1\) is asymptotic to a positive constant times
+\((\rho_1/\rho_0)^k\); the bound on the base is uniform but the
+asymptotic prefactor is not claimed to be uniform. At equal
+weights the roots are about \(85.327419,61.114136,41.664695\),
+with base about \(0.716231\), rather than about \(0.602210\)
+for the physical filters. Thus the stage multiplicities already
+create the effect. The physical filters strengthen it relative
+to equal weights in this example.
+
+**Finite certificates over the whole parameter interval.**
+Scaling \(a,b\) scales each transfer by degree four, so use
+\((1,t)\) or \((t,1)\) with \(0\le t\le1\). Each matrix entry
+is a polynomial in \(t\) with nonnegative integer coefficients.
+On each of the 64 intervals \([i/64,(i+1)/64]\) in a panel,
+monotonicity bounds each spectral radius between its values at
+the endpoints. At the left endpoint the checker finds a nonzero
+nonnegative integer vector \(v\) with \(T_Cv\ge L_Cv\).
+This gives a lower bound (restrict to the support of \(v\)
+and use the positive-vector bound there). At the right endpoint
+it finds a strictly positive integer vector \(u\) with
+\(T_Cu\le U_Cu\) for the upper bound. These tests are valid even
+at the reducible endpoint \(t=0\). Vector generation may use
+rounded power iterations: what matters is the exact certificate
+inequality, using downward rounding for \(L_C\) and upward
+rounding for \(U_C\).
+
+On all 128 intervals the largest certified upper bounds for
+\(U_1/L_0\) and \(U_2/L_1\) are \(0.915752723\) and
+\(0.792149402\), respectively. The implementation uses
+integers with a common \(64^4\) scale in the transfer and
+checks the ratios by rational inequalities; no floating-point
+root search is needed. With \(a,b>0\) the directed supports
+are unchanged from the preceding section, hence primitive,
+so the carry asymptotics apply. This says nothing about
+distinct weights at different channels, asymmetric filters
+on the two banks, or a different register order.
