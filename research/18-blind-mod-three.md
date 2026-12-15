@@ -633,3 +633,47 @@ generator. The feasible case gave no certificate; the infeasible
 case reproduced the displayed five terms exactly. A column here is
 a position in the sparse weight representation, not a byte or an
 independent Boolean search variable.
+
+## A Boolean split can succeed where the affine search fails
+
+This is a limit of the search, not of the certificate format or of the theorem
+above. Take a cycle of Boolean variables with a disequality on each edge,
+encoded by the two signed clauses on that edge. For odd length, alternating
+Boolean values around the cycle is impossible. But the local affine equation
+on each uncomplemented edge is $u+v=1$ over $\mathbb F_3$, so the system
+has the solution with every variable equal to 2. Complementing a variable
+acts over the field by $u\mapsto1-u$ and fixes 2. Thus independently
+relabeling or complementing the cycle variables does not remove this
+affine solution. These signed formulas are outside the Tseitin promise.
+
+Use the same equality quotient and the same Boolean propagator as the
+verifier. For each surviving variable $v$, test the two assignments
+$v=0$ and $v=1$. If both conflict under propagation, the existing
+certificate term `[[1,[v],[0],1]]` is valid: its local equation
+$0\cdot v=1$ is validated by rejecting both Boolean assignments, while
+its global sum is already $0=1$. No change to the checker is needed.
+Each one-bit trial uses a two-bit assignment mask; the number of row
+incidences processed per trial is linear in the quotient size. This
+extra search is optional and its failure still means unknown. It is
+not an algorithm for arbitrary cubic exact-one instances.
+
+[Executable checks](parity/mod3_probe_checks.py): the independent
+Boolean oracle enumerates each signed formula directly. For 12 choices
+of signs and ordering at each cycle length 3 through 7, the affine
+search returned no proof; the one-bit split produced checked proofs for
+all 36 odd controls and none of the 24 satisfiable even controls.
+A bogus certificate was rejected on each even control. For seed 5 at
+lengths 3 and 4, the physical compiler produced respectively 6,084,402
+and 8,944,230 columns. From unannotated two-bit positions in a rotated
+and reversed traversal, the decoder recovered all 552 and 732 cubic
+rows, and the proof replay accepted only the odd cycle. This checks an
+extension beyond the signed Tseitin promise, not completeness on a
+broader NP-complete family. No new Lean certification is claimed.
+
+Run from the root with Python and NetworkX (NetworkX is only needed for
+the optional physical round trips):
+
+```sh
+python research/parity/mod3_probe_checks.py
+python research/parity/mod3_probe_checks.py --physical 3 4
+```
