@@ -11,10 +11,13 @@ from integration import check_sum, physical
 import networkx as nx
 
 
-def half(left, x, y, z, fixed):
+def half(left, x, y, z, fixed, order=None):
     """Each path is a sequence of (column, outgoing edge choice)."""
     k = len(x)
-    stages = route(left, x, y, z)
+    order = tuple(range(k)) if order is None else tuple(order)
+    if sorted(order) != list(range(k)):
+        raise ValueError('stage order must permute all channels')
+    stages = route(left, tuple(x[i] for i in order), tuple(y[i] for i in order), z)
     assert stages is not None
     n = 0
     def put(g, ins, outs, c=0, d=0):
@@ -48,7 +51,7 @@ def half(left, x, y, z, fixed):
     regs = [[],[]]
     channels = [[] for i in x]
     # Each register starts or ends at zero. Cut there to splice the data path.
-    for v, step in enumerate(stages):
+    for v, step in zip(order, stages):
         wires = [channels[v]]+regs
         for (a,b,g),(ins,outs) in zip(PROGRAM,step):
             p,q = put(g,ins,outs)
@@ -87,9 +90,9 @@ def half(left, x, y, z, fixed):
     return paths, bits, carry
 
 
-def planar(left,x,y,z,fixed=False):
+def planar(left,x,y,z,fixed=False,order=None):
     """Draw disjoint paths in strips and replace exact inter-layer crossings."""
-    paths, bits, carry = half(left,x,y,z,fixed)
+    paths, bits, carry = half(left,x,y,z,fixed,order)
     n = len(bits)
     pos = {v:i+1 for i,v in enumerate(j for p in paths for j in p)}
     scale = 4*n**3+1
@@ -175,9 +178,10 @@ def planar(left,x,y,z,fixed=False):
     return result, newbits, emb, dict(zip(rim,ports)), (offset-n)//18
 
 
-def construct(x,y,z,fixed_left=False,fixed_right=False,verify=True):
-    l,lb,le,lr,k1 = planar(True,x,y,z,fixed_left)
-    r,rb,re,rr,k2 = planar(False,y,x[1:]+x[:1],z,fixed_right)
+def construct(x,y,z,fixed_left=False,fixed_right=False,verify=True,
+              left_order=None,right_order=None):
+    l,lb,le,lr,k1 = planar(True,x,y,z,fixed_left,left_order)
+    r,rb,re,rr,k2 = planar(False,y,x[1:]+x[:1],z,fixed_right,right_order)
     cut = len(lb)
     n = cut+len(rb)
     p = [u for i in range(len(x)) for u in l[i]+[cut+t for t in r[i]]]

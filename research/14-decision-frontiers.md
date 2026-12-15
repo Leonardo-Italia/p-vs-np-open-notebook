@@ -955,3 +955,72 @@ bound on \(1\le r\le200\), the grid contacts and upper bound on
 eight small instances by dynamic programming over all processed
 vertex subsets. These are geometry-independent checks of the
 annotated wire graph, not benchmarks of the counting code.
+
+## Wide annotated scans with the original planar seam
+
+The previous wide shift was an abstract change of wiring. There is
+also a wide family **without changing the original planar seam**:
+keep the port pairing, but permute the order in which the right
+register visits its data channels.
+
+**Reordering inside a disk.** Give either bank an arbitrary
+permutation of the \(k\) data-channel labels. Put the five-block
+programs in that order in the numerical layout, continuing each
+register from one program to the next. At the same time attach
+each program's data path to the entrance and exit filters of its
+own original channel. Leave the filters, spacers, caps, swaps and
+closures in their original positions relative to the program
+region, and leave the register closures on path zero. The residue
+proof is unchanged: it adds one input-minus-output contribution
+per channel, independent of order. It also gives the inverse
+exclusion for fixed filters. Each truth-table transition is the
+same arithmetic certificate as before.
+
+Every program has the same block widths, all even; a program
+moving to a different stage still has the same position parities,
+and all connections between the alternating path pieces keep
+their parities. The global terminal paths and the last spacer
+are unchanged in their roles, so the endpoint and forbidden-top-edge
+checks are the same. Draw the new paths by their **channel** strips,
+not by the numerical program order. The selector segments remain
+horizontally monotone within each strip and the numerical segments
+vertically monotone. The outer terminal order is unchanged, and
+the disk construction of Theorem 3 and both compilers still apply.
+The entrance-filter crossings used for the quadratic lower bound
+are unchanged by reordering the programs: the filter endpoints
+are in the same strips and the spacers are still on path zero.
+The instance size is again \(N=\Theta(k^2)\). The cut still has
+\(2k+1\) wires, the same complement/permutation map, and with free
+filters the same \(M_k\) viable words.
+
+**A grid in the contracted stage graph.** Let \(k=m^2\).
+Use row-major order on the left and snake through the columns on
+the right, going down the first column and alternating direction
+at each following column. When each \(y_i\) is contracted, the
+two chains of registers include every horizontal and vertical
+grid edge on indices \(am+b\), \(0\le a,b<m\). The grid is a
+minor of the original annotated stage graph even when its left
+and right stages are kept separate. The bramble and
+frontier argument above therefore forces at least \(m-1\) live
+bits for any order of these stages. Conversely scan the paired
+stages in row-major order. The left registers cost at most two
+live bits and the \(x\) cycle at most two. The right chain has
+at most \(m\) active edges (one vertical crossing per column;
+the horizontal connectors can cross only within a partial
+first or last row, where at least one vertical crossing is
+absent). Thus the width is at most \(2m+4\).
+
+This gives \(\Theta(\sqrt{k})=\Theta(N^{1/4})\) optimal
+structural live-bit width for this **annotated factorization
+of actual compiled instances**. It does not imply a comparable
+lower bound on exact counting time, reachable states or other
+factorizations. The distinction from the uncompiled shift is
+that the planar gluing and cut word bijection are now certified.
+
+[stage-order.py](decision/stage-order.py) checks 26,256 residue conditions, 264 concrete placements and
+79 column-snake grid layouts.
+The optional flag --full certifies the original separating
+disk order with the exterior wheels and verifies the expanded
+guarded arithmetic, selector cycle and cut mapping on two
+nontrivial orders. Run it from the checkout root with
+`python3 research/decision/stage-order.py --full` (NetworkX).
