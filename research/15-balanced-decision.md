@@ -699,3 +699,57 @@ It does not exclude larger exact joins, global cancellation of quadratic
 terms, failed-literal probing, or a parser that recognizes and composes
 compiler gadgets. The obstruction is at the level of rejecting an
 infeasible instance, not merely counting affine candidates.
+
+### Completing the local degree-two equations
+
+The residual-quadratic-span procedure of
+[Note 12](12-subcubic-alternating.md#count-by-the-residual-quadratic-span)
+takes one equation per column after parity substitution. On both
+compiler outputs above, it gains no linear equation even when started
+from the shared-pair hull. This does not measure what can be obtained
+from the complete local space of quadratic equations.
+
+For a shared pair let \(a,c\) be the incoming selector and carry, and
+let \(b,d\) be their outputs. The internal wires are affine functions
+of \(a,c,b\): the shared selector equals \(d=1+a+c\) and the
+internal carry is \(d+b\). All expressions in this subsection are
+over the binary field. The allowed triples \((a,c,b)\) are exactly
+\((0,0,1),(0,1,0),(1,0,0),(1,1,0)\). Therefore the complete
+local space of degree-at-most-two square-free equations, modulo
+the affine hull, has the basis
+\[
+ ac+a+c+b+1=0,\qquad ab=0,\qquad bc=0.
+\]
+There are seven monomials through degree two, and evaluation at the
+four rows has rank four already on the affine monomials. The three
+displayed equations vanish there and have distinct leading quadratic
+monomials. At the top singleton, exact-one together with imposed parity
+gives a single quadratic constraint on the two free coordinates.
+The bottom singleton is affine. This argument also applies if a global
+affine substitution identifies external wire forms: substitute into this
+basis before eliminating, retaining square-free Boolean products.
+
+Starting from the shared-pair affine hull (the same fixed point as the
+larger neighbor-pair hull on these two examples), we used sparse row
+elimination with the quadratic monomials first. Each affine consequence
+was propagated by substitution, followed by another elimination pass.
+This gives:
+
+| True witness count | Initial affine dimension | Dimensions after nonempty steps | Final quadratic rank |
+|:--|--:|:--|--:|
+| 0 | 59,426 | 26,144; 20,215; 20,007; 19,903; 19,799 | 59,398 |
+| 3 | 66,038 | 29,120; 22,561; 22,317; 22,195; 22,073 | 66,220 |
+
+Both fixed points remain consistent at the affine level. The stronger
+degree-two basis eliminates about two-thirds of the free bits in both
+examples, but still does not reject the infeasible one. The final rank
+is not a count of witnesses or a running-time lower bound. Combining
+quadratic rows without multiplying them is weaker than a full polynomial
+ideal computation; the test does not rule out higher-degree reasoning
+or quadratics from larger joined relations.
+
+Reproduce both traces with `python research/parity/quadratic_probe.py`
+and NetworkX as in Note 13. On 369 smaller shared-matching layouts
+(269 two-page and 100 non-two-page), the exact relations and both
+the initial and reduced affine spaces were cross-checked against
+unrestricted integer subset-sum counts.
