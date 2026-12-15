@@ -740,3 +740,86 @@ weights. No new Lean certification or runtime lower bound is claimed.
 python research/parity/mod3_adaptive_checks.py
 python research/parity/mod3_adaptive_checks.py --physical
 ```
+
+### Exponential fixed-scope gap on the compiled quotient
+
+The preceding source-level gap survives the specified compilation
+and the exact propagator of this note, even when a fixed scope can
+choose auxiliary names. This is a restriction on *one* all-assignments
+UP test, not on combinations of scoped affine equations, other SAT
+methods, or the complexity of the decision problem.
+
+Use k ≥ 1 selector bits and m = 2^k separate triangles. For
+each selector word j, prepend to every clause of triangle j
+the ordered list of literals that are all false exactly on word j.
+Reduce a clause of width greater than three by replacing
+`(a,b,rest...)` by `(a,b,z)` followed by `(-z,rest...)`, with a
+fresh z for each split. Put the selector literals before the two
+edge literals. Apply the existing signed-to-positive and cubic
+compilers to this 3-CNF.
+
+**The quotient in this claim.** In the canonical cubic construction
+the wire rows sharing their two auxiliaries identify the copies of
+each positive-source name, including the rerouted true constant with
+the chain of true copies. In the retained rows (original triple has
+at least two marked outer occurrences), only the positive-source
+triples remain. To see the pair pattern, the wire pair consists of
+the two auxiliaries of the same occurrence; the chain pair consists
+of the two private auxiliaries of the same true-chain link. The
+remaining three rows per source triple use respectively one true
+name and two different occurrences' wire auxiliaries, two wire
+auxiliaries of the second kind and one chain auxiliary, and two of
+the first kind and the other chain auxiliary. None repeats a pair
+of another row. Each wire row has at most one outer occurrence;
+each true-chain row has exactly one; the three remaining rows have
+at most one. A positive-source triple has at most one singleton
+name: its private slack, the unused polarity in a complement row,
+or the initial true constant (also linked via its chain). All
+non-singleton source names are marked by their wire pairs.
+This argument concerns the displayed canonical compiler image, not
+arbitrary cubic instances.
+
+**Adaptive upper bound.** Branch on the selectors, then on one vertex
+of the active triangle. The active 3-CNF links propagate true in
+order, leaving the paired disequality clauses. Each assignment to
+the vertex forces an alternating coloring and conflicts. The
+exact-one positive gadget simulates source clause UP: when all but
+one literal are false they cannot be chosen, the remaining witness
+must be one, and that witness enforces its literal. If every literal
+is false all witnesses are zero and conflict. The two polarities
+of each name are connected by their exact-one row with zero. Thus
+the quotient admits a depth-k+1 adaptive tree with 2m leaves.
+This is a mathematical tree bound; the optional public depth-two
+tree verifier above has not been widened.
+
+**Fixed-scope lower bound.** Assign the selectors to activate a
+block j missed by the scope. Such a block exists for any scope
+of fewer than m names: private vertices, chain variables and
+positive witness/slack names each belong to one block, and constants
+and selectors need not be charged to any block. Set vertices in
+inactive blocks arbitrarily. In each guard chain set its outgoing
+link to true exactly when both literals preceding it in its own
+ternary clause are false. With this choice the inactive final
+clauses are satisfied regardless of their vertex values, and the
+active final clause reduces to its last two literals. Extend the
+inactive gadgets and all guard-chain gadgets to satisfying local
+assignments. For each active final gadget fix only values common
+to all of its local satisfying assignments. Both values of either
+vertex occur in those local assignments, so no disagreement
+arises when the local restrictions meet at a shared vertex or
+its complement. Each retained row can still be satisfied locally;
+each of its free names can attain both values in that row. Thus the
+resulting partial assignment is UP-stable, contains values for
+every name outside block j, and witnesses one nonconflicting
+assignment to the given scope by monotonicity of UP. Therefore at
+least 2^k names are needed for a single fixed scope that closes
+on every branch.
+
+[The executable check](parity/mod3_guarded_scope_checks.py) verifies
+the relabeled quotient and these stable partial assignments at
+(k=1,2,3,4), with a SAT control replacing the final triangle by
+an even cycle at each size. It also checks the adaptive leaf
+patterns with the unmodified quotient propagator; on SAT controls
+the even branch does not close. The largest control has 37,104
+cubic triples and 4,224 retained names. These are cubic-quotient
+tests, not additional physical weight replays.
