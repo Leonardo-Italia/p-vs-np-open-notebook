@@ -187,3 +187,91 @@ routing checks with `python research/parity/integration.py`
 132,858 conditional identities over \(\mathbb F_4\), 38 admitted
 port rows across phases and directions, and 4,092 truth vectors
 for clause splitting.
+
+
+## Matching upper bound by bag indicators
+
+For the local Boolean and guarded encodings, the planar degree bound
+above is tight in the worst case: every infeasible instance has a
+polynomial-calculus refutation of degree \(O(\sqrt N)\), over any
+field, with \(N^{O(1)}2^{O(\sqrt N)}\) proof lines. The argument
+works directly with the indicator polynomials for a separator
+dynamic program. It does not assert that every infeasible instance
+requires that degree.
+
+**Bags on the wires.** By the
+[Lipton–Tarjan separator theorem](https://epubs.siam.org/doi/10.1137/0136016),
+recursively partition the remaining planar column graph by an
+\(O(\sqrt n)\)-vertex separator into sides of at most \(2n/3\).
+A bag consists of the current separator and those on its ancestor
+path; at a leaf use the remaining constant-size set. Each column
+occurs in a connected subtree, every graph edge is covered, and the
+sum of separator sizes along a path is \(O(\sqrt N)\) by a geometric
+series. There are \(O(N)\) bags, and the recursion is constructible
+in polynomial time. In the local encoding replace each column in a
+bag by its incident variables (at most four); include each endpoint
+pin in its own column scope if it was not already specialized.
+This covers every local scope. The bags containing a wire are the
+union of the subtrees of its two adjacent columns, intersecting
+in a bag that covers the edge; parallel wires do not change this.
+
+For the guarded encoding instead first contract the numerical
+edges of the shared pairs, keeping the endpoints as singletons.
+The resulting simple graph is planar. Place each pair's parity row
+and guards at its contracted node and the terminal rows at the top
+singleton. The parity row uses only the incoming and outgoing
+selector labels and the previous numerical selector and discrepancy,
+together with the outgoing discrepancy. Thus a variable \(s_i\)
+can occur at its own node and at the next node on a numerical or
+selector wire, and \(h_i\) only at successive nodes in numerical
+order. More explicitly, attach \(s_i\) at its own node and at all
+endpoints where it is used, including the bottom \(s_0\) at both
+selector successors if needed. Attach \(h_i\) at its two numerical
+nodes. Each attachment set is a connected star, even if a path is
+empty, and each node carries only a constant number of attached
+variables. Expanding bags by these attachments again makes each
+variable's bags connected and contains every axiom's scope.
+
+**Certificate on a tree decomposition.** Assign every factor to a
+bag containing its whole scope. Root the tree. For each assignment
+\(a\) to a bag \(B\) that has no extension satisfying the factors
+in its subtree, derive the zero polynomial equation for its
+assignment indicator \(I_{B,a}\): multiply \(x\) for each one
+in \(a\), and \(1-x\) for each zero. There are two cases.
+
+1. If \(a\) violates an assigned factor, derive the indicator on that
+   factor's scope from the local equations by the finite-domain
+   argument above, then multiply by the remaining literal factors
+   in \(B\). The initial degree for the local proof is constant.
+2. Otherwise some child bag \(C\) has no admissible extension of
+   \(a\) restricted to \(B\cap C\). If all children had such an
+   extension, connectedness of variable occurrence would let us
+   combine them with \(a\). By induction all the child indicators
+   extending that overlap assignment have already been derived.
+   Sum them: for every child-only variable the two factors sum
+   to \(x+(1-x)=1\). This gives exactly the overlap indicator,
+   without using multiplication during projection. Then multiply
+   by the remaining factors of \(B\). A multiplication by \(1-x\)
+   is simulated by one multiplication by \(x\) and subtraction.
+
+At the root of an infeasible instance all indicators are available;
+their sum is \(1\). The proof degree is at most the maximum bag
+size, or the constant local derivation bound if that is larger.
+Writing out a separate proof for every required overlap sum and
+every bad bag assignment uses at most \(N^{O(1)}2^{O(w)}\) lines
+for maximum bag size \(w\). Each polynomial also has at most
+\(2^{O(w)}\) monomials in this construction. These estimates give
+the upper bound. Combined with the preceding transfer, the
+worst-case degree over \(\mathbb F_2\) is \(\Theta(\sqrt N)\)
+on the constructed lower-bound family, in the sense that all
+instances have the upper bound and the family attains its order.
+It remains a statement about one proof system, not a lower bound
+for arbitrary algorithms.
+
+The finite checker `node research/parity/pc_upper.mjs`
+compares the two encodings to unrestricted integer
+meet-in-the-middle on 219 shared-matching layouts. On 59 of
+them it also checks the indicator projection and multiplication
+identities symbolically over the binary field (126,689 rejected
+bag assignments). The finite checker uses a simple decomposition
+heuristic, not the general planar separator algorithm.
