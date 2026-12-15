@@ -47,12 +47,15 @@ These are results on subproblems of the notebook's reduction. They do not resolv
 | [09 — Planar alternating target](research/09-planar-alternating.md) | NP- and #P-completeness with a planar numerical-path/selection-cycle union | Exact crossover tables, wheel embeddings and end-to-end integer checks |
 | [10 — Bipartite alternating target](research/10-bipartite-alternating.md) | NP- and #P-completeness with a bipartite numerical-path/selection-cycle union | Exact pin and swap tables, parity checks and unrestricted numerical counts |
 | [11 — Planar bipartite alternating target](research/11-planar-bipartite-alternating.md) | NP- and #P-completeness with both graph restrictions at once | Exact eighteen-column crossover, planar rotations and numerical lifts |
+| [12 — Subcubic alternating target](research/12-subcubic-alternating.md) | Hardness with restricted shared edges and exact-counting algorithms under structural parameters | Exact local signatures, integer comparisons and decomposition checks |
 | [13 — Witness parity](research/13-guarded-parity.md) | ⊕P-completeness under the simultaneous planar shared-matching promises; two restricted Pfaffian obstructions | Proof review and finite checks, including independent exact-cover reproduction; no Lean verification |
 | [14 — Decision frontiers](research/14-decision-frontiers.md) | Compressed Boolean joins, a numerical sweep certificate, and a sharp limit for fixed-cut Boolean joins | Finite checks and independent integer and column comparisons; no Lean verification |
 | [15 — Balanced decision cuts](research/15-balanced-decision.md) | Distinguishable states on unavoidable cuts; a compact layout separates cut saturation from decomposition width | Independent finite, geometric and integer checks; no Lean verification |
+| [16 — Polynomial calculus](research/16-polynomial-calculus.md) | Matching lower and upper degree bounds for the local encodings over the binary field | Finite checks of the local transfer identities and the separator certificate; no Lean verification |
+| [17 — Decoding the compiler](research/17-decoding-the-compiler.md) | Recovery of the cubic exact-one core from the compiled weights on the image of the specified compiler | 301 induced-pattern overlap checks and 180 structural round trips of the two outer layers; no Lean verification |
 | [Technical appendix (PDF)](research/technical-appendix.pdf) | Expanded selector gadgets, matchgate arguments, and circuit constructions | Historical experiments are identified in the text |
 
-The notes identify working proof drafts, finite checks, and formally verified results. Notes 13 and 14 record separate proof reviews and reproductions; neither is formalized in Lean.
+The notes distinguish proofs in prose, finite checks, and formally verified results. The Lean build does not verify the results of Notes 13–17.
 
 The appendix is maintained in [LaTeX](research/technical-appendix.tex). Its [index](research/technical-drafts.md) maps the note links to sections of the PDF. To rebuild it with a standard TeX Live or MiKTeX installation, run from the repository root
 
@@ -63,6 +66,8 @@ pdflatex -halt-on-error technical-appendix.tex
 ```
 
 ## Formal verification in Lean
+
+The maintained formalization is on `main`. It retains all 41 audited theorem references from the original Lean verification branch, including the cut-tree and deficit arguments, the finite block tables, and the variable, clause, and relay lemmas. The current block tables generalize the selection enumeration and derive weights from positional edges. The coverage below describes the maintained code rather than the historical branch snapshot.
 
 The [carry equivalence](lean/OpenNotebook/CarryProof.lean) is checked for arbitrary finite column lists with at most two selected ones per column and for either bit at each boundary. The [composition theorem](lean/OpenNotebook/CarryComposition.lean) splits and joins the exact lists of carries.
 

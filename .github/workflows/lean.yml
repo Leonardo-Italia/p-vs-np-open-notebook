@@ -2,7 +2,7 @@ name: Lean verification
 
 on:
   push:
-    branches: [main, verify/lean-formalization]
+    branches: [main]
     paths: ['lean/**', '.github/workflows/lean.yml']
   workflow_dispatch:
 
