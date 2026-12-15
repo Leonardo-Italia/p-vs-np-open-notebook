@@ -650,3 +650,52 @@ of the signal paths from the unannotated physical input. The
 projection here is linear and easy to check despite the rectangle
 bound. Finding and exploiting such structure without a supplied
 construction is outside these results.
+
+## An unannotated hard instance survives neighbor-pair affine closure
+
+The high cut complexity above does not itself obstruct symbolic
+elimination. We next tested one such elimination procedure on the
+*full* planar shared-matching reduction, rather than on the annotated
+free banks. The result is negative for this particular procedure.
+
+Use the local affine-hull rule from [Note 12](12-subcubic-alternating.md#count-by-affine-closure-and-a-cover-of-the-nonlinear-columns).
+In addition to each exact column relation, include the exact joint
+relation of every two columns linked by a numerical carry or a selector
+edge, including nonconsecutive selector neighbors. Keep both common
+wires (the carry and selector bit) at a shared pair; the two bits are
+independent variables despite parallel edges. Include the two end
+columns and pin outside carries to zero.
+Start with no restrictions other than these pins. At every pass restrict
+each local relation to rows still compatible with the current global
+affine space over the binary field, and intersect with the affine hull
+of those rows on their wires. Continue to rank stability. No inspection
+of the source compiler labels or gadget boundaries is made during
+elimination. All true solutions are preserved, and an empty feasible
+row set is a valid rejection. The strength being tested is whether this
+procedure always rejects infeasible instances.
+
+It does not. In the compiler of [Note 13](13-guarded-parity.md), use
+the positive exact-one rows `(F,F,T)` and `(x,x,x)`. The first
+forces `F=0,T=1`; the second demands `3x=1` for a bit and
+has no solutions. The parsimonious compiler generates an alternating,
+planar bipartite, degree-three, single-cycle, shared-matching instance on
+118,854 columns. Running the closure on just its physical selector cycle
+leaves rank 178,281 in 237,707 wire bits across 297,135 single-column
+or joined scopes, so the consistent relaxation still has dimension 59,426. Replacing the second source row by
+`(x,y,z)` gives exactly three witnesses and, under the same tool,
+dimension 66,038 on 132,078 columns. The ranks are those of the affine
+relaxations, not counts of subset-sum witnesses.
+
+The checker builds the local rows from the integer column equations,
+projects by sparse binary elimination, and terminates only after a pass
+without any new independent equation. The source counts are also checked
+before compilation, and the compiler verifies the final shared-matching
+and two-page planarity promises. Run
+`python research/parity/affine_probe.py` with NetworkX installed as in
+Note 13.
+
+This excludes a complete decision rule based only on this fixed point.
+It does not exclude larger exact joins, global cancellation of quadratic
+terms, failed-literal probing, or a parser that recognizes and composes
+compiler gadgets. The obstruction is at the level of rejecting an
+infeasible instance, not merely counting affine candidates.

@@ -271,6 +271,7 @@ def physical(p, bits, carry, paths, variables, solution):
             assert newbits[x] == solution[i] ^ flip
     if bits is None:
         layout(out)
+        return out
     else:
         check_sum(out, newbits)
         adj = neighbors(out)
