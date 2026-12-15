@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **Polynomial-calculus degree can grow as the square root of the number of columns.** A transfer from mod-three Tseitin gives an unconditional lower bound of this order for the local Boolean carry encoding and guarded encoding of the planar shared-matching class. It is a proof-system limitation, not a time lower bound for arbitrary algorithms. [Proof and checks](research/16-polynomial-calculus.md).
+
 - **One guessed selector bit per numerical local minimum is enough.** For a selector cycle with \(k\) local minima, every target has at most \(2^k\) solutions, counted by a forward scan per seed; alternating bipartite examples attain the bound. [Proof and checks](research/12-subcubic-alternating.md#count-by-the-number-of-numerical-local-minima-on-the-selector-cycle).
 
 - **With prescribed carries, the sharp run-length threshold is two.** Finding and counting feasible subsets are respectively NP-complete and #P-complete (count-preserving reductions) even with every switch slot allowed and no target run longer than two columns. At length one, both use a linear scan. [Proof and numerical checks](research/06-run-cutwidth.md#the-sharp-run-length-threshold-for-a-supplied-carry-profile).
