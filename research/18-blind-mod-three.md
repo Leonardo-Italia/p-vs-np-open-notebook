@@ -918,3 +918,60 @@ refutes all eight UNSAT cases and no control. An independent
 scalar UP implementation replays the falsifying assignments
 for one accepted certificate. This test begins with unlabeled
 cubic data, without a new physical-layout benchmark.
+
+### A modified encoding admits a constant-scope certificate
+
+The two-selector construction above does not automatically
+scale by taking the last link of each original clause split.
+Those links encode one-way implications, not exact prefix
+indicators. Indeed an inactive block can have that last link
+true in a satisfying assignment: activate the even control
+block, set all intermediate links of one inactive clause to
+true, and satisfy its final edge separately. The other
+clauses of the inactive block need not share those settings.
+This only rules out reading those links as exact indicators.
+
+For a separate encoding of the same guarded-cycle decision
+instances, introduce a shared Boolean indicator for each
+selector prefix. At depth one use the first selector and
+its complement. For each prefix p and next selector bit g,
+introduce l iff (p and not g) and r iff (p and g), using
+the usual two binary clauses and one ternary clause for each
+biconditional. Guard the disequality clauses of each block
+by the negation of its leaf indicator. This modified 3-CNF
+is equisatisfiable: every selector word extends uniquely
+to all prefix indicators and activates exactly its block.
+Apply the same positive and cubic compilers as before.
+
+The unmodified quotient verifier accepts the following:
+- For each internal prefix use l + r − p = 0, with g
+  included as a zero-coefficient name for UP justification.
+  Under either bit for g, UP fixes one child to zero and
+  enforces equality of the other child with p.
+- For each leaf use p = 0, verified under both bits of
+  a vertex of its block: a true leaf activates the odd cycle,
+  whose alternating coloring then conflicts in either case.
+
+The internal rows telescope: their left sides sum to the
+sum of the leaves minus the sum of the two depth-one
+indicators, which is the constant one. Adding twice each
+leaf row gives 0 = 1 over F3. There are 2^(k+1)−2 rows and
+at most four names in each justification scope, independent
+of k. This number of rows is linear in the number of blocks
+already explicit in the input. This is a property of the
+modified encoding, not an upper bound for the old
+clause-by-clause split or a result about arbitrary inputs.
+
+[The extractor](parity/mod3_guard_tree.py) recognizes
+AND-gate clauses in the signed reconstruction, looks for
+a shared selector split on each frontier, and uses quotient
+UP to find the leaf pivots. It tries finitely many first
+selector candidates and refuses ambiguous next levels, rather
+than searching arbitrary layouts. A returned proof is
+independently verified on the original quotient. The
+[test](parity/mod3_guard_tree_checks.py) covers k from 2 to 6,
+15 shuffled and relabeled all-odd fixtures and 15 controls
+with a constructed even-cycle witness. The largest refuted instance
+has 67,380 cubic triples and 126 proof rows. It also checks
+the old-link counterassignment for k from 3 to 6. These
+are tests on unlabeled cubic data, not physical-weight replays.
