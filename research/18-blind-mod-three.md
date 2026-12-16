@@ -869,3 +869,52 @@ adaptive refutations above nevertheless close the all-odd
 cases. No result here rules out affine equations mixing private
 variables from multiple blocks, nonlinear certificates, or
 general SAT algorithms.
+
+### A cross-block affine row closes the two-selector case
+
+The one-block restriction above is necessary. For the existing
+k = 2 compiled all-odd family, the **unmodified** affine verifier
+accepts a five-equation certificate after the addition of one
+cross-block row. This is a result for the specified compiler and
+two selectors, not a general width bound for multiple selectors.
+
+In each block j, consider the initial split clause (g,h,z)
+of one guarded edge clause, where the guard literals g and h
+are both false precisely when j is active. The positive compiler's
+third first-satisfied witness u_j is true precisely when the two
+guard literals are false: if either is true the first true
+literal must be chosen; if neither is true only the third
+witness remains and its choice requires z. The quotient UP
+rules justify this Boolean truth table under pins on the guards
+and the witness. Therefore under all four selector words the
+four u_j have exactly one true member.
+
+This gives the affine row u_0 + u_1 + u_2 + u_3 = 1.
+Include the two selectors in the justification scope with
+zero coefficients, so UP can check each falsifying assignment
+directly. The remaining four rows are u_j = 0, each checked
+with zero coefficient on a vertex of its block: pinning
+u_j to one activates the triangle, and either Boolean value
+of its vertex then conflicts by UP. Add twice each of those
+four rows over F3 to obtain 0 = 1. In the control in which
+one block is an even cycle, the corresponding witness is
+allowed to be true, and the five-row proof does not exist by
+this construction.
+
+[The extractor](parity/mod3_guarded_proxies.py) does not
+use compiler names or a witness table in its input. It gets
+the selectors from the intersection of projected signed
+clause name sets, then identifies candidates by their UP
+signatures under the four selector words. Each candidate
+is tested with a vertex of its residual block. The independent
+verifier checks the actual conflicting assignments and
+affine sum on the quotient, not the extractor's interpretation.
+
+[Tests](parity/mod3_guarded_proxy_checks.py) include eight
+relabeled and shuffled all-odd instances and eight SAT controls
+with a constructed witness. The general extractor above finds
+no certificate on these fixtures; the specialized search
+refutes all eight UNSAT cases and no control. An independent
+scalar UP implementation replays the falsifying assignments
+for one accepted certificate. This test begins with unlabeled
+cubic data, without a new physical-layout benchmark.
