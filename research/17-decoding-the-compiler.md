@@ -427,3 +427,42 @@ Two q=1 cases that the no-triple matching solver leaves undecided were checked
 from their final weights, including reversed sparse and integer encodings:
 SAT at 64,674 columns, UNSAT at 70,794 columns. The checker rejects omitted
 or invalid Hall witnesses.
+
+### Connected examples with deficit one and arbitrarily many candidates
+
+The preceding bound is not restricted to components with a bounded candidate
+list. Here are both SAT and UNSAT connected families with deficit one and
+(4+k) candidate triples for (k) added blocks. The construction is at the
+cubic-core level; the tests below also check two compiler images.
+
+Start with a six-left, three-right base with four triple variables and a
+marked pair edge. Use a SAT base whose solution leaves that edge unselected,
+or an UNSAT base; both tables are in the checker. A neutral block has six
+left and six right rows, with one triple on the three outer left rows.
+Three inner right rows have only three possible left neighbors, namely
+the inner left rows. Its marked pair goes from an inner left row to an
+outer right row. Remove the marked pairs and cyclically redirect their
+right endpoints around the base and the neutral blocks. This preserves
+all incidence counts. Each neutral block remains connected after removing
+its marked pair (each inner and outer cycle is connected, and two other
+pairs cross between them), so the cyclic joins connect the entire
+construction even if removing the base pair splits the base.
+
+In any solution each block's three inner right rows must use up all three
+inner left rows, forcing its outgoing pair to zero. Within that block,
+let (t) be the number of selected triples and (i) the incoming pair
+indicator. The internal selected pairs count as (6-3t) on the left,
+and as (6-i) on the right, so (i=3t). Hence neither the incoming pair
+nor the local triple can be selected. The base is therefore solved with
+its marked pair unselected. Conversely, any such base solution extends
+by taking an internal matching in each block. There are exactly four
+extensions per added block (independent choices on the two cycles).
+This gives a connected family with (q=1) even as the candidate set
+grows; it says nothing about whether the same algorithm is fixed-parameter
+tractable for arbitrary (q).
+
+The [checker](parity/mod3_pin_deficit_connected.py) runs both families up to
+64 added blocks, confirms connectivity **after** propagation and coalescing,
+checks counts for up to two blocks by independent exact cover, and decodes
+and decides the one-block SAT and UNSAT instances from 173,730 and 170,790
+physical columns respectively. Reversed sparse and dense integer forms agree.
