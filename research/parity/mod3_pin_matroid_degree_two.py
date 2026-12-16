@@ -60,7 +60,14 @@ def solve(right_count, neighbors, triples, cap=3):
         return "UNSAT", None
     if d > 3*cap:
         return "UNKNOWN", None
-    a, pivots = echelon(matrix(R, neighbors), L)
+    return solve_matrix(R, neighbors, triples, matrix(R, neighbors))
+
+
+def solve_matrix(R, neighbors, triples, a):
+    """Trial on an explicit pair matrix; UNSAT here is specific to the matrix."""
+    L = len(neighbors)
+    d = L-R
+    a, pivots = echelon(a, L)
     if len(pivots) != R:
         return "UNSAT", None
     free = sorted(set(range(L))-set(pivots))
