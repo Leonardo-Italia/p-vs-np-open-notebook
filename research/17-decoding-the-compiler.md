@@ -19,3 +19,57 @@ The accompanying checker exhausts these four groups: {16,22}, {X,F}, {X,P,S}, {P
 The template tests take a constant number of adjacency operations per column. The remaining graph work can be done by scans, cycle traversal and connected components on graphs of linear size in the column count, after decoding the integers. The decoding claim assumes the explicitly specified compiler, including the final cap and the fixed templates. It is not a recognition or complexity claim for an arbitrary graph with the same layout promises. For a checked reduction outside that image, one must also validate the numerical phases, port connections and boundary profile before concluding equisatisfiability, or return unknown.
 
 The checker repeats the induced-pattern conflict test and performs 180 structural round trips of the two outer layers on randomized selector orders and block placements (1,051,966 columns in total, largest 10,566). It does not assert planarity of those test placements or re-prove the arithmetic tables. Their compatible boundary signatures are established in the cited notes. This result identifies the next actual obstacle for the proof-hard family: after the physical gadgets have been removed, can the exact-one verifier and Boolean clause expansion also be inverted or bypassed by a verifiable nonlocal statistic? Solving arbitrary recovered cubic instances remains NP-hard.
+
+## Optional numerical pins on matched core carries
+
+A small extension recovers **prescribed values of cubic variables**
+from the weights, even when the ordinary unpinned decoder returns
+unknown. Use the same compiler, but before planarization insert
+any number of the Note 11 straight pins at the gap between a
+matched variable column and its own clause column. Use the
+ordinary 16/22-column shared-matching step afterwards. These
+are Note 11 carry pins, not additional Note 10 wiring blocks.
+
+After undoing the shared-matching tiles, remove the transparent
+crossings and the final cap as before. In the numerical line that
+remains, recognize each internal straight-pin template (both
+carry settings); contract its selector path and keep its forced
+numerical carry at the corresponding gap. These deletions preserve
+relative numerical parity, since every deleted block has even
+width. At phase one, complement both the selection and carry
+bits in the local equation to exchange the two required carry
+settings while preserving selector equality. Several pins at
+one gap must impose all their values, so opposing values remain
+opposing units, rather than one silently overwriting the other.
+
+The local distinct-overlap test extends to the five patterns
+consisting of the Note 10 pin and swap, the crossing, and the two
+straight pins. The same no-spurious-crossing argument applies:
+before planarization, an interval of eighteen surviving columns
+cannot avoid all wiring blocks and optional pins. After deleting
+the crossings, the same test identifies the optional pins without
+an insertion manifest; the original Note 10 wiring remains.
+At a matched core gap the carry is exactly the variable bit:
+at the even column, with incoming carry zero and target zero,
+the two selector bits and the matching carry coincide. Thus
+contraction gives a bijection with cubic exact-one satisfying
+assignments **subject to the returned unit pins**. The cubic
+instance alone would not have the same witnesses. A pin at any
+other kind of gap is deliberately rejected by this decoder.
+
+[Implementation](parity/mod3_pinned_weights.py) and
+[checks](parity/mod3_pinned_checks.py) use exact boundary counts
+at both phases, all 630 pattern-overlap cases, and seven physical
+fixtures up to 12,450 columns with verified planar shared-matching
+layouts. The pinned interface reads both integers and sparse bit
+positions and the edge order is scrambled by reversed traversal
+and a rotation. In a three-variable control the decoded unpinned
+core has three assignments; forcing true retains one and forcing
+false retains two. Two variables forced true, or opposite values
+on one variable, retain none. A pin inside a wiring block is
+rejected. The finite counts are from direct enumeration of the
+decoded core with the supplied units; the arithmetic tables and
+composition, rather than enumeration of all physical subsets,
+give the witness correspondence. This extension is separate from
+the unpinned Note 18 proof search and does not decide the general
+class.
