@@ -348,3 +348,42 @@ one-block Boolean assignments, and checks physical one- and three-block
 instances at 118,702 and 468,654 columns from the final weights. In each
 physical case it replays the matching obstruction and checks both polarities
 of every decoded free variable.
+
+### Two adaptive decisions still need not suffice
+
+There is another connected cyclic family in which matching refutes the pinned
+instance but no decision tree with at most **two adaptive decisions on any
+root-to-leaf path**, using exact-one unit propagation at each node, refutes it.
+This is a fixed-depth separation and not a lower bound against arbitrary
+branching, stronger inference or general SAT algorithms.
+
+Keep the six-left, seven-right block construction above but change the right
+endpoints to `(6,1,4; 1,3,5; 6,5,2; 4,3,0; 3,4,0; 2,5,6)`,
+with the first edge redirected to right vertex 6 of the preceding block.
+Deleting the redirected edge from the block leaves it connected. Thus the
+lift is connected, retains the matching obstruction 6k versus 7k, and again
+has consistent original equations over F3 when 3 divides k.
+
+For every first edge a, the branch a=0 has the following property: for every
+second edge j, at least one choice of j's value extends to a propagation-stable
+partial assignment. The companion checker verifies this on all 324 pairs in
+one block and all 324 ordered pairs with the first edge in block 0 and the
+second in block 1 of a two-block ring. It verifies the witnesses by testing
+all one-hot possibilities in each row, independently of the routine that
+finds them. Both seam values, and the unknown seam status, have stable
+one-block templates.
+
+To pass to an arbitrary ring, retain the one or two blocks bearing the
+decisions. Use the corresponding finite witness on those blocks. The link
+from the outgoing seam of each marked block to the preceding marked block
+has a definite status (0, 1, or unknown) in the witness. Insert any intervening
+unmarked blocks using the one-block template with that same status on both
+of its seam ends. This does not change the local facts at any marked row and
+all inserted rows are stable. Thus no second choice can refute both its
+children in the a=0 branch, even if the second variable is chosen based on
+the results of earlier propagation. This argument also covers an already
+fixed second edge by taking its fixed value.
+
+The physical checks decode final weights at 157,522 and 432,782 columns,
+replay matching barriers, and test every first split and every eligible second
+split directly on the decoded system. [Checker](parity/mod3_pin_two_split_separation.py).
