@@ -387,3 +387,43 @@ fixed second edge by taking its fixed value.
 The physical checks decode final weights at 157,522 and 432,782 columns,
 replay matching barriers, and test every first split and every eligible second
 split directly on the decoded system. [Checker](parity/mod3_pin_two_split_separation.py).
+
+### Count the triples that must be selected, not the available triples
+
+After propagation and coalescing, classify residual rows by multiplicities 1,
+2, and 3. Every free variable still has three incidences in the original rows.
+Hence a variable with one residual incidence lies alone in its
+multiplicity-three row component (there may be several such variables in that
+row); a variable with two incidences joins multiplicities 1 and 2; and a
+variable with three incidences touches only multiplicity-one rows. Decompose
+the resulting incidence graph into connected components. Resolve each
+multiplicity-three row by picking any one incident variable.
+
+In any other component let (L) and (R) denote the row sets of multiplicity
+1 and 2. Exactly (|R|) pair variables must be selected to cover all rows in
+(R); those cover (|R|) rows in (L) as well. Every selected triple covers
+three rows of (L), so their required count is
+`q = (|L| - |R|)/3`. If this is nonintegral, negative, or exceeds the available
+triple count, that component is impossible. Otherwise enumerate just the
+size-q sets of pairwise disjoint triples in that component. Delete their covered
+rows and their incident pair edges, and check if the remaining bipartite graph
+has a perfect matching. A successful choice gives an exact cover. Conversely,
+every cover determines one of the enumerated choices and a perfect matching
+of the remaining rows. The enumeration is a proof of failure when each
+eligible choice has a Hall witness; an output verifier regenerates the
+choices and checks the Hall inequalities without computing matchings.
+
+This gives polynomial time for each fixed maximum q, with a sum of
+`binomial(number of triples, q)` matching bounds per component, not a product
+over components. In particular q=0 uses one ordinary bipartite matching
+even if many triple variables are present; q=1 uses at most one matching
+per available triple. The exponent in this bound depends on q: it does not
+prove fixed-parameter tractability, nor does the decoder or solver handle
+all instances of the underlying decision problem.
+
+The [solver](parity/mod3_pin_deficit.py) and [checks](parity/mod3_pin_deficit_checks.py)
+verify 80 q=1 and 450 additional cubic fixtures by exhaustive Boolean search.
+Two q=1 cases that the no-triple matching solver leaves undecided were checked
+from their final weights, including reversed sparse and integer encodings:
+SAT at 64,674 columns, UNSAT at 70,794 columns. The checker rejects omitted
+or invalid Hall witnesses.
