@@ -257,3 +257,58 @@ respective complementary assumption.
 
 Code: [one split](parity/mod3_pin_split.py),
 [checks](parity/mod3_pin_split_checks.py).
+
+### A connected separation from all single propagation splits
+
+There is a family where the matching rule refutes the decoded instance,
+while no choice of one variable followed by one-hot propagation can
+refute both branches. The construction below specifies the post-pin
+incidences; all input rows before pin substitution are cubic and every
+input variable occurs three times.
+
+Start with a block of four left vertices, five right vertices (numbered
+0 through 4), and twelve edges. The right endpoints, in the order of
+the three incidences of each successive left vertex, are
+(1,4,0; 2,4,3; 3,0,1; 3,4,2). Repeat the block k times and redirect
+each first edge to right vertex 1 of the previous block, cyclically.
+The graph is connected: removing the first edge does not disconnect one
+block (the alternate path is L0–R4–L1–R3–L2–R1), and the redirected
+edges link the blocks. Impose one exact-one row on each left vertex and
+two identical constraints on each right vertex. At a right vertex of
+degree two, use a separate zero-pinned variable in each copy to fill
+out its triple. Within a block share those two padding variables across
+its three degree-two rows. There are 14k variables and 14k triples,
+all still cubic. After pins and row coalescing, a matching would have to
+cover all 4k left and 5k right vertices, which is impossible.
+
+For the propagation separation, the checker verifies finitely many
+one-block templates. A template is a partial assignment with a surviving
+one-hot completion in every row and with both local values still possible
+for every unassigned variable in each of its incident rows. Thus propagating
+inside the template cannot create a conflict. For each of the twelve
+possible split edges in a block, at least one branch extends to a template.
+There are also templates with the first edge set to either zero or one,
+and the all-free edge template with only the padding zeroes. Put the
+split template in its block and repeat the appropriate boundary template
+in every other block, matching the first edge's state (zero, one, or
+unassigned). Redirection exchanges equally constrained first-edge
+positions, so local row stability is unchanged; rotations cover a split
+in any block. This proves the claimed all-single-split failure for every
+k, without extrapolating from a finite-size search over the family.
+
+If k is divisible by three, the bare row equations with the pins are
+also consistent over F3. Orient edges from left to right and negate
+right equations. Demand is +1 on the left and -1 on the right, with
+total -k = 0 in F3. Route the demands along any spanning tree by leaf
+elimination; the root equation follows from total balance. Duplicate
+rows and zero padding do not change this. This only rules out a
+contradiction by linear combinations of those equations, not stronger
+affine derivations with additional consequences.
+
+The checker builds the k=1 and k=3 instances with pins before
+planarization, decodes the final weights (61,846 and 280,086 columns),
+replays the matching obstruction and checks every single split against
+the decoded rows. For k=1 it also independently checks the numerical
+pre-planar full-adders and the dense integer input. This separates these
+specific procedures on the compiler image, not all propagation-based
+search or all algorithms. [Reproduction](parity/mod3_pin_matching_separation.py).
