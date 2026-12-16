@@ -218,3 +218,42 @@ compiled image or P versus NP.
 
 Code: [matching](parity/mod3_pin_matching.py),
 [checks](parity/mod3_pin_matching_checks.py), with NetworkX.
+
+### One blind split before the matching test
+
+The earlier one-pin negative instance can be decided without a second
+physical pin. After decoding, try both values of a single free variable
+as complementary assumptions. A witness from either branch suffices
+for SAT; two independently replayable refutations of the two assignments
+suffice for UNSAT. If no variable yields a witness or two refutations,
+retain UNKNOWN. This tries at most twice as many calls of the polynomial
+propagation-and-matching subsolver as there are free variables, plus an
+initial call. The fixed budget here is one split, not unconstrained
+branching and not an upper bound on the number of splits that general
+instances need. This is the size-one case of the classical
+[strong-backdoor idea](https://ijcai.org/proceedings/2003/167).
+
+A useful selection heuristic is to try a variable v early if two distinct
+residual rows are R and R union {v}. Fixing v to zero coalesces them;
+fixing it to one forces all variables in R to zero through the larger
+row, contradicting the smaller row. The implementation uses this to
+order candidates, but checks both branches by the same certificate code.
+It neither treats an unknown branch as false nor uses the original
+generator's variable names to select a split.
+
+Three controls decoded from actual weights were UNKNOWN without the
+split. The old internal pin at gap 61 now gives two propagation
+refutations (26,202 columns). Retaining only one of the two physical
+pins in the K(2,2) fixture gives a satisfying assignment (29,742
+columns; independently two solutions). Likewise the one-pin K(2,3)
+fixture yields a matching obstruction in one branch and a propagation
+refutation in the other (47,662 columns; independently zero solutions).
+That last example shows a split whose leaves use different certificate
+types, not a separation from every possible propagation-only split.
+Dense integers and reversed sparse pairs agree on decisions, though
+they need not return identical certificates. The certificate verifier
+checks the matching obstruction and propagation trace under the
+respective complementary assumption.
+
+Code: [one split](parity/mod3_pin_split.py),
+[checks](parity/mod3_pin_split_checks.py).
