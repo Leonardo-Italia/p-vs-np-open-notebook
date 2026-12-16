@@ -312,3 +312,39 @@ the decoded rows. For k=1 it also independently checks the numerical
 pre-planar full-adders and the dense integer input. This separates these
 specific procedures on the compiler image, not all propagation-based
 search or all algorithms. [Reproduction](parity/mod3_pin_matching_separation.py).
+
+## A connected separation from iterated failed-literal propagation
+
+The preceding construction lets at least one branch of each split survive. The
+following slight enlargement lets **both** branches survive for every initially
+free variable, so even repeated failed-literal propagation cannot make a first
+deduction. The matching test still refutes the family without any split.
+
+Use six left and seven right vertices per block, with right endpoints in
+left-vertex order
+`(4,2,6; 0,6,5; 2,5,3; 6,3,1; 1,5,4; 3,0,4)`.
+Duplicate each right row and use one zero pin per copy at its three degree-two
+vertices. There are 18 free variables, two pins, and 20 cubic rows per block.
+In the cyclic lift redirect the first edge of each block to right vertex 4 of
+the preceding block. Removing that edge from one block leaves it connected,
+so the lift is connected. A perfect matching would select both 6k and 7k
+edges, which is impossible. When 3 divides k the unaugmented row equations
+with pins are compatible over F3, by the same tree elimination as above.
+
+For each of 36 pairs (edge, value), the finite checker computes a stable
+one-block partial assignment and checks stability directly by enumerating the
+three one-hot words per row. Take the template for the requested literal in
+its block. In all other blocks take the seam-edge template for its seam value,
+or the pins-only template if that value is unknown. Every block then sees
+the same seam status (0, 1, or unknown) as before the lift. Local stability
+therefore holds throughout the lifted graph, with the requested literal set.
+The pins-only state itself is stable. Thus no failed literal exists at the
+start, so iterating that deduction rule does not help. This concerns unit
+propagation plus one temporary decision at a time; it does not rule out
+nested probing or more general proof systems.
+
+The checker tests all 36 template orbits through 30 blocks, exhausts the
+one-block Boolean assignments, and checks physical one- and three-block
+instances at 118,702 and 468,654 columns from the final weights. In each
+physical case it replays the matching obstruction and checks both polarities
+of every decoded free variable.
