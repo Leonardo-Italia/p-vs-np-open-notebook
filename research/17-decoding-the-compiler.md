@@ -73,3 +73,54 @@ composition, rather than enumeration of all physical subsets,
 give the witness correspondence. This extension is separate from
 the unpinned Note 18 proof search and does not decide the general
 class.
+
+### Pins inside the old wiring blocks are still unary
+
+Allow the same optional straight pins also at interior gaps
+of the canonical Note 10 wiring blocks, before the crossings
+and shared matching are applied. The inverse now returns units
+or an immediate contradiction for all these pins, without
+introducing a new interaction between source variables.
+
+Here are the exact carry traces that explain this. Number the
+gaps of a twelve-column block from 0 to 12 in numerical order.
+For the Note 10 pin, let a be its through-wire bit. Gaps 3, 5,
+and 11 have carries a, 1−a, and 1, respectively; the rest
+have carry zero. For the Note 10 swap, let a and b be the
+bits at the starts of its two listed selector paths. Gap 3
+has carry a; gap 5 has carry 1−a; gaps 7, 8, 10, and 11
+have carry b; gap 9 has carry one. Every other gap is zero.
+In particular, although the swap routes two wires, no carry
+in its canonical arithmetic realization depends on both bits.
+These traces use the phase-zero Note 10 blocks; the separately
+inserted straight pins are interpreted in their actual phase
+as above.
+
+To label the traces, follow each residual incidence from a
+core clause to its core variable through the recovered pin
+and swap port pairing. Record the reached variable at every
+traversed terminal, including terminals on both sides of a
+swap. The same check as the ordinary inverse makes each
+terminal belong to just one such incidence. At a requested
+gap pinning a constant is either redundant or inconsistent;
+pinning a literal fixes that labeled variable. Intersect
+multiple masks on the same variable. These tests are in
+addition to the matched-pair and inter-block boundary checks.
+The bijection follows from the same unique block lifts: the
+new constraints keep exactly the lifts whose carry traces
+match the optional pins.
+
+[The decoder](parity/mod3_restricted_weights.py) builds the
+traces by replaying the unique internal word for each accepted
+boundary row. [The check](parity/mod3_restricted_checks.py)
+asserts the entire exact traces and compares the constrained
+cubic count to an independent search using only numerical
+full-adder relations on the old column graph and supplied
+carry positions. Eighteen physical shared-matching fixtures,
+up to 23,718 columns, agree with that search after blind
+decoding, including two-variable and conflicting pin requests.
+The numerical oracle runs before planarization; it is not
+enumeration of all final physical subsets. No claim is made
+about arbitrary interior pins in newly inserted crossover or
+shared-matching tiles, or about solving the remaining cubic
+problem.
