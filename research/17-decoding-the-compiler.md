@@ -164,3 +164,57 @@ A further 146 generated cubic controls and mutations of the
 contradiction trace exercise [the checker](parity/mod3_pin_decide.py).
 This is a way to use information recovered by the inverse, not
 a decision procedure for arbitrary cubic cores or general SUBSET SUM.
+
+### Matching after coalescing residual rows
+
+There is a useful obstruction to applying the classical size-two exact
+cover reduction directly. In the cubic compiler every unassigned variable
+still has all three incidences after exhaustive one-hot unit propagation:
+a row with a fixed one cannot contain any unassigned variable, and fixed
+zeroes do not remove incidences of other variables. Thus deleting satisfied
+rows alone never creates a nonempty two-incidence residual.
+
+Instead, identify **identical simplified rows** first. This preserves
+solutions but can lower degrees. If each remaining variable now appears in
+at most two distinct rows, put a vertex at each row and an edge between
+the two rows of every twice-occurring variable. A once-occurring variable
+allows its row to remain unmatched. Parallel edges can be represented by
+one edge and one representative variable. Take two copies of the simple
+graph and join the copies of each optionally unmatched vertex. A perfect
+matching of this doubled graph projects onto valid choices in either
+copy: crossing edges are precisely singleton choices. Conversely, mirror
+any valid matching of the mandatory vertices and use the copy edges at
+its unmatched vertices. This is a polynomial decision step by classical
+[general-graph matching](https://twiki.di.uniroma1.it/pub/Calcolabilita/WebHome/J.Edmonds.pdf),
+not a new matching algorithm.
+
+In the regular cubic source there is a further restriction: if a row
+of the simplified system occurs with multiplicity m, a variable appearing
+in that row alone requires m=3; two different incident rows must have
+multiplicities summing to three, hence one and two. Thus the original
+two-incidence edges after deduplication are bipartite, and any multiplicity
+three row has only singleton choices. The implementation uses the more
+general doubled graph and does not rely on the multiplicity argument.
+
+A satisfying assignment is checked against every original row and pin.
+For an impossible matching instance, a set S with more than |S| odd
+components in the doubled graph minus S certifies failure: each odd
+component would need a separate partner in S. The implementation finds
+such a set using the Gallai–Edmonds exposed-vertex partition and checks
+the odd components without rerunning the matching solver. Larger-degree
+residuals are left UNKNOWN, including the earlier one-pin negative fixture.
+
+This decision step strictly extends propagation on the physical image.
+The positive control leaves the four distinct row constraints of
+K(2,2), with two perfect matchings. The negative leaves K(2,3) with the
+two left rows occurring once and the three right rows occurring twice;
+each free variable has three original incidences. Both controls have
+two variables pinned to zero on matched core carries before planarization.
+Propagation alone returns UNKNOWN on both. The matching test decides both
+from the final sparse or integer weights, with 32,862 and 50,782
+columns respectively, and independent pre-planar full-adder search
+confirms the counts 2 and 0. No result here concerns the unrestricted
+compiled image or P versus NP.
+
+Code: [matching](parity/mod3_pin_matching.py),
+[checks](parity/mod3_pin_matching_checks.py), with NetworkX.
