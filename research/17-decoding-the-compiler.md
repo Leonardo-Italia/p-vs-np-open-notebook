@@ -124,3 +124,43 @@ enumeration of all final physical subsets. No claim is made
 about arbitrary interior pins in newly inserted crossover or
 shared-matching tiles, or about solving the remaining cubic
 problem.
+
+
+## A partial decision procedure for the decoded pinned core
+
+The pinned inverse also gives a direct, incomplete decision
+procedure. Initialize the Boolean variables with the decoded
+masks and keep a queue of all exact-one triples. A triple with
+one known true entry forces the other entries false. A triple
+with no true entry and one unassigned entry forces that entry
+true. Two true entries, or three false ones, give a conflict.
+Enqueue only incident triples after a new assignment. There
+are only linearly many such visits in the decoded incidence
+list, since each variable is assigned at most once and each
+visit inspects three entries. This bound is for propagation,
+not the cost of the numerical inverse.
+
+A contradiction comes with the triples used to force values and
+the final conflicting triple, or a zero mask. A separate checker
+enumerates the compatible one-hot words at each inference.
+Satisfiability is reported only with a full assignment checked
+against every triple and mask. Any undecided case, including an
+unrecognized physical encoding, returns UNKNOWN. No separate
+assumptions on the cubic input or use of the signed quotient in
+Note 18 are required.
+
+The [fixture](parity/mod3_pin_decide_checks.py) has six cubic
+variables and two solutions without pins. Pinning only the
+second carry to zero makes it unsatisfiable, but the procedure
+returns UNKNOWN. Adding a pin of the first carry to one
+exposes the same contradiction in four forced assignments.
+Changing the second pin to one makes the pair satisfiable.
+Both carries are inside old wiring blocks, not the matched-core
+carry. For each of seven physical instances, up to 28,698
+columns, the status was checked against independent numerical
+full-adder search before planarization. Sparse columns in
+reversed order and streamed dense integer weights agree.
+A further 146 generated cubic controls and mutations of the
+contradiction trace exercise [the checker](parity/mod3_pin_decide.py).
+This is a way to use information recovered by the inverse, not
+a decision procedure for arbitrary cubic cores or general SUBSET SUM.
