@@ -75,7 +75,50 @@ def cubic(rows):
     return bool(n and all(len(r)==len(set(r))==3 for r in rows)
                 and Counter(v for r in rows for v in r)=={v:3 for v in range(n)})
 
-def solve(rows,pins,cap=1):
+def pair_neighbors(R,pairs):
+    neighbors={r:set() for r in R}
+    for l,r in pairs.values():
+        if l in neighbors:l,r=r,l
+        neighbors[r].add(l)
+    return neighbors
+
+def pair_barrier(L,R,pairs):
+    """Return a right Hall deficiency, or a tight set of mandatory left rows."""
+    N=pair_neighbors(R,pairs)
+    g=nx.Graph()
+    g.add_nodes_from(L+R)
+    g.add_edges_from((r,l) for r in R for l in N[r])
+    m=nx.bipartite.hopcroft_karp_matching(g,top_nodes=L)
+    uncovered=[r for r in R if r not in m]
+    roots=uncovered or [l for l in L if l not in m]
+    seen=set(roots)
+    todo=roots[:]
+    while todo:
+        u=todo.pop()
+        for v in g[u]:
+            if v in m and m[v] not in seen:
+                seen.add(m[v])
+                todo.append(m[v])
+    if uncovered:
+        assert len(set().union(*(N[r] for r in seen)))<len(seen)
+        return "right-hall",tuple(sorted(seen))
+    S=tuple(sorted(r for r in R if m[r] not in seen))
+    assert set().union(*(N[r] for r in S))==set(L)-seen
+    return "tight",S
+
+def filter_triples(R,tri,pairs,S,deficient=False):
+    if (not isinstance(S,(tuple,list)) or not all(type(r) is int for r in S)
+            or len(set(S))!=len(S) or not set(S)<=set(R)):
+        return None
+    N=pair_neighbors(R,pairs)
+    U=set().union(*(N[r] for r in S))
+    if deficient:
+        return len(U)<len(S)
+    if len(U)!=len(S):
+        return None
+    return {t:ids for t,ids in tri.items() if not U.intersection(ids)}
+
+def solve(rows,pins,cap=1,*,prune=True):
     if not cubic(rows):return "UNKNOWN",None
     tag,data=residual(rows,pins)
     if tag=="UNSAT":return "UNSAT",("propagation",data)
@@ -91,13 +134,19 @@ def solve(rows,pins,cap=1):
             return "UNSAT",("count",index)
         if q>cap:
             unknown=True;continue
+        mode,S=pair_barrier(L,R,pairs) if prune else ("tight",())
+        if mode=="right-hall":
+            return "UNSAT",("right-hall",index,S)
+        remaining=filter_triples(R,tri,pairs,S)
         fail=[]
-        for ts,left,edges in cases(*x,q):
+        for ts,left,edges in cases(L,R,remaining,pairs,q):
             ok,z=match(left,R,edges)
             if ok:
                 yes.update(ts);yes.update(z);break
             fail.append(z)
         else:
+            if len(remaining)<len(tri):
+                return "UNSAT",("hall-pruned",index,S,tuple(fail))
             return "UNSAT",("hall",index,tuple(fail))
     if unknown:return "UNKNOWN",None
     z=tuple(facts.get(v,int(v in yes)) for v in range(len(rows)))
@@ -117,9 +166,20 @@ def replay(rows,pins,status,proof,cap=1):
         delta=len(L)-len(R);q=delta//3
         impossible=bool(delta%3 or q<0 or q>len(tri))
         if proof[0]=="count":return len(proof)==2 and impossible
-        if proof[0]=="hall" and len(proof)==3 and not impossible and q<=cap and isinstance(proof[2],(tuple,list)):
-            certs=iter(proof[2]); missing=object()
-            for _,left,edges in cases(*x,q):
+        if proof[0]=="right-hall" and len(proof)==3:
+            return filter_triples(R,tri,pairs,proof[2],deficient=True) is True
+        if impossible or q>cap:return False
+        remaining=tri
+        if proof[0]=="hall" and len(proof)==3:
+            witnesses=proof[2]
+        elif proof[0]=="hall-pruned" and len(proof)==4:
+            remaining=filter_triples(R,tri,pairs,proof[2])
+            if remaining is None:return False
+            witnesses=proof[3]
+        else:return False
+        if isinstance(witnesses,(tuple,list)):
+            certs=iter(witnesses); missing=object()
+            for _,left,edges in cases(L,R,remaining,pairs,q):
                 h=next(certs,missing)
                 if h is missing or not hall_proves(left,edges,h):return False
             return next(certs,missing) is missing

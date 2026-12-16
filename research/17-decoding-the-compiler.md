@@ -466,3 +466,37 @@ The [checker](parity/mod3_pin_deficit_connected.py) runs both families up to
 checks counts for up to two blocks by independent exact cover, and decodes
 and decides the one-block SAT and UNSAT instances from 173,730 and 170,790
 physical columns respectively. Reversed sparse and dense integer forms agree.
+
+### Prune triple candidates with one right-saturating matching
+
+First find a maximum matching of the pair graph. If it does not saturate
+the right rows, deleting left rows via triples cannot help. Alternating
+reachability from unmatched right rows then gives a right Hall deficiency:
+some set has fewer neighbors than members. Otherwise start from every
+unmatched left row and follow edges left-to-right and matching edges
+right-to-left. Let U be the unreached left rows. Every row of U is matched.
+Let S be their matched right partners. Then the neighborhood of S is
+exactly U: a reached neighbor of a right row in S would also reach that
+row's matched partner. Thus S is Hall-tight and every solution uses every
+row of U for a pair. Discard any triple meeting U before enumerating.
+This U is independent of the chosen matching. A reached left row is
+either already unmatched or can be made unmatched by flipping a shortest
+alternating path from an unmatched left row.
+
+The verifier recomputes the neighborhood of the supplied right set and
+checks tightness (or strict deficiency). A pruned Hall certificate must
+still cover each disjoint choice among the remaining candidates. Legacy
+certificates can still be replayed. The filter does not change the
+worst-case parameterized bound: use the same sum of binomial bounds with
+the surviving counts instead. This is a use of the standard alternating
+path and Hall arguments for these compiled cores.
+
+At 64 added blocks the filter removes 65 of 68 candidates in both
+connected families above. It leaves three candidates at every tested
+nonzero block count; the SAT case still has a witness and the UNSAT case
+requires only three per-choice Hall witnesses. The [checker](parity/mod3_pin_hall_checks.py)
+compares both solvers against exact enumeration on 530 small controls,
+checks a connected right-deficiency fixture and rejects tampered
+certificates. It also checks the same 173,730- and 170,790-column SAT and
+UNSAT instances directly from their physical weights, in reversed sparse
+and dense integer form.
