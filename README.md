@@ -9,6 +9,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 - **A mod-three contradiction can be recovered from the weights on the specified compiler image.** A polynomial-time procedure recovers a checkable certificate for the Tseitin family of Note 16 without source labels or a placement trace. This does not decide the general NP-complete class. [Note 18](research/18-blind-mod-three.md).
 
 - **The explicit compiler's outer gadgets can be decoded from the weights.** The 16/22-column tiles, transparent crossings, pins and swaps are recognizable on the compiler image. This recovers the cubic exact-one core, not a way to solve it. [Note 17](research/17-decoding-the-compiler.md).
+- **When the recovered pair support is planar, a deterministic algorithm depends exponentially only on the triple deficit q.** It runs in 2^{O(q)} poly(N) bit operations on that subclass. The planarity of the compiler output is not enough. [Note 17](research/17-decoding-the-compiler.md#planar-pair-supports-admit-one-deterministic-matrix).
 
 - **The worst-case polynomial-calculus degree is Θ(√N) for the planar shared-matching class.** A transfer from mod-three Tseitin gives the lower bound; a planar separator certificate gives the matching upper bound. Both the local Boolean carry encoding and guarded encoding have this order over the binary field. This is a proof-system limitation, not a time lower bound for arbitrary algorithms. [Proof and checks](research/16-polynomial-calculus.md).
 
