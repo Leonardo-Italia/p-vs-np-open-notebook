@@ -693,3 +693,93 @@ predicates on 1,225 ordered graph pairs and 480 seeded multipart
 unions, including a direct terminal edge, disconnected pieces,
 and the obstruction above. Both runs passed. These graph checks
 do not assert new numerical subset or physical-geometry results.
+
+
+## 10. A tree of two-terminal separators
+
+Let a supplied tree decomposition of the potential graph have
+adjacent bag intersections of size two. Assign every potential edge
+to exactly one bag containing it. Bag sizes need not be bounded.
+For a fixed actual support, label each directed tree edge
+\(i\to j\) by one bit: whether the component on the \(i\)-side
+contains a path between the two shared terminals. Label both
+directions independently. In each bag form a graph from its owned
+support and a virtual edge for every neighbor whose incoming bit is
+one. The virtual edges are only tests. Then:
+
+* The outgoing bit to neighbor \(j\) is the reachability of the
+  shared pair in the bag graph when the virtual edge supplied by
+  \(j\) is omitted. Even if several edges have the same endpoints,
+  omit only this source, not a real edge or another neighbor's edge.
+* The full support is planar if and only if all these augmented bag
+  graphs are planar.
+
+The bit rule follows by replacing the excursions of a path into
+other components by their two-terminal edges. Conversely each
+virtual edge can be replaced by an actual path; the resulting walk
+witnesses reachability. These recurrences have a unique assignment:
+each direction depends on the strict subcomponents on its own side.
+
+For necessity of planarity, retain one witnessing path per incoming
+virtual edge. The paths in distinct components are internally
+disjoint and meet the bag only at their endpoints by running
+intersection. Suppressing their internal vertices gives the
+augmented bag (parallel edges do not affect planarity).
+For sufficiency, remove a leaf. If its terminals are disconnected
+inside it, its components attach separately at single vertices;
+otherwise summarize it by an edge in the remaining tree, owned by
+its former neighbor. This preserves the other augmented bag graphs
+up to parallel edges, so induction gives a planar drawing of the
+compressed remainder. If the remainder *before* compression already
+connects the terminals, the leaf's augmented test includes the edge
+and allows it to be inserted alongside the summary edge. If the
+uncompressed remainder does not connect the terminals, delete the
+summary bridge and glue the planar leaf to the two disconnected
+sides at their respective vertices. This proves sufficiency without
+requiring a planar leaf to have the two terminals cofacial when no
+exterior path demands it.
+
+**Bounded-degree recognition with bag-local weights.** Assume every
+variable relevant to a cubic equality or mixed-sign pair row belongs
+to just one bag, and every such row is local to that bag. Mandatory
+pair rows need no weight restriction for their support. Let \(r\)
+be the largest rank of a bag's mixed-sign rows and \(\Delta\) the
+maximum degree of the decomposition tree. A bag with degree \(d\)
+can test its \(4^d\) incident bit tuples independently, using
+Section 7's enumeration of cancelled-row bases. This time the
+support must be **exact**, because the tuple requires both
+connectivity and disconnection. For a basis candidate, delete the
+span and test the cubic and basis equalities with \(w\ge1\).
+For each retained mixed row \(\ell\), check whether either
+\(\ell w\ge1\) or \(\ell w\le-1\) is feasible with the same constraints.
+Scaling positive weights shows that this is equivalent to being
+nonzero somewhere on that feasible set. If every row has such a
+witness, they can be made nonzero simultaneously: starting with a
+feasible vector, interpolate toward the next witness, choosing a
+rational point on the segment away from the finitely many parameter
+values that would zero a row already secured or the new row. A grid
+with more interior points than retained rows suffices at each step;
+its rational bit cost is polynomial. Thus each feasible candidate
+gives exactly the support that was tested; conversely the cancelled
+basis of any witness is among those tried.
+
+For each exact support, the bag accepts a tuple only if its full
+augmented graph is planar and its leave-one-neighbor-out tests
+produce the stipulated outgoing bits. A bottom-up tree DP keeps the
+feasible pair of bits at each parent interface and enforces agreement
+between neighbors. Combine the chosen local rational weights before
+minimizing the full energy. The resulting recognition bound is
+\(4^\Delta 2^{O(r^2)}\operatorname{poly}(N)\); no exponent on the
+number of bags is needed. This is for supplied decompositions and
+the stated bag-locality assumption, not arbitrary shared variables.
+No bounded-degree/rank decomposition of the earlier large benchmark
+families is claimed here.
+
+The bit-table DP was compared with checking full unions directly on
+360 seeded fixed-support and 200 seeded local-choice instances,
+plus both outcomes of the \(K_5-uv\) obstruction. The local-choice
+controls enumerate all combinations of explicitly supplied
+supports, so they check the tree composition rather than the
+rational LP. Two runs returned the same 215 and 183 acceptances in
+the two seeded sets and passed both obstruction controls. No
+physical corner count or numerical subset count is inferred.
