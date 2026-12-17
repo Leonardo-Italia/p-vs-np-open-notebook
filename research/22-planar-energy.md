@@ -437,3 +437,75 @@ In an independent review, exhaustive optimization agreed on 720 additional signe
 The known constructions are separation examples, not evidence that typical unrecovered instances have a planar energy graph. This algorithm does not count physical subsets. No general decision
 bound for all signed windows, separation of complexity classes,
 or Lean verification is claimed.
+
+## 6. Positive penalties enlarge the planar class
+
+The equal sum in Section 1 is not compulsory for **decision**. Give pivot
+test \(j\) a positive rational weight \(w_j\) and minimize
+\(U_w(x)=\sum_j w_j[\text{pivot }j\text{ is }2]\). Its zero set is exactly
+the old zero set, even when the positive minima differ. Apply the same
+Walsh expansion to each weighted summand and clear denominators before
+matching.
+
+For a **fixed** candidate planar graph \(H\) on the free bits and the
+reference, let \(M\) contain the coefficient rows for all cubic terms
+and all quadratic or homogenized linear terms outside \(H\). A suitable
+positive weighting exists exactly when
+\[
+                          M w=0,qquad w_j\ge1
+\]
+is feasible. To pass from \(w>0\), divide by its
+smallest coordinate. Exact rational linear feasibility is polynomial
+([Khachiyan](https://www.mathnet.ru/eng/dan42319)); it supplies a
+polynomial-bit-length feasible vector, so denominator clearing and
+weighted matching remain polynomial in bit complexity. Trying any
+polynomially enumerable list of candidate planar graphs also takes
+polynomial time. This does not find an arbitrary planar support or
+classify the instances for which none exists. With no certificate,
+return UNKNOWN, not INFEASIBLE.
+
+One cheap recognizable subcase changes just one **relative** weight.
+If an active nonconstant monomial has current coefficient \(c\) and
+row \(j\) contributes \(a\ne0\), cancellation requires
+\(w_j=1-c/a\) when the other weights are one. Test each such positive
+ratio, recompute *all* terms exactly, and check planarity. If the
+equal-weight test already fails, at least one currently active term
+must disappear for the modified test to pass: adding edges cannot make a
+nonplanar graph planar, and an active cubic cannot otherwise disappear.
+Thus the search is complete for changes to only one relative weight.
+It is not a general LP implementation. The [checks](parity/planar_reweight_checks.py)
+implement and replay this smaller search, including the negative controls.
+
+**Strict examples.** Keep the same six ordered scopes from Section 2
+but use masks \(2,0,0,0,0,0\). There are ten satisfying words. The
+equal-energy graph is \(K_5\), with interaction \(01\) receiving
+contributions \(-1,+1,+1\) in the normalization of Section 2. Doubling
+the first penalty cancels \(01\) and keeps all other pairs nonzero,
+leaving \(K_5-01\), a planar triangular bipyramid. For a negative
+control use all ten lexicographically ordered triples of
+\(0,1,2,3,4\), with masks \(1,0,3,1,3,2,0,3,0,3\).
+The graph again goes from \(K_5\) to \(K_5-01\) by doubling the third
+penalty. Exhausting the 32 assignments proves there are no zero-energy
+words. Both controls were recovered from shuffled compiled numbers
+before the final drawing; their weighted minima were zero and one.
+
+For an unbounded strict family, attach a copy of the positive control
+to a single grid vertex of the construction in Section 3, with four
+new names. The original signed windows are unchanged. The control can
+extend either shared bit by complement symmetry, so on the positive
+instances every old solution still extends and the frontier lower
+bound persists. The negative mesh is still negative. The raw
+equal-weight graph contains \(K_5\) and the reweighted graph is a
+one-vertex sum of two planar graphs. The occurrence and distinct
+incidence conditions are inherited: only the shared vertex gains
+incidences, while each of the four fresh columns has at least two
+window incidences confined to the new part. Section 2 therefore still
+applies. Grid evidence here is at the recovered-equation level: the two 585-bit
+meshes had minima zero and one. No new final physical drawing was run.
+On 600 small signed systems, 524 passed the equal-weight test, 40 more
+passed the one-relative-weight search, and 36 received no certificate.
+An independent literal-level enumeration matched every accepted minimum.
+
+~~~sh
+python3 research/parity/planar_reweight_checks.py
+~~~
