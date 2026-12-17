@@ -275,3 +275,20 @@ also checks the matching and recomputes two-page nesting directly
 on the final cycle. These counts describe finite checks, not a
 general witness-counting result. No Lean verification or resolution
 of P versus NP is claimed.
+
+### Counting packet lifts instead of only observable choices
+
+The binary frontier decides existence. It does not by itself count assignments of the **decoded packet tables**, because the full trit eliminated at each window has two codes for zero and one for each other residue. A bit vector with its pivots fixed still has a nonuniform multiplicity. On the positive control with seven windows the seven observable Boolean vectors give **54** packet assignments, so no constant lift multiplier can work even at this size. Here a packet assignment includes a value for every packet of the tables returned by the reader. These are **not** counts of subsets of the final weights: the reader has already projected away internal cell choices and private wires.
+
+For each window in (1), fix three incoming bits x,y,z (using z here for the third x-type bit, not for the pivot). If the unique binary pivot has field value 2, the weight of the local choice is zero. Otherwise the number of auxiliary codes is two if the first two signed terms sum to zero modulo three, and one otherwise. Multiply these weights around the cycle. This can be evaluated by multiplying four-by-four integer transfer matrices on consecutive bit-pair states in order 00,01,10,11, taking the trace for closure. A matrix entry from ab to bc is precisely that local weight; entries not of that form are zero. With A, B and C as in Section 3, the weighted block A is
+
+    8  0  0  0
+    0  1  2  0
+    0  0  2  0
+    0  1  3  1
+
+Its characteristic polynomial is (t−8)(t−2)(t−1)². Direct multiplication gives tr(A^q C) = 12, 54, 226, 1246 for q=0,1,2,3; these four values and the Cayley–Hamilton recurrence give **2^(3q+1) + 2^(q+5) − 4q − 22** for all q≥1. For the negative controls the Boolean transfer already excludes a closed path, so the weighted trace is zero.
+
+The [packet counter](parity/window_packet_count.py) recovers the order from the weights, but uses that order **only as a schedule**. It does not use existential lifts to count. Substitute each singleton directly into every table in which it appears; do not join all those tables just to remove a fixed value. Then use ordinary [sum-product bucket elimination](https://doi.org/10.1016/S0004-3702(99)00059-4) on the original decoded tables, first the nonfree binary pivots, then the auxiliary packets of size four, then the retained bits in the recovered cycle order. After fixing the singleton packets, a pivot interacts only with its own auxiliary and one retained bit, so its bucket has at most 16 assignments. An auxiliary interacts with the three neighboring retained bits, for at most 32 assignments. The remaining factors have three consecutive bits in scope. Successively eliminating bits in cycle order leaves at most the two next and two wraparound neighboring bits in a bucket with the current bit, again at most 32 assignments. Intermediate integers have polynomial bit length since the count is bounded by the product of domain sizes. The routine works with arbitrary decoded tables and returns no count when its chosen bucket exceeds a cap; the constant bound is specific to these recognized windows.
+
+The [checks](parity/window_packet_count_checks.py) compare 700 small table systems against direct enumeration, and the recovered transfer formula through 76 windows (q=24). Before planar drawing the weight reader returns the same counts with a 32-assignment peak on the checked signed-window inputs. On the positive final 31,575,030-weight control it returns 54 with the same peak. No physical subset count or complexity result for arbitrary packet systems is claimed.
