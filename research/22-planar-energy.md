@@ -633,3 +633,63 @@ solutions per copy have each common bit, so the glued system
 has \(2\cdot 5^q\) distinct observable solutions. This is
 not a count of physical subsets; no new final-weight run is
 claimed.
+
+
+## 9. Two shared terminals: planarity needs a boundary condition
+
+Suppose the potential graph is supplied as edge-disjoint pieces
+\(G_i\) whose vertex sets intersect only in the same terminals \(u,v\).
+Include both terminals in every piece, even if isolated, and assign
+the original pair \(uv\), if any, to just one piece. Use the actual
+support \(H_i\subseteq G_i\) after cancellations. Define three local
+predicates:
+
+* **P:** \(H_i\) is planar.
+* **C:** \(H_i+uv\) is planar (adding an already present edge does
+  nothing). The added edge here is a planarity test, not an energy term.
+* **D:** \(H_i\) is planar and \(u,v\) are disconnected in \(H_i\).
+
+The union is planar exactly when **all pieces pass C**, or **one
+designated piece passes P and all others pass D**. To see necessity,
+if two or more pieces join the terminals by paths, for each piece
+there is an external \(u\)-\(v\) path. In a planar drawing, retaining
+that path and suppressing its internal vertices provides the extra
+edge for C. If at most one piece connects the terminals, choose it
+as the designated piece (or choose any if none connects). For
+sufficiency of the first case, a planar drawing with an outer face
+incident to the edge \(uv\) lets each piece be drawn in its own
+closed disk touching the other disks only at the two terminals.
+Keep only the original edges when gluing. In the second case, every
+connected component of a nondesignated piece attaches at at most
+one vertex, so ordinary one-vertex gluing suffices.
+
+Separate planarity is not enough: \(K_5-uv\) is planar, as is a
+length-two \(u\)-\(v\) path with new interior vertex, but together
+they contain a subdivision of \(K_5\). Conversely \(K_5-uv\) can be
+glued to any planar piece that does not connect the terminals; making
+C compulsory everywhere would reject such examples.
+
+**Exact recognition with local ranks.** In Section 8, group variables
+by cubic-row supports and by the union of mixed-sign edge-row
+supports *within each piece*, now including even originally planar
+pieces: C or D can still impose constraints on them. A piece with
+no mixed-sign rows is tested directly. For each of the at most
+\(k+1\) choices of predicates (all C, or the designation of one of
+\(k\) pieces) use Section 7's basis and positive LP search, separately
+in each resulting variable component. Each predicate is preserved
+by edge deletion, so the LP's additional cancellations are harmless;
+the exact cancelled-row basis of any witness again proves
+completeness. Shared algebraic variables still must be grouped even
+if the geometrical pieces meet only at \(u,v\). With \(r_{\max}\) the
+maximum local rank in this grouping, the cost is
+\((k+1)2^{O(r_{\max}^2)}\operatorname{poly}(N)\). Reassemble the
+positive rational weights before minimizing the full energy.
+
+This handles one supplied family around a common pair, not
+arbitrary interacting separators, and makes no claim that the
+benchmark families admit this decomposition at bounded local rank.
+A small control compared direct union planarity against the three
+predicates on 1,225 ordered graph pairs and 480 seeded multipart
+unions, including a direct terminal edge, disconnected pieces,
+and the obstruction above. Both runs passed. These graph checks
+do not assert new numerical subset or physical-geometry results.
