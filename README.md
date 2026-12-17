@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **Cancellation exposes a polynomial decision class beyond bounded-width signed windows.** After recovering the equations from the weights, sum the violation indicators and check whether their remaining interactions are quadratic and planar. The classical planar Ising matching method then decides existence, even on constructed families whose frontier width grows in every systematic basis. [Note 22](research/22-planar-energy.md).
+
 - **Mod-three certificates extend beyond the specified cubic compiler image.** A weights-only procedure learns additive constraints on groups of wires. It decides a polynomially recognizable family, including nonlinear residue encodings where individual-bit affine equalities give no obstruction on the tested projections. Unrestricted filters still leave an NP-hard problem under the local exactness and marginal-consistency promises. [Note 19](research/19-residue-packets.md).
 
 - **A mod-three contradiction can be recovered from the weights on the specified compiler image.** A polynomial-time procedure recovers a checkable certificate for the Tseitin family of Note 16 without source labels or a placement trace. This does not decide the general NP-complete class. [Note 18](research/18-blind-mod-three.md).

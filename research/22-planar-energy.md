@@ -1,0 +1,439 @@
+# Deciding signed windows by cancellation and planar matching
+
+Based on
+[ab72c2727744bfbb6e00a3b29c362d2d0211b4b5](https://github.com/Leonardo-Italia/p-vs-np-open-notebook/tree/ab72c2727744bfbb6e00a3b29c362d2d0211b4b5).
+
+**Question and scope.** The consecutive triples on one cycle in
+[Note 21](21-signed-windows.md) already give width four. We keep
+its signed ternary window equation and private binary pivot, allowing
+**arbitrary overlap of triples**. The answer concerns existence only.
+
+**Theorem.** The test in Section 1 recognizes a polynomial-time decision
+class from the final weights. It includes systems of signed not-all-equal
+(NAE) windows whose graph of pair interactions is planar **after algebraic
+cancellation**. The graph of pairs occurring together can be nonplanar.
+There are connected positive and negative examples with all the physical
+promises of Note 21, parameter \(r\) unbounded, \(N=O(r^4)\) final weights,
+and defect \(k=2r^2+4r+5\). On this family:
+
+* The pre-cancellation graph has a \(K_{\sqrt r,\sqrt r}\) minor even
+  on a minimally inconsistent subsystem of the negative example.
+* The widths of Notes 20 and 21 are \(\Omega(r)\) for **every** column
+  order and, in Note 21, every systematic basis. In the recovered free
+  variables of the positive example every order has a cut with
+  \(2^{\Omega(r)}\) distinct nonempty suffix languages.
+* The projected 2-CNF and unit-arc flow representations specified below
+  fail on the positive side. To use the support-two branching rule of
+  Note 17 after any systematic elimination requires fixing
+  \(\Omega(r^2)\) free coordinates.
+
+The planar optimization is classical. The claims here concern the
+observable cancellation criterion, its physical realization and the
+simultaneous separations. Planarity of the physical column graph alone
+does not imply the criterion.
+
+## 1. An observable test
+
+Use the exact reader and full-image projections of
+[Note 19](19-residue-packets.md) and the deterministic binary
+parametrization [systematic](parity/window_decide.py) of Note 21.
+It returns free bits \(x\) and one affine expression
+\(z_p=b_p-\sum_j a_{pj}x_j\) over \(\mathbb F_3\) for each pivot.
+Inconsistent field equations and empty tables are immediate negative
+cases. Require at most three free bits per expression. Failed recognition
+yields UNKNOWN.
+
+Let \(U(x)\) count pivots evaluating to 2, as an ordinary integer.
+Expand **eight times** each such indicator in spins \(s_j=(-1)^{x_j}\).
+For a forbidden tuple \(v\) on \(D\), add
+\[
+       2^{3-|D|}\prod_{j\in D}(1+(-1)^{v_j}s_j).
+\]
+Summing over the forbidden tuples gives the exact expansion, including
+constant rows. Collect coefficients globally. Require all cubic terms
+to vanish. Replace each linear term \(c_i s_i\) by \(c_i s_i s_*\) with
+one common reference spin. A global flip lets us set \(s_*=1\).
+Retain an edge for each **nonzero** pair coefficient \(J_e\).
+Require the resulting graph to be planar, including the reference.
+All these checks and an embedding are computable in polynomial time.
+
+An edge prefers bit XOR \(\beta_e=[J_e>0]\). With \(C\) the constant
+coefficient, we have
+\[
+ 8U=C-\sum_e |J_e|+2\sum_e |J_e|[x_i\mathbin\oplus x_j\ne\beta_e].
+\]
+Minimize the last sum separately on each connected component.
+In a plane embedding mark the faces where the preferred XORs sum
+to one modulo two around the boundary, including the outside face.
+Bridges count twice. The edges whose preferences are reversed
+must have exactly these odd vertices in the dual. Conversely this
+condition makes the adjusted XORs sum to zero on every face, hence
+on every simple cycle by adding the enclosed face boundaries.
+Integrating on a spanning tree therefore gives consistent bits.
+
+Pair the odd vertices by a minimum-weight perfect matching in their
+shortest-path metric in the dual. Take the symmetric difference of
+the paths. Its cost is at most the matching cost. Any feasible edge
+set decomposes into trails pairing the odd vertices and closed trails
+by pairing edge ends at each vertex except one end at each odd vertex.
+Thus it costs at least the matching optimum. Dual loops can be ignored
+and only a lightest parallel edge is needed. An empty odd set costs zero.
+
+The answer is YES exactly when the resulting minimum of \(U\) is zero.
+Recover the pivot choices and undo the lifts of Notes 19–21, checking
+the packet tables. The solver checks the energy identity too.
+A negative decision is verifiable by replay. For \(k\) free bits there
+are at most \(k+1\) vertices, linearly many edges and faces in the
+simplified plane graph, and \(O(k^2)\) metric entries. The graph phase
+takes \(O((k+1)^3)\) arithmetic operations with ordinary shortest paths
+and a [cubic weighted matching implementation](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.max_weight_matching.html), in addition to polynomial
+preprocessing. The weights are polynomially bounded integers.
+
+For context see [Moret on planar NAE3SAT](https://doi.org/10.1145/49097.49099)
+and [Barahona, Section 3](https://doi.org/10.1088/0305-4470/15/10/028).
+The algorithm uses the planar Ising ground-state argument above.
+Primary algorithm references include
+[Chiba et al. on embedding](https://doi.org/10.1016/0022-0000(85)90004-2)
+and [Edmonds and Johnson, Section 3 on odd vertices and matching](https://web.eecs.umich.edu/~pettie/matching/Edmonds-Johnson-chinese-postman.pdf).
+
+## 2. Windows, realization and a six-row control
+
+Write \(N(a,b,c)\) for the constraint that the three indicated literals
+are not all equal. Take one fresh binary \(z\) per constraint and set
+\[
+                        a+b+c+z=2\pmod 3.
+\]
+Since the integer total is between zero and four, it must equal two.
+Consequently \(z\) is unique when the triple is NAE. The violation
+indicator on literal spins \(A,B,C'\) is
+\((1+AB+BC'+C'A)/4\). The graph test of Section 1 automatically accounts
+for opposite signs on a shared pair.
+
+**From and back to weights.** For each ordered triple with underlying
+variables \(x,y,w\), signs \(s_i\in\{1,-1\}\), and \(b\) negative
+signs, use one unrestricted trit \(t\). Use the first row once and
+the second twice, as in Note 21,
+\[
+ s_1x+s_2y-t=0,\qquad t+s_3w+z=2-b \quad(\bmod 3).
+\]
+Use filtered linear differences for bits and an unfiltered difference
+for \(t\). The construction uses triples on distinct names and
+pairwise distinct incidence signatures. Each original variable appears
+at least twice and has at least three uses counting the repeated row.
+Each \(z\) has two uses, each \(t\) three. In the lists below the
+signatures can also be checked as follows. Each private \(t\) sees
+both rows of its own window, each \(z\) only the repeated row.
+Two original names could coincide in incidence only if always
+paired in the first two positions. The displayed lists exclude that
+case, including at the grid boundary.
+
+These are the hypotheses of [Note 20, Section 5](20-packet-trellis.md)
+and the local proof of Note 21, Section 2, which do not require a cyclic
+overlap pattern. In brief, the two opposite mixers give separate
+tables and double the use counts. The full difference covers every
+residue, so every local bit and trit code survives. An identity on
+each triple descends to a function of the trit. The mixed second
+difference on the two bits forces that function to be affine,
+recovering precisely the indicated row up to scaling. Quotienting the
+full trit lines is substitution of the first rows into the second.
+Singleton pins contribute zero. The resulting \(z\) columns form
+an identity matrix. The other columns have distinct incident window
+sets and at least two entries, so no proportional pair or zero column
+is removed. The \(z\) bits have four mixer incidences each, the
+others at least six. The reader therefore picks exactly the \(z\)'s
+as pivots. Field consistency is automatic. All the width claims
+below concern this residual representation before a further algorithm
+is chosen.
+
+The drawing, induced-pattern inverses and matching expansion are
+unchanged. For \(m\) windows we have \(O(m)\) positions before drawing
+and \(N=O(m^2)\) afterwards, with distinct strict two-bit weights,
+one selector cycle, alternating target \(2(2^N-1)/3\), and a planar
+bipartite subcubic union with common edges a matching. Neither a
+drawing nor a list of triples enters the reader.
+
+**Control.** Use the ordered scopes below, in order. A mask complements
+the positions indicated by its three bits, high bit first.
+
+| Scope | 012 | 013 | 014 | 023 | 024 | 134 |
+|---|---:|---:|---:|---:|---:|---:|
+| Positive | 0 | 0 | 0 | 3 | 3 | 0 |
+| Negative | 0 | 2 | 2 | 3 | 3 | 0 |
+
+Both pair graphs are \(K_5\). After summing coefficients they have
+eight and six edges respectively. Enumerating the 32 words gives
+eight solutions and none. Deleting any negative row gives a solution.
+For later use split variable 0 into two ports, using a separate name
+5 only in the first row. Equal ports restore the table above.
+Unequal ports give eight and six solutions respectively, by enumerating
+64 words. With the edge \(05\) added the simplified graphs are
+subgraphs of the union of the cliques on \(0125\) and \(1234\)
+along edge \(12\). They admit a plane drawing with 0 and 5 on a
+common face. These finite claims are checked in the accompanying code.
+
+## 3. A connected family with a nonplanar obstruction
+
+Let \(h\ge2\) be even and \(r=h^2\). Take an \((r+1)\)-by-\((r+1)\)
+grid of bits \(g_{ij}\) indexed from zero. Use these windows.
+
+1. In each square let \(A,B,C,D\) be the top left, top right, bottom
+   right and bottom left corners. Introduce its own center bit \(t\)
+   and use the three windows
+   \[
+                N(t,A,B),\quad N(t,B,D),\quad N(t,D,A).
+   \]
+   They are equivalent to \(t\) being the complement of the majority
+   of the rim \(A,B,D\). In every square except the last row of
+   squares, also use \(N(B,C,D)\).
+2. For each \(0\le j<r\), write \(L=g_{r,j},R=g_{r,j+1}\) and
+   \(d=g_{0,j\bmod h}\). With fresh \(a,b\) use
+   \[
+    N(L,a,b),\quad N(\neg R,a,d),\quad
+    N(R,\neg b,d),\quad N(\neg a,b,d).
+   \]
+3. Use the six split control windows of Section 2 with port 0 at
+   \(g_{r,0}\), port 5 at \(g_{r,r}\), and four fresh bits 1 through 4.
+
+There are \(n=2r^2+4r+5\) free bits and \(m=4r^2+3r+6\) pivots.
+All triple scopes are distinct. Each rim name in a wheel appears
+once in the third position and once in the second, and each center
+meets three different rim pairs. The only corner outside all wheels
+is the bottom right, used twice in a link and once in the control.
+The lists also distinguish the link and control names. This verifies
+the occurrence conditions of Section 2. The window graph is connected.
+Each nonpivot and the incident
+pivots form a minimal dependence of the residual column matrix.
+Those supports cover all columns and overlap connectedly,
+so the residual matroid itself is connected. Its nullity is \(n\).
+
+**Cancellation.** Four times the sum of the four link violations is
+\[
+               4+(s_L-s_R)(s_a+s_b).
+\]
+Thus the link enforces \(L\ne R,\ a=b=R\), with \(d\) arbitrary.
+The interactions with \(d\) disappear exactly. The graph left
+from each link consists of two length-two paths parallel to the
+bottom edge. The square interactions fit in the two triangles
+separated by \(BD\), with \(t\) in the first triangle. Embed the
+split control outside along the two bottom endpoints using Section 2.
+Hence the energy graph is planar in both cases.
+
+The bottom row alternates and its endpoints agree. The negative
+control fails. On the positive side assign the upper \(r\) rows as
+follows. Color their grid vertices by \(i-j\bmod 3\).
+Each of \(A,B,D\) and \(B,C,D\) has all three colors.
+Choose one color arbitrarily variable, setting the two others
+constantly to opposite bits. Each variable-color vertex can be
+set **independently**. All required \(N(B,C,D)\) hold and all
+centers extend uniquely. The bottom links allow every top assignment.
+Either common port value is possible by complement symmetry.
+
+**A large minimal negative subsystem.** Keep just the \(4r\) link
+windows and the six negative control windows. Deleting a control row
+permits equal ports. Deleting any single link window permits equal
+ends in that link, with some choice of \(d\), by the 32-entry
+link truth table. All other links ignore that value. One equality
+instead of an inequality makes the ports different, which the split
+control accepts. Complementation supplies either orientation. This
+proves minimality at the window level, without counting replicated
+physical triples as separate demands.
+
+Even this subsystem's graph of pairs contains a \(K_{h,h}\) minor.
+Use the \(h\) distinct top bits \(d\) on one side. On the other
+side group the first \(r\) bottom vertices by consecutive blocks
+of \(h\), adjoining to each vertex its outgoing link's \(a\).
+Within each block these sets connect through the links.
+Each block touches every \(d\) via the second window of a link.
+The branch sets are disjoint. This also gives unbounded treewidth
+by contracting \(h-1\) independent edges of the complete bipartite
+minor to obtain a clique of size \(h+1\). In particular this use of
+planar matching does not assume planarity of the input triple graph.
+Each link is individually simplifiable. The separation below uses
+the two-dimensional part that survives those simplifications.
+
+## 4. Where the earlier explanations fail
+
+### Actual suffixes, and basis-independent width
+
+On the positive side order all observable coordinates (free bits and
+pivots) arbitrarily. Put \(s=r-2\). Cut immediately after half of the \(s^2\)
+grid bits with \(0\le i,j<s\) have appeared. At least \(s/2\)
+horizontal or vertical edges of this inner grid cross. Indeed each
+mixed row gives a crossing, and if fewer than half the rows are mixed,
+there is both a full prefix row and a full suffix row, so every
+column gives a crossing.
+
+Each crossing edge belongs to a wheel whose entire rim lies above
+the alternating bottom row by the choice of the inner grid. Mark the endpoint on the
+side opposite the center \(t\) of that wheel. It exists uniquely for
+the edge since its ends are separated. At most four edges mark one
+vertex. Keep distinct marks in the most frequent of the three colors,
+at least \(s/24\) vertices. For any assignment on these vertices
+use the coloring construction of Section 3, fixing all other bits
+of their color arbitrarily. In each selected wheel the other two
+rim bits are opposite constants. Thus the center across the cut
+must be the complement of the marked bit. Each word extends, while
+splicing the prefix for one word to the suffix for a different word
+violates a wheel. The same argument works with all pivots projected
+away in the recovered free coordinates. Consequently every such order
+has at least \(2^{s/24}\) distinct nonempty suffix languages at a cut.
+This bounds explicit states distinguishing completions. It is not
+a time lower bound for a decision algorithm.
+
+For the field rank width of Note 20, prefixes having the same residual
+sum have identical suffix languages. At this cut there are at most
+\(3^\lambda\) linearly completable sums, where \(\lambda\) is the
+intersection dimension of the two column spans. Thus the maximum
+rank width of any order is at least \(s/(24\log_2 3)\).
+The negative system changes only coefficients in the six control
+rows. For a fixed partition, deleting these rows can reduce the rank
+of each part by at most six. The total rank stays \(m\) on both
+systems. Hence the negative width loses at most twelve.
+
+Now use **any** systematic choice of pivot columns and any order of
+its free coordinates, of frontier width \(u\) in the sense of Note 21.
+Order the full columns by inserting constant pivots first and each
+other pivot immediately after its last free argument. The fundamental
+kernel vectors, one per free coordinate with its induced pivot
+changes, form a basis. At any cut, only vectors of the previous live
+coordinates and possibly the currently inserted free bit can be
+split. Future coordinates have no pivot already inserted. The sum
+map on one side of the kernel is onto the two-span intersection and
+annihilates unsplit vectors. Thus \(\lambda\le u+1\) everywhere in
+this induced order. Both signs therefore require \(u=\Omega(r)\)
+even with optimized elimination and order.
+
+### Support two after branching
+
+The following addresses exactly the affine filtering rule of
+[Note 17](17-decoding-the-compiler.md). Suppose one fixes \(b\)
+free coordinates of any systematic parametrization so that every
+pivot has at most two remaining arguments. The \(n-b\) remaining
+homogeneous kernel basis vectors have total Hamming weight at most
+\(2(n+m)\), by counting at each coordinate. We give a lower bound
+in the original coordinates of the same kernel.
+
+Let \(I\) be the \((r-2)^2\) grid vertices with both indices from
+1 to \(r-2\). A word nonzero at \(v\in I\) has weight at least nine.
+The three incident wheels pair the six distinct neighbors around
+\(v\). For a pair \(a,b'\) and its center \(t\), count the nonzero
+entries among the center and its three pivot changes, up to signs,
+\[
+                  t,\quad t+v+a,\quad t+v+b',\quad t+a+b'.
+\]
+If \(c\) of the two neighbors are nonzero, the count is at least
+\(2-c/2\). With zero or one nonzero neighbor, no value among
+\(0,v+a,v+b',a+b'\) occurs three times. With two, the four cannot
+all coincide since \(v\ne0\) in characteristic three.
+The three other triangles incident to \(v\) pair the same neighbors
+in the other direction. With \(s\) nonzero neighbors they supply
+at least \(\max(0,3-s)\) nonzero pivots. Including the neighbors
+and \(v\) gives at least \(1+s+6-s/2+\max(0,3-s)\), rounded up.
+
+A word zero throughout \(I\) but nonzero at any center with its rim
+in \(I\) has weight at least four. All other words under consideration
+lie in a subspace of dimension at most
+\(D=n-|I|-(r-3)^2=14r-8\), since the original free coordinates
+determine all pivots. At least \(|I|-b\) of the remaining vectors
+are nonzero somewhere in \(I\), by projecting the full kernel basis
+onto \(I\) and deleting \(b\) vectors. At most \(D\) independent
+vectors can escape both estimates. Hence
+\[
+ 2(n+m)\ \ge\ 4(n-b-D)+5(|I|-b),\qquad
+             b\ \ge\ (r^2-74r+50)/9 .
+\]
+This asymptotic bound allows arbitrary pivot choice. It concerns
+support reduction by fixing free coordinates, prior to any
+additional logical inferences.
+
+### Projections of the feasible relation
+
+In the top left wheel the corner \(A=g_{00}\) is used in no
+\(N(B,C,D)\) triangle. Bits \(B,D\) have distinct colors and can
+take any prescribed pair by making one color variable and fixing
+the other appropriately. Then set \(A\) independently, updating
+its center and any affected link choices. Thus every rim word occurs.
+The projection on \(t,A,B\) is exactly NAE. The majority of
+\(100,010,001\) is forbidden, whereas every 2-CNF is closed under
+majority (two falsified literals would be simultaneously false
+in at least one input). Projection preserves this property.
+
+Fixing \(t=0\), the three private pivots on the wheel project to
+\(000,011,101,110\), the even-parity relation. It cannot be an
+integer-flow projection with one unit arc per designated bit, even
+allowing hidden arcs with finite integral bounds, fixed vertex
+balances, relabeling and complements as in Note 21. Pinning an arc
+just fixes its bounds. At a lift of \(000\), draw an arrow \(i\to j\)
+when hidden residual arcs lead from the head of designated arc \(i\)
+to the tail of \(j\). Each feasible pair gives a residual circulation
+by subtracting the baseline. Decomposing it into simple cycles must
+put both arcs in one cycle, since a singleton is forbidden. Thus both
+directions exist for every pair. Follow the three arrows around a
+triangle and concatenate their paths with the designated arcs.
+Split the resulting walk at repeated vertices. Its three visible
+arcs must either include a singleton cycle in the visible projection
+or lie together on one simple cycle. Augmenting that cycle gives
+forbidden weight one or three. This excludes the specified model,
+including direct balances. It does not exclude other reductions to
+flows or satisfiability.
+
+## 5. Reproduction and limits
+
+The [decision procedure](parity/planar_energy.py) and [tests](parity/planar_energy_checks.py)
+are included. Run from the repository root. The original runs used Python
+3.12.14 and NetworkX 3.7 with assertions. The physical tests can take
+several minutes each.
+
+~~~sh
+python3 research/parity/planar_energy_checks.py --grid-weights
+python3 research/parity/planar_energy_checks.py --physical both
+~~~
+
+The first Python command includes the finite tests. Omit its flag
+to skip the two pre-drawing grid reads. Run the second with yes or
+no in place of both to generate a single control. For another list
+use the ordinary Note 21 file format, with \(N\) on the first line
+and one hexadecimal integer with prefix 0x or two bit positions per
+line, then run
+
+~~~sh
+python3 research/parity/planar_energy.py weights.txt
+~~~
+
+**Finite evidence.** On 800 small systems the checks compared every
+assignment's violation count with its expansion. The accepted minima
+agreed with exhaustive search, with 366 zeros and 277 positive minima.
+The other 157 systems had a cubic term or a nonplanar interaction graph.
+The checks also cover link truth tables, the local ternary weight bound,
+40 tests of distinct completions under random orders and the split
+control embeddings. At \(r=16\) the 581-bit grid with 1,078 tests
+gave minima zero and one. At \(r=4\) shuffled names and triples
+gave 96,186 positions before drawing on each side. The reader
+recovered 53 free bits, 82 pivot rows and Note 21 width 26.
+Both signs gave the expected decision.
+
+**Final physical evidence.** These are the two six-window controls
+of Section 2, with 7,074 columns each before drawing. Only the length
+and a reversed, shifted stream of final set-bit pairs enter the reader.
+The test independently checks the matching and two-page nesting on
+the final cycle, field marginals, and all \(2^{11}\) choices of the
+binary packets by intersecting available trit codes in the decoded
+tables. The last two columns count distinct feasible binary choices
+and assignments of the decoded packet tables, respectively.
+
+| Control | Final \(N\) | Pair edges before / after | Minimum \(U\) | Binary | Packets |
+|---|---:|---:|---:|---:|---:|
+| Positive | 23,408,526 | 10 / 8 | 0 | 8 | 30 |
+| Negative | 23,398,254 | 10 / 6 | 1 | 0 | 0 |
+
+The positive assignment lifts to 8,505,983 selected weights and passes
+exact packed addition. Even on this small control, fixing the sixth
+pivot to zero and projecting onto bit 0 and the fourth and fifth
+pivots gives the odd-parity relation, equivalent by complementation
+to the flow obstruction above. The large grids were not run through
+the final drawing. Their inclusion follows from the construction.
+In an independent review, exhaustive optimization agreed on 720 additional signed planar graphs, including bridges, repeated weights and frustrated cycles. Exhaustive enumeration of the 39,366 local field words confirmed the minimum Hamming weight of nine in Section 4.
+
+The known constructions are separation examples, not evidence that typical unrecovered instances have a planar energy graph. This algorithm does not count physical subsets. No general decision
+bound for all signed windows, separation of complexity classes,
+or Lean verification is claimed.
