@@ -1,0 +1,277 @@
+# Signed windows beyond unit-arc balances
+
+This note extends [Note 20](20-packet-trellis.md). No construction data are supplied to the solver.
+
+**Theorem.** After the exact weight reader and full-image eliminations of
+[Note 19](19-residue-packets.md), suppose each remaining packet has two
+distinct contributions in the quotient. There is a computable width
+\(u\le k\) giving decision in \(2^u\operatorname{poly}(N)\) time and
+space. For a connected family with \(2r\) binary choices and arbitrary
+signs and charges below, \(k=r\) and \(u=4\). This includes SAT and UNSAT
+pairs of unbounded size differing in one charge. Both pass the field
+and normalized marginal tests. Every SAT member of these pairs has a
+four-coordinate projection impossible for integer flows, even allowing
+auxiliary arcs. The comparison concerns representations of the feasible
+choices. It does not preclude a different reduction for decision.
+
+## 1. An observable binary frontier
+
+Use the canonical reader, local exactness test, quotient \(H\) and
+reverse lifts of Notes 19–20. In each surviving set write the two
+values as \(0,v_j\), saving a word for each. We must solve
+\(\sum_j v_j t_j=h\bmod H\) over \(\mathbb F_3\) with \(t_j\) binary.
+Select pivot columns greedily by increasing number of incident
+pruned factor indices, counting copies and breaking ties by packet
+index. Keep a column exactly when independent of those already kept.
+Test the target in the resulting span. In basis coordinates every
+pivot bit is prescribed by
+\[
+              t_p=b_p-\sum_{j\in F} A_{pj}t_j ,
+\]
+where \(F\) is the set of nonpivots. There are \(|F|=k\) such free
+bits by the definition of defect. Each right side must avoid \(2\).
+
+Form a graph on \(F\) by joining two bits if both occur with nonzero
+coefficient in at least two pivot rows. If degrees are at most two,
+walk each path or cycle contiguously, choosing an endpoint on a path.
+The implementation takes a remaining vertex of least degree to start,
+breaking all ties by index. Otherwise use increasing packet index.
+This is a deterministic order heuristic. The bound uses its actual
+width and requires no promise on optimality.
+
+After a prefix keep only assignments on its bits still used in a
+row meeting the suffix. Let \(u\) be their maximum number of bits.
+Check constant rows initially. At each step try the next bit both
+ways, check every row ending here, forget expired bits and merge
+equal keys. Inductively the table is exactly the projection of the
+prefix assignments passing the finished tests. All values required
+by a newly finished test are present, and any extension of one
+history extends every history with the same key. At the end use
+backpointers, compute the pivots, then lift as in Note 20.
+This proves the bound, including an empty remainder. Elimination,
+order recovery and measuring \(u\) are polynomial. The implementation
+allows \(2^u\le1+\sum_j |D_j|\) over all pruned domains by default.
+Unrecognized structure or an exceeded budget gives UNKNOWN. The
+proof applies at any budget. A negative decision is checked by replay.
+
+## 2. Connected systems recovered from weights
+
+For \(r\ge5\) take binary \(x_i,z_i\) with cyclic indices.
+Each row uses a three-bit mask \(m_i\) and a charge \(b_i\in\mathbb F_3\).
+Write \(L(x)=x\) at mask zero and \(1-x\) at mask one, taking the
+mask in descending bit order. Require
+\[
+ L_{i0}(x_i)+L_{i1}(x_{i+1})+L_{i2}(x_{i+2})+z_i=b_i
+                    \pmod 3 .                                      \tag{1}
+\]
+
+**Physical realization.** Use the filtered linear differences of
+Note 20, Sections 5–6. In row \(i\) put \(s_j=(-1)^{m_{ij}}\) and
+introduce one full trit \(a_i\). Use the first triple once and the
+second twice, with distinct row indices,
+\[
+ s_0 x_i+s_1 x_{i+1}-a_i=0,\qquad
+ a_i+s_2x_{i+2}+z_i=b_i-|m_i|_1 .
+\]
+The \(x,z\) names have second bit filtered to zero. The \(a\) names
+are unfiltered bit differences. Each \(x\) occurs four times, each
+\(z\) twice and each \(a\) three times. The incident index sets
+are distinct within each type by the window positions. The two
+orientations of each mixer double these counts. Thus the occurrence,
+alias and private join conditions proved in Note 20 apply. This gives
+one selector cycle, alternating target \(2(2^N-1)/3\), planar
+bipartite subcubic union and common edges forming a matching,
+with \(N=O(r^2)\). Only the final list of weights or their two
+set-bit positions is needed.
+
+Each triple has two free bits and one full trit. Every bit value
+and every trit code projects locally. Any additive identity descends
+to a function on the trit because codes for the same residue are interchangeable.
+Its mixed second difference in the bits must vanish. Up to
+complementing bits, this is \(f(t)-2f(t+1)+f(t+2)=0\), so the
+function is affine. Varying the bits then fixes their coefficients
+up to the common multiplier of the displayed row. Hence the local
+test is exact and the auxiliary packets supply full lines.
+Eliminating those lines and the filtered singletons leaves precisely
+the column dependencies and affine conditions of (1), by substituting
+the first triple into the second. In particular the columns of \(z_i\)
+are a basis \(e_i\), and each \(x_i\) has nonzero entries on
+\(e_{i-2},e_{i-1},e_i\) only. None are zero or parallel, so no bit
+can vanish earlier and no pair fills its two-dimensional span.
+
+Each \(x_i\) and its three basis columns form a minimal dependence.
+These supports overlap around the cycle and cover all columns, so
+every nontrivial partition splits a minimal dependence. This proves
+connectedness even of the residual matroid. The decoded incidence
+graph is connected as well. The field equations always have a solution
+by choosing \(x\) arbitrarily and computing \(z,a\). They also have
+normalized field marginals. Use the binary field values as masses at
+one, and a point mass on a code for each auxiliary value. At every
+table these marginals satisfy all affine equations of the local
+state indicators by the identity argument above. They therefore
+belong to the affine hull of the allowed rows in indicator coordinates.
+The row coefficients in these affine combinations give the required
+consistent field marginals.
+
+The reader sees four incidences per \(z\) and eight per \(x\).
+It therefore selects all \(z\) as pivots. Two free bits meet in two
+pivot rows exactly when consecutive. The graph of Section 1 recovers
+the cycle in either direction. At a cut only the first two and last
+two processed bits can still be needed. After four insertions all
+four are live, giving \(u=4\). This survives arbitrary permutations
+of names, signed positions within each compiled triple, and triple
+indices. Here \(1+\sum_j|D_j|=1+10r\), below \(3^r\) and above 16.
+
+## 3. Paired controls and a four-bit projection
+
+Write a row as \(bm\) with the mask given by its integer value.
+For \(q\ge1,\ r=3q+4\), put
+\[
+ A=(00,00,12),\quad B=(00,22,11,01),\quad C=(10,22,11,01).
+\]
+The negative control is \(A^q B\), the positive control \(A^q C\).
+Only one charge changes.
+
+For a row use a Boolean transition on consecutive bit pairs in order
+\(00,01,10,11\). Allow \(ab\to bc\) precisely when the charge minus
+the masked weight of \(abc\) avoids \(2\) modulo three. This uniquely
+determines \(z\). A cyclic solution is a diagonal one in the Boolean
+product. For compactness denote products by their four row strings,
+using the same letters as the blocks. Direct multiplication gives
+\[
+\begin{aligned}
+ A^2=A&=(1000,0110,0010,0111),\\
+ AB=B&=(0111,1010,1000,1110),\\
+ DC=DAC&=(1111,0111,1111,0111),\qquad D=(00,12).
+\end{aligned}
+\]
+Thus the negative product has zero diagonal. In fact deleting any
+one constraint (1) makes it feasible. Replace that transition by
+all \(ab\to bc\). Runs of intact \(A\)'s on either side reduce to
+length zero or one. It suffices to check \(q=1,2,3\). For deletions
+in row order, possible starting state indices (one witness each,
+numbered from zero) are respectively
+\(0000200,\ 0000000200,\ 0000000000200\).
+These 30 checks concern entire windows, including both copies of
+their second triple when interpreting the construction.
+
+In the positive control the product after the first row is
+\(DA^{q-1}C=DC\). Every allowed first transition has a return
+path since the first matrix \((1000,0001,0100,0011)\) is contained
+in the transpose of \(DC\). Consequently the projection on
+\((x_0,x_1,x_2,z_0)\) is **exactly**
+\[
+                R=\{0000,0111,1011,1101,1110\}.
+\]
+Each of these five words extends to a global assignment.
+
+As another SAT regime use \(00\) everywhere. All zeros, all \(x\)'s
+one, or all \(x\)'s one except for one zero, with \(z\) computed
+from (1), realize \(R\) at every window. Arbitrary zeros at any
+subset of \(\{0,3,\ldots,3(\lfloor r/3\rfloor-1)\}\) among otherwise
+unit \(x\)'s give at least \(2^{\lfloor r/3\rfloor}\) solutions.
+Even the Boolean solution set cannot split as a Cartesian product.
+Every partition splits some window, and mixing the zero word
+with a crossing triple contradicts its projection \(R\).
+
+## 4. Why integer flow balances cannot realize these choices
+
+The direct model associates each observed bit with its own unit arc
+in a finite directed graph and imposes fixed integer balances at all
+vertices. Allow reversal, relabeling and bit complements. We prove
+more, allowing extra hidden arcs with arbitrary finite integral
+lower and upper bounds. Feasible choices must equal the projection
+of all integral feasible flows onto the designated arcs, one arc per
+observed bit. Complements can be absorbed by reversing arcs and
+adjusting balances. Other observed coordinates may also be hidden.
+
+Suppose the projection onto four arcs were \(R\). Fix a feasible
+integral flow realizing zero on them. Use its residual graph, with
+a forward step where an arc can increase by one and a backward
+step where it can decrease by one. Make a digraph on the four
+designated arcs. Put \(i\to j\) if the head of \(i\) can reach
+the tail of \(j\) by hidden residual steps alone, allowing length zero.
+
+* A loop or opposite pair gives a closed residual walk using one or
+  two designated arcs. Split at repeated vertices into simple cycles
+  and choose one containing a designated arc. Augmenting one unit
+  around it is feasible and yields forbidden weight one or two.
+  This argument permits overlapping hidden paths.
+* For any three designated arcs, subtract the baseline from a
+  feasible flow realizing just that triple. Orient every changed arc
+  in its residual direction with multiplicity equal to the absolute
+  change. Equal balances give equal in- and out-degrees everywhere.
+  Following edges until a vertex repeats and removing the cycle
+  decomposes the difference into directed simple cycles. Any cycle
+  containing a designated arc must contain all three, since a smaller
+  visible change would be feasible on its own. The intervening hidden
+  segments give a directed triangle on that triple.
+
+Every pair belongs to a triple, hence there must be exactly one
+direction on every pair. At any vertex two of the three incident arcs
+point both in or both out. The corresponding triple is not cyclic.
+This contradiction excludes the stated projection model, including
+direct balances, for each positive control. It does not exclude
+encodings that read a bit from several arcs, networks with additional
+side constraints, other algorithms using flows, or other polynomial
+algorithms. In particular a local transition graph can still be used
+for decision. No representation lower bound is claimed for the empty
+relation on the negative side.
+
+## 5. Reproduction
+
+Run the checks from a clean checkout of the notebook with Python 3.10 or later and assertions enabled.
+The physical runs used Python 3.12.14 with NetworkX 3.7. They can
+take several minutes each. Run sequentially.
+
+~~~sh
+python3 research/parity/window_checks.py
+python3 research/parity/window_checks.py --physical both
+~~~
+
+[The solver](parity/window_decide.py) also accepts a file beginning
+with \(N\), then one hexadecimal integer with prefix 0x or a pair of
+set-bit positions per line.
+
+~~~sh
+python3 research/parity/window_decide.py weights.txt
+~~~
+
+[The checks](parity/window_checks.py) include the Boolean products,
+all 30 representative deletions, and all \(3^6=729\) possible
+digraphs without loops or opposite pairs. At most two of the four
+triples are cyclic. For the signs of the seven-window pair, all
+\(3^7=2187\) charge choices on abstract four-bit tables agree with
+direct enumeration of the free bits. Exactly two are infeasible.
+Scrambled names, rows, positions and weights before drawing gave
+\(u=4\) on both controls at \(r=7,10,16,28\). The last pair had
+Note 20 widths 11 and 14 in that experiment. The tests also cover
+48 random signed windows and 600 small binary table systems, nine
+of which were outside the two-contribution condition.
+
+**Final physical controls.** For \(r=7\) each input has 8,304
+columns before drawing. The reader receives only the length and
+pairs of set-bit positions in reversed, shifted order. Both have
+\(k=7\), field consistency and normalized field marginals.
+The original defect budget of 71 is smaller than \(3^7=2187\).
+Note 20 measures width four and also returns UNKNOWN since
+\(3^4=81>71\). The new bound is \(2^4=16\). With budgets removed,
+all three algorithms agree.
+
+| Control | Final weights | Note 19 full search | Note 20 peak | New peak | Decision |
+|---|---:|---|---:|---:|---|
+| \(AC\) | 31,575,030 | YES | 57 | 8 | YES |
+| \(AB\) | 31,575,606 | EXHAUSTED | 57 | 7 | INFEASIBLE |
+
+The direct table oracle tries all \(2^{14}\) observed bit vectors,
+intersecting the allowed codes per auxiliary in the actual tables.
+It uses no learned equations. There are seven feasible bit vectors
+in the first case and zero in the second. Checking all 1,001
+four-coordinate sets on the positive side finds three projections
+equal to \(R\) up to bit complements, including packet indices
+\((3,4,7,8)\) starting at zero. The lifted YES selects 11,459,059
+weights and passes exact packed integer addition. The layout test
+also checks the matching and recomputes two-page nesting directly
+on the final cycle. These counts describe finite checks, not a
+general witness-counting result. No Lean verification or resolution
+of P versus NP is claimed.
