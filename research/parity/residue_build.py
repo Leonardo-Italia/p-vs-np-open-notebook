@@ -112,7 +112,7 @@ def build(system,nonlinear=True,restrict=()):
                 link(private[-x],c)
                 link(b,private[x])
     for x in sorted(set(restrict)):
-        assert nonlinear and x>0 and sources[-x]
+        assert x>0 and sources[-x]
         mark,=add(FILTER[0])
         link(sources[-x][0],mark)
         sources[-x][0]=mark

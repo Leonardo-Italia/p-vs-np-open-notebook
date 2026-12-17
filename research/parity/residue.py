@@ -143,19 +143,16 @@ def residual_fiber(cols,J,parts,H,rhs,k):
     return None
 
 
-def eliminate(dom,eqns,budget=1):
-    """Each state contributes a vector of fees. Remove a group whose sumset
-    is onto its linear span after quotienting out the already free directions.
-    """
+def contributions(dom,eqns):
     rhs = tuple(h for _,_,h in eqns)
-    zero = (0,)*len(rhs)
     cols = [{t:tuple(d.get((j,t),0) for _,d,_ in eqns) for t in values}
             for j,values in enumerate(dom)]
-    # A linear separator gives a certificate, independent of Boolean rounding.
-    for y in kernel((v for d in cols for v in d.values()),len(rhs)):
-        c = sum(a*b for a,b in zip(y,rhs))%3
-        if c:
-            return "NO",scale(y,c)
+    return rhs,cols
+
+
+def project(dom,cols,rhs):
+    """Remove full sumsets. Only the dimension of rhs is used here."""
+    zero = (0,)*len(rhs)
     log = []
     active = set(range(len(dom)))
     H = {}
@@ -180,9 +177,34 @@ def eliminate(dom,eqns,budget=1):
                 break
         if not found:
             break
-    # The remaining packet spans must form a direct sum in the quotient.
     J = sorted(active)
     parts = [span(reduce_vec(v,H) for v in cols[j].values()) for j in J]
+    return J,parts,H,log
+
+
+def lift(rhs,cols,J,out,log):
+    for j in J:
+        rhs = sub(rhs,cols[j][out[j]])
+    for Js,old,choices in reversed(log):
+        ts = choices[reduce_vec(rhs,old)]
+        for j,t in zip(Js,ts):
+            out[j] = t
+            rhs = sub(rhs,cols[j][t])
+    need(not any(rhs))
+    return "YES",out
+
+
+def eliminate(dom,eqns,budget=1):
+    """Each state contributes a vector of fees. Remove a group whose sumset
+    is onto its linear span after quotienting out the already free directions.
+    """
+    rhs,cols=contributions(dom,eqns)
+    # A linear separator gives a certificate, independent of Boolean rounding.
+    for y in kernel((v for d in cols for v in d.values()),len(rhs)):
+        c = sum(a*b for a,b in zip(y,rhs))%3
+        if c:
+            return "NO",scale(y,c)
+    J,parts,H,log=project(dom,cols,rhs)
     bases = [v for P in parts for v in P.values()]
     k=len(bases)-len(span(bases))
     need(3**k<=budget,"dependent non-full residual packets")
@@ -203,15 +225,7 @@ def eliminate(dom,eqns,budget=1):
             if t is None:
                 return "BLOCKED",j
             out[j] = t
-    for j in J:
-        rhs = sub(rhs,cols[j][out[j]])
-    for Js,old,choices in reversed(log):
-        ts = choices[reduce_vec(rhs,old)]
-        for j,t in zip(Js,ts):
-            out[j] = t
-            rhs = sub(rhs,cols[j][t])
-    need(not any(rhs))
-    return "YES",out
+    return lift(rhs,cols,J,out,log)
 
 
 def laws(dom,factors):
