@@ -10,6 +10,7 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 - **The explicit compiler's outer gadgets can be decoded from the weights.** The 16/22-column tiles, transparent crossings, pins and swaps are recognizable on the compiler image. This recovers the cubic exact-one core, not a way to solve it. [Note 17](research/17-decoding-the-compiler.md).
 - **When the recovered pair support is planar, a deterministic algorithm depends exponentially only on the triple deficit q.** It runs in 2^{O(q)} poly(N) bit operations on that subclass. The planarity of the compiler output is not enough. [Note 17](research/17-decoding-the-compiler.md#planar-pair-supports-admit-one-deterministic-matrix).
+- **Decision is NP-complete even when every recovered pair component is a copy of K₃,₂.** The hardness comes from triples spanning the components; their row supports are disjoint. [Note 17](research/17-decoding-the-compiler.md#constant-size-planar-pair-components-do-not-remove-np-hardness).
 
 - **The worst-case polynomial-calculus degree is Θ(√N) for the planar shared-matching class.** A transfer from mod-three Tseitin gives the lower bound; a planar separator certificate gives the matching upper bound. Both the local Boolean carry encoding and guarded encoding have this order over the binary field. This is a proof-system limitation, not a time lower bound for arbitrary algorithms. [Proof and checks](research/16-polynomial-calculus.md).
 
