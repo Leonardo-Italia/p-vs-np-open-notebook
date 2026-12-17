@@ -783,3 +783,64 @@ supports, so they check the tree composition rather than the
 rational LP. Two runs returned the same 215 and 183 acceptances in
 the two seeded sets and passed both obstruction controls. No
 physical corner count or numerical subset count is inferred.
+
+
+## 11. Most links must cancel exactly in the grid benchmark
+
+The grid of Section 3 gives a robustness obstruction for the
+reweighting test, not just an example where cancellation works. Use
+four arbitrary positive penalties \(w_{j,1},\dots,w_{j,4}\) for its
+four link windows, separately for each \(j\). Call a link *active*
+if its three last weights are not all equal. Hold neither the
+square weights nor the control weights fixed.
+
+In units of four times the weighted violation, the three coefficients
+joining this link to its top vertex \(d\) are
+\[
+ J_{ad}=w_{j,2}-w_{j,4},\qquad
+ J_{bd}=w_{j,4}-w_{j,3},\qquad
+ J_{Rd}=w_{j,3}-w_{j,2}.
+\]
+The remaining coefficients incident to \(a,b\) include
+\(J_{La}=J_{Lb}=w_{j,1}\), \(J_{Ra}=-w_{j,2}\), and
+\(J_{Rb}=-w_{j,3}\). No other window uses these private \(a,b\).
+Thus the four latter edges always survive. In every active link
+at least one of \(ad,bd\) survives, regardless of any coefficient
+on \(Rd\). These calculations use the signed NAE expansion of
+Section 2, which has no cubic or linear terms.
+
+Partition the \(h^2\) link indices into \(h\) consecutive blocks of
+\(h\) links. For each block take a branch set consisting of all
+its left endpoints \(L\) and its private vertices \(a,b\).
+Consecutive left endpoints in the same block connect via the
+earlier link's \(a\); every \(b\) attaches to its own \(L\).
+The branch sets are therefore connected and disjoint. They also
+avoid the \(h\) top vertices, used as singleton branch sets.
+Delete all other vertices and all unwanted inter-set edges, then
+contract each block and simplify parallel edges. An active link
+at position \(i\) within block \(b\) gives the edge from \(b\) to
+\(d_i=g_{0,i}\) in the resulting simple bipartite minor. Distinct
+active links give distinct edges. Keeping only the specified
+edges yields a minor with exactly one edge per active link.
+
+If the full support is planar, so is this minor. A simple planar
+bipartite graph on \(2h\ge4\) vertices has at most \(4h-4\) edges
+(Euler's bound, also valid for disconnected graphs). In particular
+**at least \(h^2-4h+4=(h-2)^2\) links must satisfy**
+\(w_{j,2}=w_{j,3}=w_{j,4}\) **exactly**. For a fixed choice of these
+links that is two independent linear equations per link on
+disjoint coordinates. Hence the planar part of the positive
+penalty space is contained in a finite union of linear subspaces
+of codimension at least \(2(h-2)^2\). The bound is necessary, not
+sufficient, and does not assert that every active link is fatal
+or imply a lower bound for recognition time. It applies to both
+control choices and to the specified weighted-window
+representation, not to all representations of the same instances.
+
+Finite cross-checks: all \(6^4\) positive integer link weight
+tuples and all 32 local spin choices agreed with direct weighted
+violation evaluation. On 400 weighted block fixtures at
+\(h\in\{2,4,6,8\}\), the specified branch sets were connected and
+the explicit block-to-top adjacency count equalled the number of
+active links. These checks do not substitute for the minor proof,
+and no new enumeration of physical subsets is claimed.
