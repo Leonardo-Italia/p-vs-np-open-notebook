@@ -564,3 +564,72 @@ As a separate check of basis enumeration, all subsets and independent
 subsets gave the same row closures on 180 small integer matrices.
 These sanity checks do not substitute for the LP and planarity
 arguments, and no new final-weight run is claimed.
+
+
+## 8. Separate planar blocks unless the penalty variables link them
+
+The exponent in Section 7 need not depend on the total cancellation
+rank. Let the *potential graph* contain every pair with a nonzero
+coefficient row, regardless of what happens at equal weights. Include
+the reference vertex. Split this graph into its biconnected blocks,
+treating bridges as single-edge blocks; see
+[Tarjan's block algorithm](https://doi.org/10.1137/0201010).
+Discard **planar blocks from the recognition constraints**, not from
+the energy. For any choice of weights, planarity of the actual
+support is equivalent to planarity of its intersection with every
+original block. One direction is by subgraphs; the other follows by
+gluing planar drawings at single vertices along the original
+block-cut tree. Edge deletions may disconnect a drawing but cannot
+create new intersections between blocks.
+
+Build components of penalty variables as follows.
+
+1. For each nonzero cubic row, join all variables in its support.
+2. For each nonplanar original block, join all variables that occur
+   anywhere in its mixed-sign edge rows. Keep this block and its
+   fixed mandatory edges as a single planarity test. If it has no
+   mixed-sign rows, reject the energy representation immediately.
+   A mandatory edge needs no weight variables in this construction:
+   positivity already guarantees its presence.
+
+Each retained block and each cubic equation now belongs to a
+single component. In each component, perform Section 7 on the union of
+its retained mixed-sign rows and its cubic equations. In each
+iteration test the remaining edge set **separately within each
+retained block**. Components with only cubic equations require
+just the positive LP; unused variables can be one. If every
+component succeeds, concatenate the rational vectors, clear
+denominators globally and minimize the full energy. Conversely
+any valid global vector restricts to a valid vector in each
+component. In particular a separate search per block *without*
+the variable grouping would not be justified: algebraically,
+two blocks each requiring their sole removable edge to vanish
+could impose incompatible equations such as \(w_1=w_2\) and
+\(w_1=2w_2\).
+
+Let \(r_{\max}\) be the largest rank of the retained mixed-sign rows
+in any component (zero when there are none). Recognition takes
+\(2^{O(r_{\max}^2)}\operatorname{poly}(N)\): the searches are added,
+not multiplied, because the weight variables are disjoint between
+components. This bound uses only planarity within potential
+blocks; it does not require the resulting minimization to
+factor at the shared vertices.
+
+**Strict rank separation at the recovered-equation level.**
+Take \(q\) disjoint copies of the six-window positive control in
+Section 6 and identify only their vertex \(0\). The potential
+graph is a one-vertex sum of \(q\) copies of \(K_5\), with no
+reference edges. In each copy the only mixed-sign row is the
+one for edge \(01\): it is
+\((-1,1,1,0,0,0)\) on that copy's penalties. There are no cubic
+equations. Thus the global rank is \(q\), while \(r_{\max}=1\).
+Doubling the first penalty in every block removes its edge
+\(01\), so the combined support is planar even though equal
+weights fail in every block. An independent direct check on
+the five bits gave ten allowed words and verified all ten
+pair rows, including the sole mixed-sign row and the nine
+surviving edges. By complement symmetry, exactly five
+solutions per copy have each common bit, so the glued system
+has \(2\cdot 5^q\) distinct observable solutions. This is
+not a count of physical subsets; no new final-weight run is
+claimed.
