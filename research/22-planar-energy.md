@@ -509,3 +509,58 @@ An independent literal-level enumeration matched every accepted minimum.
 ~~~sh
 python3 research/parity/planar_reweight_checks.py
 ~~~
+
+
+## 7. Finding the planar support at bounded cancellation rank
+
+The graph in Section 6 need not be supplied by the caller if the
+interaction rows that can cancel have small rational rank. For each
+pair (including a reference edge for each linear term), write \(a_e\)
+for its row of coefficients across the individual eight-scaled
+indicators. Discard zero rows. Rows of a single sign give mandatory
+edges: no strictly positive weighting can make their coefficient
+zero. Call the remaining, mixed-sign rows \(A\), and set
+\(r=\operatorname{rank}_{\mathbb Q}(A)\). Keep the cubic constraints
+separate; their rank is not part of \(r\).
+
+There is an exact deterministic \(2^{O(r^2)}\operatorname{poly}(N)\)
+test for existence of a positive weighting with no cubic terms and
+planar pair support. Here \(N\) is the original explicit input size;
+the statement starts after the same polynomial reader and scope
+checks as Section 1. In particular it does not search for a different
+systematic basis. The following finite search proves the bound.
+
+* For each indicator, a nonconstant character on \(d\le3\) bits takes
+  each sign on half of the inputs. Its eight-scaled coefficient is
+  \(2^{3-d}\) times the signed sum over the forbidden inputs, an
+  integer between \(-4\) and \(4\). Reference edges preserve that
+  bound. Choose \(r\) independent columns of \(A\). Restriction to
+  these coordinates is injective on the row span, so there are at
+  most \(9^r\) distinct mixed-sign rows. When deduplicating, keep
+  the mapping from rows to **all** their corresponding graph edges.
+* Enumerate sets \(B\) of at most \(r\) distinct mixed-sign rows,
+  including the empty set. Delete every edge whose row is in
+  \(\operatorname{span}_{\mathbb Q} B\); include every mandatory
+  edge. Test planarity of the resulting graph. For a planar result
+  test the LP of Section 6 with cubic equality rows and \(Bw=0\),
+  \(w\ge1\). If feasible, compute the actual support of the
+  solution and use planar matching.
+* Soundness: the returned weight vector deletes at least those
+  edges. Extra cancellations only take a subgraph. Completeness:
+  given any valid weight vector, take a basis of its cancelled
+  mixed-sign rows. Every row in that span vanishes at this vector,
+  so this iteration deletes exactly the cancelled edges and its
+  LP is feasible. There are at most \((r+1)9^{r^2}\) iterations;
+  each uses only rational linear algebra, planarity and the
+  polynomial LP from Section 6.
+
+If no iteration works, the criterion fails, **not** necessarily the
+signed-window instance. The result is a search bound for the
+specified energy representation, not a practical guarantee at high
+rank or a claim that the large families above have small rank.
+An exact finite check of the coefficient expansion covered all 120
+affine expressions on zero through three bits over the ternary field.
+As a separate check of basis enumeration, all subsets and independent
+subsets gave the same row closures on 180 small integer matrices.
+These sanity checks do not substitute for the LP and planarity
+arguments, and no new final-weight run is claimed.
