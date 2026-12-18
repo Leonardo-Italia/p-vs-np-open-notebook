@@ -1203,3 +1203,110 @@ representation-width obstructions. It is an application of planar
 Ising counting, not a new general counting theorem. It does not
 count physical subsets with potentially different realization
 multiplicities or apply to arbitrary recovered nonplanar graphs.
+
+
+## 17. Physical counting requires routing multiplicities
+
+Here we count subsets of the final weights for the particular
+**ordered compiler image** of Sections 2–3, not just assignments
+in the projected problem. Use the rows as written, without the
+optional random reorderings in the checker. A reordering inside
+a mixer can affect multiplicity even though it preserves support.
+
+For each two-channel gate write \(G(i,o)\) for the number of
+internal subsets with incoming and outgoing words \(i,o\) and
+zero carries. This is computed by enumerating the internal
+selector edges in actual place values, using a count per sum
+instead of the one representative in
+[sharp.py](decision/sharp.py). With channel 0 the low bit, rows
+and columns ordered by integer code, the matrices are
+\[
+ G_+=\begin{pmatrix}0&1&1&0\\0&0&0&1\\0&0&0&2\\1&0&0&0\end{pmatrix},
+ \quad
+ G_0=\begin{pmatrix}1&0&0&0\\0&1&2&0\\0&1&1&0\\0&0&0&1\end{pmatrix},
+ \quad
+ G_-=\begin{pmatrix}0&0&0&1\\2&0&0&0\\1&0&0&0\\0&1&1&0\end{pmatrix}.
+\]
+Tensor each gate into its pair of channels, leaving the third
+unchanged, and multiply the five matrices in the order of
+[mixer](parity/residue_build.py) to get \(M_b(i,o)\) for charge
+\(b\). The opposite mixer exchanges the external words and
+negates the charge, so the two-mixer row factor is
+\(D_b(i,o)=M_b(i,o)M_{-b}(o,i)\). The input word takes the second
+bit of each positively signed packet and the first bit of each
+negatively signed packet; the output takes the other bits.
+
+All equality fans and the zero filter have one internal
+completion on each allowed boundary word (found by the same
+integer subset enumeration). The fans identify all copies of
+each signal. The pins and swaps are unique on allowed port
+states and enforce zero boundary carries. Thus choices in the
+arithmetic gates are independent after fixing signals, and
+different routings are different selector subsets. The crossing,
+cap and shared-matching replacement are bijections on those
+subsets by [Note 11](11-planar-bipartite-alternating.md#compose-with-the-bipartite-compiler)
+and [Note 13](13-guarded-parity.md), so do not add factors.
+
+For a signed NAE window on \(x,y,w\), denote its local factor by
+\(F(x,y,w)\). It is zero on an invalid assignment. Otherwise
+fix the unique pivot \(z\), loop over the four private trit
+codes \(00,01,10,11\), and sum
+\[
+ D_{\rm row\,1}(x,y,t)\,D_{\rm row\,2}(t,w,z)^2.
+\]
+Here the notation means the two-mixer factor at the row's
+input/output words and charge, including its signs. The square
+accounts for the repeated second row. The count of final subsets is
+exactly the sum over observable assignments of the product of
+these factors. The weights include both raw trit codes for
+residue zero and also the internal gate choices. In particular
+the all-positive window's counts at physical bit words
+\((1,0,0)\) and \((0,0,1)\) are \(32\) and \(7488\), despite
+each having one trit code and one pivot. Even the positive
+six-window control has different physical lift counts for its
+different observables: its eight assignments lift in total to
+\(63230090890509811712\) subsets. The negative control gives
+zero. Replacing the routing multiplicity by one per allowed
+trit code instead recovers the \(30\) packet assignments of
+Section 5.
+
+**Physical count on the grid.** Condition on the alternating
+bottom phase. Links still have only the observable extension
+\(a=b=R\); their physical factors become unary weights on
+the indicated top bits (multiply repeated factors). Sum the
+four control bits against the fixed port phase, giving a
+scalar. The uniquely determined wheel center gives a factor
+on \(A,B,D\); multiply it by \(F(B,C,D)\) where present.
+A square in the last row then contributes only a factor on
+the two upper corners since its bottom corners are fixed.
+
+An exact weighted transfer needs only \(O(r^2 2^r)\) integer
+operations and \(O(2^r)\) integer slots. Starting with top-row
+weights, sweep each pair of rows left-to-right. Temporarily
+insert the first new bit. At square \(j\), choose the next new
+bit, multiply the square factor on the four known corners,
+and sum out old bit \(j\). The frontier stores all old bits
+from \(j\) onward and the new bits through \(j\), at most
+\(r+2\) bits; branching to the next bit adds only a constant
+factor. Sum out the final old bit at the end of each row.
+Finish with the last-row factors and the control scalar,
+then add the two phases. All integers have \(O(r^2)\) bits:
+only \(O(r^2)\) bounded local factors and Boolean variables
+enter, and the outer maps add no multiplicities. In terms
+of the number of windows this gives a subexponential algorithm
+for this family, not a polynomial bound as in Section 16.
+
+For \(r=4\), the left-to-right transfer and an independent
+enumeration of the upper row words agree on the following
+positive count (decimal digits, concatenate lines):
+~~~
+245959872166120343516903563948241979348662182006815521982337026802
+398275246462546534196815864466949683238559995583584978314540235154
+301063342683183057869226012465461905025882594853075072114240158195
+632955255575485671105107961497066144283129386189396932682527891521
+536
+~~~
+The negative grid again has zero. The checks use exact integers
+and local subset enumeration, not a new expansion or enumeration
+of the entire final cycle. This count cannot be read from
+\(Z_{\rm upper}\) by assuming a uniform physical lift.
