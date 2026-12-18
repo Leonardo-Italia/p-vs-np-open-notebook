@@ -1956,3 +1956,70 @@ value \((0,1)\), are respectively \((3,0),(2,1),(2,1)\).
 All six negative branch counts are zero. This checks the
 separation and branch counts by enumeration, not a new
 implementation of the planar counting kernel.
+
+
+## 27. An embedding-independent linear face cover, yet a four-sector transfer
+
+The field-face parameter from Sections 24–25 can be large in
+**every** plane embedding of a graph whose weighted count is
+nevertheless easy. The following explicit family also shows why
+blindly choosing the face projection is not a good solver policy.
+
+Take a rim cycle \(v_0,\ldots,v_{r-1}\), \(r\ge3\), and two
+apices \(a,b\), both joined to every rim vertex and not to each
+other. Insert \(u_i\) into triangle \(a v_i v_{i+1}\) and
+\(d_i\) into \(b v_i v_{i+1}\), joining each new vertex to
+the three triangle corners. Indices are modulo \(r\). Mark
+precisely the \(2r\) new vertices (the nonconstant fields);
+they form an independent set. The simple connected graph has
+\(3r+2\) vertices and \(9r=3(3r+2)-6\) edges. Each edge lies
+in a triangle, so none is a bridge. In any plane embedding,
+Euler's formula and the boundary-length sum force every face
+to have length three. Each face can therefore cover at most
+one mark, and taking one incident face per mark attains the
+bound. Thus the exact field-face cover size is \(2r\), without
+needing to identify or enumerate alternative embeddings.
+This saturates \(3|I|\le 2n-4\) for independent sets \(I\) in
+simple plane triangulations with \(n\ge4\): each mark meets
+at least three faces, and each triangular face meets at most
+one mark. This elementary incidence bound is not a complexity
+lower bound on the weighted count.
+
+**A different reduction.** Allow arbitrary nonnegative integer
+edge weights on equality and inequality, and arbitrary unary
+weights at the marked vertices. Pin both apex spins, in four
+possible ways. Given the two rim bits \(x,y\) of cell \(i\),
+its two marked spins can be summed out independently. Each
+sum uses its unary and its three spokes (with the respective
+apex bit pinned). Multiply these two sums by the rim-edge
+weight on \(x,y\) and the weights on the two apex edges at
+\(v_i\), evaluated at \(x\). This defines a \(2\times2\) matrix
+\(T_i\). It accounts for every factor exactly once, including
+the wraparound cell. Summing over the rim gives
+\[
+             \mathrm{tr}\bigl(T_0 T_1\cdots T_{r-1}\bigr).
+\]
+Sum the four traces. The cost is \(O(r)\) arithmetic operations
+on the given weights; with polynomial-degree integer polynomial
+weights it is polynomial bit complexity as well. A decision
+instance may use the penalty-coefficient construction of
+Section 24 with the same transfer. No divisions, positivity
+assumption beyond nonnegativity, or equal cell weights are needed.
+
+As a finite check, use \(r=3,4,5\) and compare the four-trace sum
+with enumeration over all \(3r+2\) spins for 8, 8 and 2 choices
+of integer weights respectively. Order the nine edges of cell
+\(i\) as rim, \(av_i,bv_i\), the three \(u_i\) spokes
+(to \(v_i,v_{i+1},a\)), then the three \(d_i\) spokes
+(to \(v_i,v_{i+1},b\)). For edge index \(j\) and seed \(s\)
+use \((7j+3s+js)\bmod5\) and \((3j+7s+1)\bmod5\).
+For mark \(j\) (upper marks then lower marks) use
+\((3j+s+2)\bmod5\) and \((5j+4s+1)\bmod5\).
+The checks agree exactly, including zero and nonzero sums.
+The displayed \(6r\) triangles also pass the test that each
+edge is incident twice and each triangle contains one mark.
+This family concerns residual weighted graphs, not a claim
+that this family has been compiled into the physical reader.
+It separates the **cost of the stated face expansion** (which
+has \(2^{2r-1}\) moments here) from the cost of the same count
+after exposing a two-spin conditioning set and a narrow rim.
