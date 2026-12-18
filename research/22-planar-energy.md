@@ -1692,3 +1692,111 @@ The last-row decomposition follows from its three values,
 and the ring doubling from the spin-flip bijection. This
 control does not remove any of the original bulk asymmetry
 when that asymmetry is left unpaired.
+
+
+## 24. A few faces of fields suffice even when the common reference is nonplanar
+
+The cofacial restriction in Section 23 can be relaxed without pairing
+any additional interactions. Suppose a connected plane pairwise
+binary factor graph has unary weights on vertices covered by \(k\)
+specified faces of its embedding. Factors have two nonnegative
+integer polynomial weights (equal and unequal, or spin 0 and 1 for
+a unary), with polynomial degree and encoding size. Then the exact
+partition polynomial can be computed in \(2^{k-1}\operatorname{poly}(n,L)\)
+bit operations for \(k\ge1\), where \(L\) includes all factor data.
+For no fields use the usual zero-field calculation. Disconnected
+graphs can be handled component by component. The given face cover
+is a certificate, not a claim about finding a minimum cover.
+
+Assign each unary to one incident face in the cover. In each used
+face add a reference spin \(r_i\) and spokes with weights \(U(0)\)
+on equality and \(U(1)\) on inequality. These stars can be drawn
+inside their own faces, choosing one occurrence of each vertex on
+the face boundary. Add no edges between references. Let \(W(s)\)
+be the product of factors on this augmented plane graph with
+spins in \(\{+1,-1\}\), where spin 0 in the original binary
+notation corresponds to \(+1\). The desired sum fixes every
+\(r_i=+1\). By global flip it is half the sum with all references
+equal. Expanding their equality indicators gives
+\[
+  Z = 2^{-k}\!\!\sum_{S\subseteq\{2,\ldots,k\}}
+     \ \sum_s W(s)\, r_1^{|S|}\prod_{i\in S}r_i .
+\]
+In each term let \(T\) be the even set of vertices in its spin
+monomial. Write \(a_e=A_e+C_e,\ b_e=A_e-C_e\), using the equal
+and unequal edge weights. Expanding the factors and summing spin
+monomials gives that term as
+\[
+   2^{n'-m}\sum_{\partial J=T}
+             \prod_{e\in J}b_e\prod_{e\notin J}a_e ,
+\]
+where \(n'\) includes the references and \(\partial J\) is the
+set of odd-degree vertices. Pair \(T\) along paths in a spanning
+tree and take their symmetric difference \(P\). The substitution
+\(J=H\triangle P\) reduces the sum to an even-subgraph polynomial,
+with \(a_e,b_e\) swapped exactly on \(P\). It divides by no edge
+weight. The moments can be negative, so taking an unsigned
+determinant square root here would be incorrect.
+
+Here is an integer signed-Pfaffian implementation of that last sum.
+Split a vertex of degree greater than three into a small embedded
+tree of maximum degree three, with the old incident edges in their
+original circular order and internal edges of weights \(a=b=1\).
+An even assignment at the old vertex has a unique internal
+extension: each tree cut forces the parity of the external edges on
+one side. This preprocessing applies to the even-subgraph sum, not
+to its earlier factor \(2^{n'-m}\). At each resulting vertex make
+one terminal per incident edge; join the terminals within that
+vertex (at most a triangle). For each old edge \(e\), its two
+terminals are joined by an exterior edge of weight \(a_e\).
+Assign a factor \(b_e\) to one terminal of \(e\) and 1 to the
+other. Give an interior edge the product of its two terminal
+factors. In the dimer matching, an exterior edge is used exactly
+when the corresponding edge is absent from \(H\). The remaining
+terminals number zero or two per vertex and have a unique matching.
+Their products contribute precisely one \(b_e\) per edge of \(H\).
+The terminal graph is planar. A planar Pfaffian orientation
+therefore evaluates its signed-weight matching sum exactly; normalize
+the single orientation sign using the matching consisting of all
+exterior edges, considered combinatorially even if some weights
+are zero. This uses the classical dimer method; see
+[Chelkak, Cimasoni and Kassel, §2](https://doi.org/10.4171/aihpd/42)
+for the relation between even subgraphs, terminal graphs and
+Pfaffians. Polynomial evaluation and exact interpolation suffice;
+the total degree and bit length are polynomial in the factor input.
+No new identity about planar Ising correlations is claimed.
+
+**Strict control.** Take a plane \(K_4\), and nonconstant unaries
+on all four vertices. Two faces cover them, for instance \(012\)
+and \(013\), assigning vertices \(0,1,2\) to the first and \(3\)
+to the second. A single common reference gives \(K_5\), regardless
+of the embedding. The two-reference calculation uses two even
+sums on a plane graph. For a finite check, use \(K_4\) edges
+\(01,02,03,12,13,23\), then spokes \(04,14,24,35\), adding
+\(16,36\) in face \(123\) for the three-reference case (the
+field factors at a vertex then multiply). For edge index \(i\)
+starting at zero, seed \(j=0,\ldots,63\), give equality weight
+\((j+3i)\bmod 7\) and inequality weight \((3j+2i+1)\bmod 7\).
+Enumerating all spins and separately all even edge subsets after
+the path swaps agrees on 384 moments and 128 pinned sums, including
+119 negative and 27 zero moments. This checks the projection and
+swaps, not a Pfaffian implementation.
+
+**Decision application.** After a branch in the observable test
+of Section 1, suppose the remaining expansion has quadratic and
+linear terms only and its nonzero pairs admit the above face
+certificate. For every unary or pair term \(f\), use weight
+\(t^{f-\min f}\), with its minimum taken over its own local
+arguments. Pair terms depend only on equality. If the expansion
+of \(8U\) has constant \(C\), the coefficient at degree
+\(-C-\sum_f\min f\) counts exact zero violations (an out-of-range
+degree means zero). Thus this branch can pass even when the
+unified reference fails planarity, with polynomial degrees here
+because the observable coefficients are bounded by the input
+number of forbidden tuples. Conditioning a specified set of
+\(s\) bits that hits all surviving cubics costs at most \(2^s\)
+such branch calculations: the method applies only if the
+residual pair graph and fields meet the face criterion in each
+branch. This is a sufficient certificate, not a general
+algorithm for finding good conditioning bits or a solution for
+the original physical grid with its many bulk fields.
