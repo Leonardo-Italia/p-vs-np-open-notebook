@@ -907,3 +907,67 @@ every zero-cost assignment had a unique private minimizer. An
 additional 1,600 conditional comparisons with two links sharing a
 top vertex and an endpoint tested composition against joint
 enumeration of their four private bits.
+
+
+## 13. When two adjacent link reductions cannot remove the middle bit
+
+The three-terminal rule in Section 12 does not extend automatically
+to four terminals. Consider two consecutive links with distinct top
+vertices \(d_1,d_2\), left and right endpoints \(L,R\), and common
+bottom bit \(M\). Isolate their penalties for the calculation.
+For each link \(i\), let \(A_i,B_i\) be the Section 12 costs when
+its endpoints agree and its top bit respectively agrees and
+disagrees with them. We can eliminate the four link-private bits
+and ask whether the resulting two-link energy also permits
+eliminating \(M\) without a term of degree four.
+
+If \(L=R\), pick \(M\ne L\) for cost zero. If \(L\ne R\), exactly
+one link has equal endpoints: the minimized cost is
+\(\min(C_1,C_2)\), where \(C_1=A_1\) if \(d_1=L\) and \(B_1\)
+otherwise, and \(C_2=A_2\) if \(d_2=R\) and \(B_2\) otherwise.
+For the resulting four-terminal truth table let \(Q\) be the
+coefficient of \(s_Ls_Rs_{d_1}s_{d_2}\). For each choice of the
+two agreements there are two complementary assignments with
+\(L\ne R\); the quartic monomial is \(+1\) if both agreements
+match and \(-1\) otherwise. Therefore
+\[
+  8Q=\min(A_1,A_2)+\min(B_1,B_2)
+       -\min(A_1,B_2)-\min(B_1,A_2).
+\]
+In this expression “both agreements match” means either both
+are true or both are false.
+
+This is the signed length of the intersection of the intervals
+with endpoints \(A_i,B_i\). Indeed, write
+\(\min(x,y)=\int_0^\infty [t\le x][t\le y]\,dt\) for nonnegative
+\(x,y\). The difference above integrates the product of the
+two differences \([t\le A_i]-[t\le B_i]\), each supported on its
+interval with sign \(\operatorname{sgn}(A_i-B_i)\).
+In particular, after conditioning on these four variables, the
+two-link minimum is pair-only exactly when the intervals have
+no positive-length overlap. There are no odd-degree terms by
+complement symmetry; uniqueness of the spin expansion makes
+a nonzero \(Q\) an obstruction to any exact pair-only
+expression on these same four variables. This criterion does
+not by itself assert planarity after contraction.
+
+For example, choose \((w_1,w_2,w_3,w_4)=(4,1,4,4)\) in both
+links. Then \(A_i=4,B_i=1\) and \(Q=3/8\); no auxiliary-free
+pair expression can represent the exact conditional energy.
+One bit does suffice: retain \(M\) and use the two
+three-terminal functions of Section 12. Their support is
+contained in the two triangles \(L,M,d_1\) and \(M,R,d_2\);
+this piece is planar with all four terminals on its outer face
+in order \(L,d_1,d_2,R\). That is a local drawing, not a claim
+that every instance containing the piece remains planar.
+To eliminate \(M\) from a larger energy by this computation,
+it must occur in no other retained term, or those terms must
+also be included in the block. The obstruction here concerns
+exact weighted minima, not preservation of the zero-cost
+relation alone.
+
+Independent enumeration compared the formula with the minimum
+over all five interior bits for all 16 terminal assignments and
+all \(3^8\) choices of weights from \(\{1,2,3\}\). The quartic
+coefficient matched the signed overlap in every case and was
+nonzero for 268 of the weight tuples.
