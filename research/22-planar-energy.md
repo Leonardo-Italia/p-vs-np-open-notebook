@@ -1427,3 +1427,59 @@ used as the planar zero-field input to Section 16, irrespective
 of which fixed local unary/pair extensions are chosen. This
 does not rule out a nonlocal reformulation, a change of state
 space, or an exact algorithm for the physical count.
+
+## 20. A bulk witness survives eliminating every private bit
+
+For the positive ordered benchmark write \(D(g)\) for the physical
+count conditional on the entire grid word \(g\), summing every
+nongrid choice, including the control. This is the weight in
+Section 17 before summing grid bits. There are grid words with
+the same boundary for which the quotient \(D(g)/D(\bar g)\)
+differs, where the bar complements all grid bits. In particular
+the loss of spin-flip symmetry cannot be put into a multiplier
+depending only on the boundary.
+
+To see this, choose either alternating bottom phase. In the
+upper rectangle color \((i,j)\) by \(i-j\bmod3\). On colors
+1 and 2 put 0 and 1, respectively. On color 0 put 0 except
+for the test vertex \((1,1)\), where the two words \(g_0,g_1\)
+take values 0 and 1. Both words and their complements have
+strictly positive weight: every retained upper triangle uses
+all three colors, each wheel has a unique center, and either
+bottom phase admits the positive control. The complement
+changes phase, but the control and link factors cancel from the
+double quotient below because none depends on the test vertex.
+
+Exactly three wheels and three retained triangles use that
+vertex, all with unpinned rim or triangle bits. Each affected
+wheel goes from one to two ones as the test bit changes
+from 0 to 1, while its complement goes from two to one.
+The three affected retained triangles, in increasing order
+of their squares \((0,0),(0,1),(1,0)\), have integer codes
+\((1,2,4)\) at \(g_0\) and \((3,6,5)\) at \(g_1\).
+Thus the multiset of their factors at \(g_0\) equals that at
+\(\bar g_1\), and the multiset at \(g_1\) equals that at
+\(\bar g_0\). All other factors cancel upon changing the test
+bit within each phase. We obtain the exact invariant
+\[
+ \frac{D(g_1)D(\bar g_0)}{D(g_0)D(\bar g_1)}
+       =\left(\frac{W_2}{W_1}\right)^6
+       =(1872/49)^6\ne1 .
+\]
+This uses actual routing counts, not a surrogate choice of
+window weights. Direct enumeration of the six affected factors
+on each of the four words reproduces the products for the
+smallest grid. The same six positions and factor tables occur
+for all \(r\ge4\).
+
+For example, there cannot be a representation
+\(D(g)=B(g|_{\partial})\,H(g)\) with \(H(g)=H(\bar g)\)
+and \(B\) any boundary-only factor, since the four boundary
+values in the double quotient pair off. This also excludes
+taking \(H\) to be the marginal of any globally spin-flip
+invariant weight with freely summed extra spins and the same
+visible spin coordinates: complementing every extra spin is a
+bijection of the two marginal sums. The argument does not
+exclude bulk fields, transformations that change the visible
+coordinates, or algorithms that only compute the total without
+preserving these conditional counts.
