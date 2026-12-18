@@ -1543,3 +1543,71 @@ Independent modular elimination on the unswept matrices
 gave full rank on those widths modulo 10007. The general
 rank statement uses the exact local determinants, not the
 finite modular experiment.
+
+## 22. An exact polynomial-time control by complement pairing
+
+The asymmetry can be removed in a controlled comparison, without
+changing the solution support. This section uses a **modified
+weight**, not the physical subset count of the ordered compiler.
+Take a free-boundary rectangle of complete squares with all four
+windows per square (three wheel windows and the \(BCD\) window).
+Replace each local weight \(F(x)\) by \(F(x)F(\bar x)\). The
+resulting count \(Z_{\rm pair}\) counts pairs of local routings
+for complementary words on this planar patch. No assertion
+is made that a single physical compiler instance realizes it.
+In particular the bottom links and control are not included.
+
+Let \(P_i\) be the paired weight of the word with singleton
+literal at position \(i\). For the actual ordered all-positive
+table the three integers are \(165888,165888,5870592\).
+A triangle with a singleton has one agreeing edge, opposite
+that singleton. Give edge \(jk\) weight \(P_i\) if its endpoint
+literals agree, and weight \(t\) otherwise. Then the triangle
+product is \(P_i t^2\) on the paired feasible word and the
+constant \(P_1P_2P_3\) on the forbidden words. The coefficient
+of \(t^{2q}\), where \(q\) is the number of triangles, therefore
+gives \(Z_{\rm pair}\). Combining repeated edges multiplies
+their two weights; the simple graph remains planar in the
+square drawing. This construction needs no vertex fields.
+
+For completeness let \(A_e(t),C_e(t)\) be the combined equal
+and unequal weights, respectively, and \(a_e=A_e+C_e\),
+\(b_e=A_e-C_e\). The high-temperature expansion for the
+resulting spin sum \(Z(t)\) is
+\[
+  Z(t)=2^{n-m}\sum_{J\ {\rm even}}
+         \prod_{e\in J}b_e(t)\prod_{e\notin J}a_e(t).
+\]
+Here \(m\) counts distinct edges and \(n\) all vertices. By
+the planar Kac–Ward identity used in Section 16 the squared
+sum is \(\det(D_a-D_bK)\); the diagonal entries of \(D_a,D_b\)
+repeat each edge value on its two directions. This follows
+by using \(b_e/a_e\) as the nonbacktracking step weight and
+clearing the denominators. The identity is polynomial and
+thus still holds for negative \(b_e\). Use
+\(B=1+2^n(P_1P_2P_3)^q\) to exceed every coefficient of
+\(Z(t)\). At \(B\), the determinant is evaluated exactly over
+a fixed number field. For example, put each wheel center
+at the barycenter of its unit rim triangle; there are only
+finitely many rational segment directions independent of the
+rectangle size. Their half-angle turn phases are fixed
+algebraic numbers, so adjoining them to the rationals gives
+a fixed extension. The positive
+integer square root gives the even-edge sum, since
+\(Z(B)>0\); rescale and extract the \(2q\)-th digit in base
+\(B\). Degree and bit lengths are polynomial in the rectangle
+size, including the integer square root and extraction.
+
+Enumeration checked the full sums and target coefficients
+on patches of one and four squares: respectively 12 and 156
+feasible words, with paired counts
+\[
+ 3955930780318366464737280
+ \quad\text{and}\quad
+ 3487569872677004881832478732784591476007498031053920716679535837728938270107939142274344042889216 .
+\]
+This gives a polynomial-time comparison retaining some
+nonuniform routing weights, unlike the observable count.
+The product of complementary weights does not determine
+their original asymmetric sum, so this is not an algorithm
+for the physical count in Section 17.
