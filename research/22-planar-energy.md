@@ -971,3 +971,76 @@ over all five interior bits for all 16 terminal assignments and
 all \(3^8\) choices of weights from \(\{1,2,3\}\). The quartic
 coefficient matched the signed overlap in every case and was
 nonzero for 268 of the weight tuples.
+
+
+## 14. Whole link chains: compact minimum, potentially high spin degree
+
+Consider an isolated segment of \(m\) consecutive links after the
+private-bit elimination in Section 12. Its bottom bits are
+\(x_0,\dots,x_m\). Condition on the endpoints and on the top bits
+(the latter need not all be distinct). Internal bottom bits can be
+eliminated by the rule below only if all their terms are included
+in the segment. When \(x_m=x_0\mathbin\oplus(m\bmod 2)\), alternation
+has cost zero. Otherwise the optimum is the minimum over the
+\(m\) possible positions of a **single** nonalternating step.
+
+For the proof put \(y_i=x_i\mathbin\oplus(i\bmod 2)\). An edge
+pays a nonnegative cost exactly when \(y_i\ne y_{i+1}\), with its
+charge determined by the direction of that flip and the fixed top
+bit. If the conditioned endpoint phases differ, every walk must
+contain a first flip in the direction from the initial phase to
+the final phase. Its cost is at least the minimum charge in this
+direction among the link positions. Conversely one may stay in
+the initial phase up to a cheapest such position, flip there and
+stay in the final phase thereafter. This attains the bound and
+recovers a minimizing bottom assignment. It uses no assumption
+that the two directions have equal costs.
+
+In the incompatible-endpoint case, each possible flip position
+offers two charges, selected by its top bit. For repeated top
+bits, group the positions under their common bit and take the
+minimum charge in that group separately for its two values.
+The remaining function is the minimum of one two-valued
+nonnegative cost per distinct top bit. This is a linear-size
+description and is evaluable by a single scan; the minimizing
+indices and the link tables recover the interior optimizer.
+
+**Exact degree after fixing incompatible endpoints.** For each
+distinct top bit let \(\ell_i,u_i\) be the smaller and larger
+group charge. Put \(U=\min_i u_i\) and
+\(D=\{i:\ell_i<U\}\). Then the degree in the remaining spins is
+exactly \(|D|\) when \(D\) is nonempty, and the function is
+constant otherwise. To see this, integrate the indicator
+that the minimum cost is at least \(t\), from \(0\) to \(U\).
+Above \(U\) the indicator vanishes except at irrelevant endpoints.
+Below \(U\) it is a conjunction: for each \(i\) with
+\(\ell_i<t\), the bit must choose its high charge, and the other
+bits impose no condition. These active sets are nested as \(t\)
+increases. The highest one is exactly \(D\) on a positive-length
+interval just below \(U\). Its conjunction has a nonzero
+coefficient on the product of the spins in \(D\); no smaller
+active set contributes to that monomial. No higher term is
+possible. This also gives a description as a sum of at most
+one more conjunction than there are distinct top bits, and the
+degree can be read from the two charges per bit.
+
+For a concrete family, take one block of \(h\) consecutive links
+of Section 3, with \(h\) distinct top bits, and use
+\((4,1,4,4)\) as the window penalties of each link. With conditioned
+incompatible endpoints, every bit has charges \(1,4\).
+The result is the constant \(1\) plus \(3\) times the indicator
+that all \(h\) bits choose the high charge.
+Thus the exact auxiliary-free conditional degree can grow as
+\(h\) even though the minimized energy has a small description.
+This does not show high degree is needed to preserve the zero
+set, nor that the minimizing chain is hard to compute. In the
+full grid other windows may still use the bottom bits: the
+calculation is a boundary summary for an isolated block, not
+a license to remove those other terms.
+
+Checks on 180 seeded chains of lengths 2 through 7, with both
+distinct and repeated top bits, matched 20,880 conditional
+minima against full enumeration of the internal bottom bits.
+Direct spin transforms in the incompatible cases matched the
+degree formula; 10,080 nonconstant-monomial coefficients were
+checked.
