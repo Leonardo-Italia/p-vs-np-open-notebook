@@ -1373,3 +1373,57 @@ values. Direct products of the physical tables agreed for all
 eight words with extracting \(t^6\) from the rational pair
 encoding. Multiplying the eight resulting values by parity also
 gave the quotient above using exact integers.
+
+## 19. A common reference spin does not planarize these physical fields
+
+This concerns the **local** encoding of Section 18: extend each
+physical window by fixed positive unary and pair weights, and
+use the indicated power of \(t\) for the hard constraint.
+The spin fields of every such extension are forced on the six
+allowed words. Indeed, put \(s_i=2x_i-1\) and write its log weight
+as a constant, three fields \(h_i s_i\), and pair terms. Let \(R_i\)
+be the weight at the word with only bit \(i\) set divided by
+the weight at the complementary word. Even terms cancel, giving
+\[
+ \log R_i=2\left(h_i-\sum_{j\ne i}h_j\right).
+\]
+In particular \(e^{-4h_i}=R_j R_k\) for the two other indices
+\(j,k\). Thus changing the values on the forbidden words by
+choosing a different positive pairwise extension cannot change
+any field. For the actual table, \(R_2=64/2592\),
+\(R_3=7488/784\), and \(R_2R_3=104/441\). Each wheel
+center occurs in the first position of exactly three windows,
+and nowhere else. It therefore has field \(3h_1\ne0\) in
+either bottom phase; bottom pinning affects only pair weights
+incident to pinned bits and their neighboring fields. For the
+interior wheels used below, none of their center's neighbors
+is pinned.
+
+In the formal pair graph, every unpinned edge in a window
+triangle is present: the disagreement penalty contributes
+a positive power of \(t\) to its disagreeing/agreeing weight
+ratio, and any fixed pair weights contribute only a scalar
+to the cross ratio. Combining windows cannot cancel that
+power. This is a statement about the polynomial in \(t\),
+not about accidental cancellations at an individual evaluation.
+
+The usual way to absorb fields introduces a common spin \(u\)
+and replaces \(h_i s_i\) by \(h_i s_i u\). For the polynomial
+above, the resulting graph contains a \(K_5\) minor in every
+benchmark \(r\ge4\), in both phases. Take the four singleton
+branch sets of the wheel at square \((1,1)\): its center and
+the three rims \((1,1),(1,2),(2,1)\). They induce \(K_4\).
+The fifth branch set has \(u\), the center of the wheel at
+\((0,0)\), and grid vertices \((0,0),(0,1),(0,2),(1,0),(2,0)\).
+It is connected via the reference edge to that other center
+and the indicated horizontal and vertical steps. It touches the
+first center via its reference edge, and the three rims via
+\((0,1),(0,2),(2,0)\), respectively. These sets avoid the pinned
+bottom row. A direct scan of the smallest grid's pair edges
+confirmed all ten branch adjacencies and connectedness.
+
+Consequently this particular reference-spin graph cannot be
+used as the planar zero-field input to Section 16, irrespective
+of which fixed local unary/pair extensions are chosen. This
+does not rule out a nonlocal reformulation, a change of state
+space, or an exact algorithm for the physical count.
