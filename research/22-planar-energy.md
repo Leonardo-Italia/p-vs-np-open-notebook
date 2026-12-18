@@ -1892,3 +1892,67 @@ in Section 24. This does not search arbitrary supersets of the
 minimal hitting sets, nor all planar embeddings. Both are
 potential sources of UNKNOWN, not mathematical obstructions
 to the original instance.
+
+
+## 26. A seven-bit control where neither cubic cancellation nor one reference suffices
+
+This is a control at the output of the affine pivot parametrization
+of Section 1. It tests the decision extension of Sections 24–25;
+it does not assert that a specified list of physical weights yields
+this parametrization. Each row below has its own binary pivot,
+required to equal its right side over \(\mathbb F_3\). Multiple rows
+with the same right side have different pivots. A forbidden value
+is 2, and \(U\) counts forbidden rows.
+
+Use seven free bits numbered 0 through 6. On every pair \(ij\) of
+the tetrahedron on \(0,1,2,3\), and also on the bridge \(04\), use
+the two right sides \(x_i-x_j\) and \(x_j-x_i\). Together they
+contribute exactly \([x_i\ne x_j]\) to \(U\). At each tetrahedron
+vertex \(i\) use two copies of \(2x_i\), contributing \(2x_i\)
+as an integer penalty. Finally use \(x_4+x_5+x_6\), forbidden
+exactly when two bits of that triple are 1. This is the positive
+control. For the negative control add \(2x_0\) and \(2(1-x_0)\),
+which add exactly 1 to \(U\), preserving **all** nonconstant terms.
+In the positive control zero penalty forces \(x_0=\cdots=x_4=0\),
+leaving the three choices other than \(11\) for \(x_5x_6\).
+The negative control has none.
+
+**Two independent failures of the old criterion.** The coefficient
+on \(s_4s_5s_6\) in \(8U\) is \(+3\), since each of the three
+forbidden words has even weight. It is the only cubic. Each
+inclusion-minimal hitting set therefore pins exactly one of
+\(4,5,6\). If the pin is 0 the remaining ternary penalty forbids
+\(11\), giving pair coefficient \(+2\) in \(8U\). If it is 1
+the penalty forbids unequal bits, giving pair coefficient \(-4\).
+In every branch the tetrahedron edges survive. Each original
+tetrahedron field coefficient is \(-8\); only the bridge, when
+\(4\) is pinned, can change any of these, and then changes the
+field of \(0\) by \(\pm4\). Thus **every** one-bit branch still
+has a fully marked tetrahedron. A single common reference on
+that component creates a \(K_5\) subgraph, not merely a bad choice
+of embedding.
+
+**Two faces suffice in each branch.** Choose face \(012\) as
+the exterior and face \(013\) as another face of the tetrahedron.
+If \(5\) or \(6\) is pinned, the bridge and remaining pair extend
+from \(0\) as a pendant path in the exterior; both its vertices
+are incident with that same face. If \(4\) is pinned, the remaining
+pair is a separate component and needs at most one face. The
+tetrahedron component needs at least two faces: any attached path
+adds repeated steps to a face boundary but changes none of the
+tetrahedron's facial triples. The two-face recognizer therefore
+takes both signs of every possible minimal pin, whereas the
+one-reference quadratic test cannot do so for any minimal pin.
+
+**Exact finite check.** Enumerate the 128 free words for each
+control using the right sides given above. Compute all Walsh
+coefficients of \(8U\) by signed summation and reconstruct each
+of the 256 energies. In the 12 restricted truth tables check
+that there is no degree-three term, that the six tetrahedron
+edges and its four fields survive separately, and that the only
+other pairs are the indicated pendant path or disjoint edge.
+The positive zero counts for pins \(4,5,6\), ordered by pin
+value \((0,1)\), are respectively \((3,0),(2,1),(2,1)\).
+All six negative branch counts are zero. This checks the
+separation and branch counts by enumeration, not a new
+implementation of the planar counting kernel.
