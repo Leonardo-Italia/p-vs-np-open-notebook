@@ -1044,3 +1044,77 @@ minima against full enumeration of the internal bottom bits.
 Direct spin transforms in the incompatible cases matched the
 degree formula; 10,080 nonconstant-monomial coefficients were
 checked.
+
+
+## 15. Recognizing private bits that disappear from the zero set
+
+Here is a separate, zero-cost projection test. Let a private bit
+\(t\) occur only in signed NAE windows with two distinct other
+bits. For each window and each \(v\in\{0,1\}\), record the
+two-bit partial assignment \(P_v\) to its neighbors that makes
+the window fail if \(t=v\): both neighbor literals must match
+the value of the private literal at \(t=v\). These patterns
+are read from the recovered signs, not from an oracle solution.
+
+* Every assignment to the neighbors has a zero-cost extension
+  exactly when no \(P_0\) from any window is compatible with a
+  \(P_1\) from any window. Compatibility requires agreement on
+  shared coordinates. If both patterns occur, both choices
+  for \(t\) fail; conversely a failed extension witnesses such
+  a pair. This is quadratic in the number of incident windows.
+* Both choices of \(t\) extend precisely when every window's
+  two neighbor literals differ. That is a system of signed XOR
+  equations on the neighbors. It is inconsistent, or has
+  \(2^c\) assignments, where \(c\) is the number of connected
+  components of its constraint graph, including unconstrained
+  neighbors if those are declared. To see the count, assign
+  one seed bit per component and propagate the XORs; conflicting
+  propagation is exactly inconsistency.
+
+In particular the first test passing and the XOR system being
+inconsistent certify a **unique** zero-cost extension for every
+boundary assignment. The whole star can be removed then without
+changing the conditional minimum (zero for every positive penalty
+choice), the feasibility decision, or the number of feasible
+assignments. Recover \(t\) by choosing the value opposite any
+occurring forbidden pattern. If the XOR equations are consistent,
+the first test alone still preserves feasibility, but counting
+needs a multiplicity of two on the XOR solution set and one
+elsewhere. This test assumes the windows described are all
+occurrences of the private bit; it does not justify removing
+interacting private stars simultaneously.
+
+**Effect on the actual benchmark.** In Section 3, each wheel
+center is such a uniquely eliminable bit. Its three neighbor
+pairs form the rim triangle with all-positive literals. Two
+pairs demanding opposite center values would require their
+shared rim bit to have opposite values, so the first test
+passes. Three pairwise inequalities around a triangle are
+inconsistent, so extension is unique. All \(r^2\) wheels can
+be removed together: they share rim variables but do not use
+one another's private bits.
+
+For the zero set, each bottom link also has exactly one private
+extension when its endpoints alternate, for either top bit
+(Section 12). Thus the bottom row is determined by one bit.
+Since \(r=h^2\) is even, the control ports are equal and the
+control reduces to the original five-bit system of Section 2.
+The only remaining constraint on the upper grid is the
+\(r^2-r\) windows \(N(B,C,D)\) from the nonbottom squares.
+These windows use no bottom bits. Let \(Z_{\rm upper}\) count
+their solutions over **all** upper grid bits, retaining even
+those unused after projection. The number of feasible assignments
+in the recovered coordinates is therefore \(8 Z_{\rm upper}\)
+for the positive benchmark and zero for the negative one.
+Each omitted window pivot is determined by its three bits,
+so it adds no multiplicity in these coordinates. This factorization
+does not compute \(Z_{\rm upper}\), count physical subsets, or
+contradict lower bounds on the unreduced representations with
+the wheel centers retained.
+
+Exhaustive enumeration of the boundary bits on 800 seeded
+signed stars (19,548 assignments) agreed with both recognition
+tests and the double-extension counts. Of these, 238 were
+universal and 111 had unique extension for every boundary
+assignment. The grid factorization follows from the proof,
+not from enumerating the full grid.
