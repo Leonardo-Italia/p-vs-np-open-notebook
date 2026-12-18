@@ -1483,3 +1483,63 @@ bijection of the two marginal sums. The argument does not
 exclude bulk fields, transformations that change the visible
 coordinates, or algorithms that only compute the total without
 preserving these conditional counts.
+
+## 21. Exact row transfer has full rank at every width
+
+There is nevertheless a useful factorization of the physical
+transfer into \(2\)-by-\(2\) operators. Work in a pair of rows
+with \(r\) nonbottom squares. Write \(x_0,\dots,x_r\) for the
+old row and \(y_0,\dots,y_r\) for the new row. The entry
+between them is
+\[
+  \prod_{j=0}^{r-1} W_{x_j+x_{j+1}+y_j}\,
+                   F(x_{j+1},y_{j+1},y_j).
+\]
+Here \(W_k\) is the cyclic wheel weight in Section 18 and
+\(F\) is the ordered all-positive window weight. Unlike a
+temporary frontier with an extra bit, one may replace a bit
+in place at each step. After step \(j\) the frontier is
+\((y_0,\dots,y_j,x_{j+1},\dots,x_r)\). Include the wheel
+factor at step \(j\) when \(j<r\) and the preceding square's
+\(F\) factor when \(j>0\). Each factor enters exactly once;
+for fixed endpoints there is exactly one trajectory of
+frontiers. Thus their operator product is the original
+transfer, with no approximations or additional assignments.
+
+For fixed unchanged coordinates, the first step has block
+\(W_{a+b+d}\), the interior steps
+\(W_{a+b+d}F(a,d,\ell)\), and the last step
+\(F(a,d,\ell)\), with output \(d\) and input \(a\).
+The unchanged controls are \(b=x_{j+1}\) and
+\(\ell=y_{j-1}\) wherever used. The exact determinants
+(rows \(d=0,1\), columns \(a=0,1\)) are:
+
+| Step | Controls | Determinant |
+| --- | --- | ---: |
+| First | \(b=0\) | -4147246459256832 |
+| First | \(b=1\) | 2887389969163223040 |
+| Interior | \(b=0,\ell=0\) | -8660281895700922368 |
+| Interior | \(b=0,\ell=1\) | -56820109517693751656448 |
+| Interior | \(b=1,\ell=0\) | -12640130491788413632512 |
+| Interior | \(b=1,\ell=1\) | -82931896156623781842911232 |
+| Last | \(\ell=0\) | -2048 |
+| Last | \(\ell=1\) | -13436928 |
+
+Every block is invertible over \(\mathbb Q\), so the row
+transfer and any product of complete nonbottom row transfers
+have rank \(2^{r+1}\). In particular no exact linear
+factorization through fewer states preserves all their
+conditional row-to-row weights. For evaluation the circuit
+uses \(O(r2^r)\) integer operations per row pair and stays at
+exactly \(r+1\) frontier bits. This is the same asymptotic
+bound as Section 17, with a different factorization.
+It does not bound the complexity of computing the scalar
+count with its prescribed boundary, or the rank after
+pinning and contracting the bottom row.
+
+A direct check compared the unswept and swept products for
+all \(21840\) pairs of row words at widths 1 through 6.
+Independent modular elimination on the unswept matrices
+gave full rank on those widths modulo 10007. The general
+rank statement uses the exact local determinants, not the
+finite modular experiment.
