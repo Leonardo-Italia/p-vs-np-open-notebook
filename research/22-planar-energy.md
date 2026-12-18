@@ -1118,3 +1118,88 @@ tests and the double-extension counts. Of these, 238 were
 universal and 111 had unique extension for every boundary
 assignment. The grid factorization follows from the proof,
 not from enumerating the full grid.
+
+
+## 16. Exact polynomial-time observable count for the benchmark
+
+On the upper rectangle of Section 15 let \(q=r(r-1)\) be the number
+of retained triangles, \(n=r(r+1)\) the number of vertices, and
+let \(G\) have just their pair edges. Keep isolated vertices.
+The triangles are edge-disjoint: each supplies the square's right
+edge, bottom edge and diagonal \(BD\), each from a distinct square.
+The indicated drawing is planar. There are \(m=3q\) edges.
+For a bit assignment \(s\) let \(k(s)\) be its number of edges
+whose endpoint bits differ. A triangle contributes two to \(k\)
+exactly when it is NAE, and otherwise contributes zero. Therefore
+\[
+  W(t)=\sum_s t^{k(s)},\qquad Z_{\rm upper}=[t^{2q}]W(t).
+\]
+In particular this coefficient counts assignments and not only
+cuts modulo complement. There is no need to identify the faces
+of the dual or impose a boundary condition on its exterior.
+
+For an exact computation, use spins \(\sigma_u\in\{-1,1\}\).
+The weight for an edge is
+\((1+t)/2+(1-t)\sigma_u\sigma_v/2\): it is \(1\) if its
+endpoints agree and \(t\) otherwise. Expanding the product and
+summing over the spins removes all terms with an odd degree at
+some vertex. With \(F\) ranging over the even edge sets, put
+\[
+ H(t)=\sum_{F\ {\rm even}}(1-t)^{|F|}(1+t)^{m-|F|},
+ \qquad W(t)=2^{n-m}H(t).
+\]
+This derivation includes free boundary spins and isolated vertices.
+
+Let \(K\) be indexed by directed edges of the straight-line drawing:
+\(K_{ef}=\exp(i\,\operatorname{turn}(e,f)/2)\) for adjacent
+non-backtracking directed edges and zero otherwise. The planar
+Kac–Ward identity gives
+\[
+ H(t)^2=\det\big((1+t)I-(1-t)K\big).
+\]
+See the classical formula in [Cimasoni](https://arxiv.org/abs/1004.3158)
+and [Chelkak, Cimasoni and Kassel](https://www.unige.ch/~cimasoni/Ising-Combinatorics.pdf).
+The identity for a negative edge parameter \((1-t)/(1+t)\) follows
+from the polynomial identity for positive weights, without a
+physical interpretation or any numerical approximation.
+
+One evaluation suffices. Take \(B=2^{n+1}\) and compute the
+determinant at \(B\) exactly in the fixed field
+\(\mathbb Q(\zeta_{16})\), since the turns are multiples of
+\(\pi/4\). By the identity the result is an integer square. Its
+positive square root is \(H(B)\) because \(W(B)>0\).
+Rescale by \(2^{n-m}\). Every coefficient of \(W\) is at most
+\(2^n<B\), so the base-\(B\) digit at position \(2q\) of
+the resulting integer is the desired coefficient. The evaluated
+matrix has \(2m\) rows and entries of \(O(n)\) bits in a fixed
+integral basis. Exact determinant is polynomial in bit complexity
+(e.g. fraction-free elimination over that fixed number field,
+with intermediate minors bounded by Hadamard in each embedding).
+The resulting integer and its square root have \(O(m(n+1)+n)\)
+bits. No exponentially many evaluated points or spin assignments
+are required.
+
+For a numerical check, determinants were computed over primes
+\(p\equiv1\bmod16\) with an order-16 root, then reconstructed by
+CRT with modulus exceeding \(2^{2m(n+2)}\). This bound follows
+from \(H(B)=2^{m-n}W(B)\le 2^m B^m\) since \(k(s)\le m\).
+Square root, rescaling and digit extraction gave the same counts
+as independent full spin enumeration on the following rectangles:
+
+| Upper rectangle | \(Z_{\rm upper}\) |
+| --- | ---: |
+| 2 by 2 | 12 |
+| 2 by 4 | 108 |
+| 3 by 3 | 156 |
+| 3 by 4 | 672 |
+| 4 by 4 | 4104 |
+| 4 by 5 | 24948 |
+
+The smallest member \(h=2\), \(r=4\), thus has \(199584\)
+positive feasible recovered assignments by Section 15 and none in
+the negative case. This closes the observable counting question for
+this benchmark family in polynomial time despite the earlier
+representation-width obstructions. It is an application of planar
+Ising counting, not a new general counting theorem. It does not
+count physical subsets with potentially different realization
+multiplicities or apply to arbitrary recovered nonplanar graphs.
