@@ -844,3 +844,66 @@ violation evaluation. On 400 weighted block fixtures at
 the explicit block-to-top adjacency count equalled the number of
 active links. These checks do not substitute for the minor proof,
 and no new enumeration of physical subsets is claimed.
+
+
+## 12. Private-bit elimination removes the grid's reweighting obstruction
+
+Section 11 bounds the planar weights for the particular expansion
+*before* any variable elimination. In the same benchmark one can
+first minimize over each link's private \(a,b\), even when several
+links share \(d\) or an endpoint. This gives another exact support
+test, with a full-dimensional range of link weights for which the
+raw expansion is nonplanar but the reduced expansion is planar.
+
+Write \(F(L,R,d)\) for the minimum of the four weighted link
+violations over \(a,b\). If \(L\ne R\), the choice \(a=b=R\)
+satisfies all four windows for either \(d\), so \(F=0\). For
+\(L=R\), use complement symmetry to set \(L=R=0\).
+In the order \(ab=00,01,10,11\), the violated window numbers at
+\(d=0\) are \(1,3,4,3\); at \(d=1\) they are \(1,4,2,2\).
+Every entry is a single violation. Hence let
+\[
+ A=\min(w_1,w_3,w_4),\qquad B=\min(w_1,w_2,w_4).
+\]
+When \(L=R\), the cost is \(A\) if \(d=L\) and \(B\) otherwise.
+The exact reduced expansion is
+\[
+ 4F=(A+B)(1+s_Ls_R)+(A-B)(s_Ls_d+s_Rs_d).
+\]
+In particular if \(A=B\), the only edge left in this link is \(LR\).
+The minimizing values of \(a,b\) can be kept in the elimination
+table rather than inferred from the graph.
+
+For every link take \(0<w_1<w_2<w_3<w_4\). Then \(A=B=w_1\)
+but all links are active in Section 11. For the allowed \(h\ge4\)
+this violates its planar bound \(4h-4<h^2\), for either choice of
+control. Keep all non-link penalties at one. After elimination,
+draw the new \(LR\) edge along one of the former length-two
+link paths in the planar unit-weight drawing from Section 3.
+No link-to-top edge remains, and the rest of the drawing is
+unchanged. Thus the reduced energy is planar for a nonempty
+open region of the \(4h^2\)-dimensional positive link-weight
+space with the other weights fixed. This is a distinction between
+two exact representations of the *same weighted objective*, not
+a change of penalties or a new numerical subset family.
+
+More generally, a supplied block of constantly many private bits
+with at most three shared bits can be eliminated from a signed
+NAE energy by enumerating its conditional minima. If the private
+bits occur nowhere outside their block, the sum of these minima
+is exact for each assignment of the shared bits. Simultaneously
+complementing shared and private bits preserves all signed NAE
+violations, so the resulting function on at most three spins is
+even. Its Fourier expansion has only a constant and pair terms.
+Sum those terms with the untouched energy before testing planarity;
+the matching solution and the stored minimizers recover an optimal
+assignment. The claim is for supplied privately eliminable blocks
+and does not require the raw support to be planar. It is not a
+general method for finding such blocks or handling larger boundaries.
+
+Checks: all eight shared assignments for each of \(6^4\) positive
+integer weight tuples matched the explicit minimum and spin formula;
+every zero-cost assignment had a unique private minimizer. An
+additional 1,600 conditional comparisons with two links sharing a
+top vertex and an endpoint tested composition against joint
+enumeration of their four private bits.
