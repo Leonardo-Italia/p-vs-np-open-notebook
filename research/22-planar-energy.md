@@ -1800,3 +1800,95 @@ residual pair graph and fields meet the face criterion in each
 branch. This is a sufficient certificate, not a general
 algorithm for finding good conditioning bits or a solution for
 the original physical grid with its many bulk fields.
+
+
+## 25. Find a small field-face cover without trying every face tuple
+
+Section 24 only needs a cover of the marked vertices (the nonzero
+fields), not of the entire graph. On a given plane embedding one
+can construct such a cover of size at most \(k\), or certify that
+there is none for that embedding, in \(O(12^k\operatorname{poly}(n))\)
+time. This search does not assume 3-connectivity or simple face
+boundaries. It is an elementary bounded search for the marked
+version of the known face-cover problem, not an improved general
+parameterized result. See
+[Alber et al., Fixed Parameter Algorithms for Planar Dominating Set and Related Problems](https://webdoc.sub.gwdg.de/ebook/serien/ah/UU-CS/2000-28.pdf)
+for their stronger parameter dependence in the full-vertex version.
+
+Use the plane incidence graph whose left vertices are the currently
+uncovered marks and whose right vertices are face centers. Each
+face has a star to its incident marks, with only one spoke per
+distinct mark. Multiple occurrences of a mark on a face walk do not
+require extra spokes. On each recursive call discard empty face
+traces, and among faces with identical traces on the remaining
+marks retain one representative. These operations only delete
+vertices or edges of a planar incidence graph, and cannot change
+the minimum number of faces needed for the remaining marks.
+
+Here is the bound giving the branching rule. Write \(m\) for the
+number of remaining marks, and \(d_2,d_3\) for the numbers of
+retained traces of size exactly two and at least three. There
+are at most \(m\) singleton traces. Suppress the degree-two face
+vertices in the subgraph of marks and size-two traces. The result
+is a simple planar graph, because duplicate pairs were removed, so
+\(d_2\le3m-6\) for \(m\ge3\). On the subgraph with only the \(d_3\)
+face vertices and the marks, the integer edge count \(E_3\) obeys
+\(3d_3\le E_3\le2(m+d_3)-4\), by the simple bipartite planar
+bound. Hence \(E_3\le6m-12\) (also valid when \(d_3=0\)).
+Summing the degrees on the mark side therefore gives at most
+\(m+2(3m-6)+(6m-12)=13m-24\). Some mark has degree at most 12.
+For \(m=1,2\), the distinct nonempty traces give degree at most 2.
+In the empty case return the empty cover.
+
+Branch on a minimum-degree mark. If it has degree zero the
+call fails. Otherwise try each of its incident faces, remove the
+marks of that face and decrement the budget. A cover must choose
+at least one such face; a representative may replace an identical
+trace without hurting coverage. Thus the search is complete for
+the supplied embedding and can return original face IDs.
+Disconnected interaction graphs may be handled separately for the
+factor calculation; the embedding and cover for each component
+are sufficient. Repinning fields on the same component needs
+no additional embedding search once the planar graph is given,
+unless a different embedding is deliberately sought.
+
+For a finite check, compare returned covers and infeasibility
+with all face subsets for every marked set and every budget from
+zero to the face count. On the \(4\)-by-\(3\) vertex grid
+(including the exterior face), the tetrahedral \(K_4\), and a
+five-vertex path (one face with a repeated boundary walk), this
+gives \(32912\) checks. The matching of the two answers is exact;
+these small graphs do not witness the worst branching factor.
+
+**Observable decision corollary.** For a quadratic window
+penalty with linear fields, after cancellation test the pair
+graph for planarity, obtain one embedding, then search for its
+field-face cover. Combining the search with the evaluation in
+Section 24 gives an exact decision on accepted instances in
+\(O(12^k\operatorname{poly}(n,L))\) time: search for one cover
+first, then run its \(2^{k-1}\) moments, so the two costs add.
+If the chosen embedding does not pass, return UNKNOWN, not a
+negative answer. This is a wider test than insisting that the
+single reference be planar in a particular embedding.
+
+For cubic input there is also a bounded partial recognizer. Use
+the supports of the nonzero cubics in the *unconditioned*
+expansion; they are triples. Branch on the three vertices of a
+remaining triple, remove all triples it hits, and stop a branch
+when none remain or the budget \(s\) is exhausted. This search
+has at most \(3^s\) leaves and reaches every inclusion-minimal
+hitting set of size at most \(s\): at each chosen triple one
+may follow an element of that set, and coverage cannot be
+complete at a strict subset of it. For each leaf try all
+assignments to its chosen bits. Substitution leaves only
+quadratic and linear terms. If every residual branch passes
+the planar face test, sum the zero-violation counts, or decide
+whether any is nonzero. A recognized positive branch alone
+suffices for YES; a negative answer requires coverage of all
+assignments for some leaf. The worst-case bound is
+\(O(6^s12^k\operatorname{poly}(n,L))\) for a per-component
+face budget \(k\), with polynomially bounded coefficients as
+in Section 24. This does not search arbitrary supersets of the
+minimal hitting sets, nor all planar embeddings. Both are
+potential sources of UNKNOWN, not mathematical obstructions
+to the original instance.
