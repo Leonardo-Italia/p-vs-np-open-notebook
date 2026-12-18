@@ -1310,3 +1310,66 @@ The negative grid again has zero. The checks use exact integers
 and local subset enumeration, not a new expansion or enumeration
 of the entire final cycle. This count cannot be read from
 \(Z_{\rm upper}\) by assuming a uniform physical lift.
+
+## 18. Keeping the wheel centers gives a planar weighted encoding
+
+For the ordered physical count in Section 17, the all-positive
+window table in integer code \(x+2y+4z\) is
+\((0,32,64,784,7488,2592,5184,0)\). For any such positive-on-NAE
+table, write \(f_i\) for the value with only bit \(i\) set and
+\(f_{ij}\) for the value with just bits \(i,j\) set. The positive
+rational unary/pair product
+\[
+ P(x)=\prod_i f_i^{x_i}
+       \prod_{i<j}\left(\frac{f_{ij}}{f_i f_j}\right)^{x_i x_j}
+\]
+agrees with the table on all six allowed words. To enforce the
+zeros, multiply it by \(t^{\#\{\text{disagreeing pairs}\}}\)
+on the triangle. Take the coefficient of \(t^{2q}\) for \(q\)
+windows: no triangle contributes more than two, so this retains
+exactly the assignments satisfying every window. Each pair's
+factor is rational times a monomial in \(t\), and no root extraction
+is needed for this encoding.
+
+After conditioning the alternating bottom phase, treat the links
+and control exactly as in Section 17 (unary factors and a scalar).
+Keep the wheel centers and apply the construction to the wheel
+triangles and the retained \(BCD\) triangles. The union of these
+pair edges, with bottom bits fixed, is planar by the square drawing
+in Section 3. This represents the ordered physical count as two
+coefficient extractions from planar pairwise models with unary
+fields. Planarity alone does not remove these fields or justify
+using Section 16's zero-field determinant.
+
+**Eliminating a center does not in general preserve pairwise
+weights.** Let \(W(A,B,D)\) be the wheel factor alone after summing
+its center, with all three local constraints imposed. There is one
+allowed center per rim word. Its value is the complement of the
+rim majority. The three windows are cyclic in the rim, so \(W\)
+depends only on rim Hamming weight \(k\). The values at
+\(k=0,1,2,3\) are respectively
+\(32768,\ 65028096,\ 2484338688,\ 139314069504\).
+A product of arbitrary positive unary and pair factors on these
+three bits has equal products over the even and odd rim words:
+every fixed unary or pair argument occurs equally often in both
+products. But here the even/odd quotient is
+\[
+ \frac{W_0 W_2^3}{W_1^3 W_3}
+   =\left(\frac{F(0,1,0)F(0,0,1)}
+                 {F(1,1,0)F(1,0,1)}\right)^3
+   =(104/441)^3\ne1 .
+\]
+Thus exact center elimination has a nonzero cubic term in the log
+weight, which cannot be removed by multiplying by arbitrary
+positive unary or pair factors. It also cannot be removed by
+complementing the encoding of any rim bit (which at most inverts
+the quotient). A hard neighboring window can restrict the
+allowed words, so this is a full-boundary obstruction for the
+isolated wheel, not a proof against global transformations,
+other auxiliary variables, or polynomial-time physical counting.
+
+For a finite check, enumerate the eight rim words and both center
+values. Direct products of the physical tables agreed for all
+eight words with extracting \(t^6\) from the rational pair
+encoding. Multiplying the eight resulting values by parity also
+gave the quotient above using exact integers.
