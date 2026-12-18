@@ -1611,3 +1611,84 @@ nonuniform routing weights, unlike the observable count.
 The product of complementary weights does not determine
 their original asymmetric sum, so this is not an algorithm
 for the physical count in Section 17.
+
+## 23. The paired bulk can retain the original bottom phase and boundary weights
+
+The positive ordered benchmark also has a polynomial-time
+**hybrid** counting control. Pair only the windows in its
+nonbottom squares as in Section 22. Leave the last row of
+wheels, bottom links, and split control with their original
+physical weights. This still changes the interior counting
+problem, but keeps both bottom phases and their original
+boundary weights. The trick is to locate every remaining
+field on the outer face, and to replace the reference spin
+by a planar loop of equal copies.
+
+Condition on an alternating bottom phase. The old links
+give just unary weights on top-row bits and the split control
+gives a scalar, as in Section 17. Eliminate each last-row
+wheel center. Its remaining weight is \(W_{a+b+d}\), with
+\(a,b\) the upper edge and \(d\) the fixed bottom-left bit.
+For \(d=0,1\), put \(s_d=\sqrt{W_{2+d}/W_d}\) (positive).
+The exact factorization is
+\[
+  W_{a+b+d}
+    = W_d\,s_d^{a+b}
+          \left(\frac{W_{1+d}}{W_d s_d}\right)^{[a\ne b]}.
+\]
+It is verified at the three values of \(a+b\). This affects
+only the bottom row of the remaining free rectangle. All
+other windows have the paired, zero-field edge encoding
+in Section 22. Consequently the only unary weights are
+on the top and bottom outer rows. The only new algebraic
+constants for the factorization are the two fixed square
+roots.
+
+Here is an explicit planar way to absorb those fields
+without introducing new edge directions that grow with
+the width. Draw a rectangular ring one grid unit outside
+the free rectangle. Connect each top or bottom bit with
+a unary weight \(U(0),U(1)\) to its projected point on
+the ring by a perpendicular edge. Give that edge weight
+\(U(0)\) for equal endpoints and \(U(1)\) for unequal
+endpoints, and put weight \(1,0\) (equal, unequal) on
+each ring segment. The ring bits must all have one
+common value. When that value is 0 the original fields
+are recovered; when it is 1, complementing every
+interior bit bijects the configurations to the first
+case with the same weights. Thus the enlarged zero-field
+spin polynomial is exactly twice the phase polynomial
+after the last-row factorization constants have been
+restored. This construction needs no planarity assumption
+on the original long links; they have already been summed.
+
+All ring and spoke edges are axis-parallel. The square
+interiors and barycenter directions belong to the same
+fixed finite direction set as Section 22. The determinant
+and square-root argument of that section therefore works
+over a fixed number field also for the ring graph.
+For coefficient extraction use an integer base larger than
+the number of free assignments times a product of the
+largest **integer** local weights in the original hybrid
+description (including the factor of two if retained).
+This bounds every coefficient, since each configuration
+contributes a nonnegative integer times a monomial; the
+intermediate irrational factors cancel in that polynomial.
+Extract the coefficient that makes all paired triangles
+NAE, then multiply by the phase control scalar if it was
+left out and sum the two phases. All arithmetic has
+polynomial bit complexity. If the control is inconsistent
+the corresponding scalar is zero.
+
+For a finite check on the encoding, enumerate the two
+phases of a width-two patch with one complete paired row
+above two unpaired bottom wheels. Use top unaries
+\(1+x_{0,0}\) and \(2+x_{0,1}\) as test factors, without
+claiming they are physical link values of a width-two
+benchmark. Comparing the physical table product to the
+marked paired-edge product checked 256 grid/center words
+per phase. The two exact phase sums agree by both methods.
+The last-row decomposition follows from its three values,
+and the ring doubling from the spin-flip bijection. This
+control does not remove any of the original bulk asymmetry
+when that asymmetry is left unpaired.
