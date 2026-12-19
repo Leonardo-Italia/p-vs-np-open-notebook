@@ -1464,13 +1464,16 @@ bit within each phase. We obtain the exact invariant
 \[
  \frac{D(g_1)D(\bar g_0)}{D(g_0)D(\bar g_1)}
        =\left(\frac{W_2}{W_1}\right)^6
-       =(1872/49)^6\ne1 .
+         \left(\frac{F_3F_5F_6}{F_1F_2F_4}\right)^2
+       =(1872/49)^6(35721/52)^2\ne1 ,
 \]
-This uses actual routing counts, not a surrogate choice of
-window weights. Direct enumeration of the six affected factors
-on each of the four words reproduces the products for the
-smallest grid. The same six positions and factor tables occur
-for all \(r\ge4\).
+where \(F_c\) is the Section 18 weight at integer code \(c\).
+The three wheel ratios contribute the first factor; the three
+retained triangles contribute the second. An earlier version
+omitted the second factor in the displayed quotient. The
+conclusion is unchanged. Direct integer enumeration verifies
+the corrected value for \(r=4\), and the same six positions
+and tables occur at the test vertex for all benchmark widths.
 
 For example, there cannot be a representation
 \(D(g)=B(g|_{\partial})\,H(g)\) with \(H(g)=H(\bar g)\)
@@ -2081,3 +2084,50 @@ choices. In seven additional cases with just the two apices
 pinned, a pair of faces indeed covers every remaining vertex.
 This only uses adjacency and the induced drawing; choosing
 different positive weights cannot affect these geometric tests.
+
+
+## 29. Independent bulk flips amplify the fixed-boundary asymmetry
+
+Use the physical tables from Sections 17–18 and the three-color
+assignment from Section 20. In the upper rows let \(S\) be the
+color-zero vertices with \(1\le i\le r-2\), \(1\le j\le r-1\).
+Here \(i\) is the row and \(j\) the column. Freeze the other
+vertices and allow every bit in \(S\) to vary independently.
+Each wheel rim and each retained triangle in the upper part
+uses the three colors; the last row of wheels does not touch
+\(S\). Thus every assignment stays supported and every factor
+contains at most one varying bit. Links and the split control
+do not involve \(S\), so their factors cancel when comparing
+two words within a fixed phase, and likewise in the complement
+phase. The two boundary words are fixed throughout.
+
+For a subset \(J\subseteq S\), let \(g_J\) switch precisely those
+bits to one relative to \(g_{\varnothing}\). Every selected
+vertex sees the same ordered six local factors as in Section 20.
+They are disjoint as factors, even if they share frozen
+vertices. With \(R=(1872/49)^6(35721/52)^2\), this gives
+\[
+  \frac{D(g_J)D(\bar g_{\varnothing})}
+       {D(g_{\varnothing})D(\bar g_J)}=R^{|J|}.
+\]
+In particular the spread of conditional flip ratios on this
+fixed boundary is at least \(R^{|S|}\), with \(|S|=\Theta(r^2)\).
+Even an approximation of **all these conditional weights**
+within a multiplicative factor \(C\) by a positive boundary
+factor times a spin-flip invariant weight needs
+\(C\ge R^{|S|/4}\). In the double quotient the proposed boundary
+factors and the invariant weights cancel; the four individual
+multiplicative errors give a quotient of at most \(C^4\).
+This does not bound approximations to the total count, nor
+representations permitted to change visible coordinates.
+
+**Independent check.** Compute the corrected one-site ratio
+directly from the ordered integer tables, and evaluate the
+whole weighted grid product for both alternating bottom
+phases (omitting only factors constant within each boundary).
+For widths \(4,5,6\) test all subsets of the \(2,4,7\) sites.
+For widths \(7,8\) test the empty and full sets, all singletons,
+and their complements. There are 400 exact big-integer ratio
+comparisons, all supported. The intermediate widths are
+checks of the local tables, not new physical compiler
+instances outside the benchmark's width promise.
