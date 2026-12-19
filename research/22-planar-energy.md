@@ -2023,3 +2023,61 @@ that this family has been compiled into the physical reader.
 It separates the **cost of the stated face expansion** (which
 has \(2^{2r-1}\) moments here) from the cost of the same count
 after exposing a two-spin conditioning set and a narrow rim.
+
+
+## 28. Which two pins actually reduce the face cover in that drawing?
+
+On the explicit plane graph in Section 27, fixing the two apex
+spins is not interchangeable with fixing two arbitrary spins.
+Assume each pair factor has strictly positive weights with
+distinct equality and inequality values. Pinning substitutes
+constants, absorbs incident factors into unaries and deletes the
+pinned vertices. Keep the induced drawing of the remaining pair
+graph, with no other reductions. The bounds below hold for
+every choice of signs of the pins; remaining pair factors do
+not change and some updated unaries may become constant.
+
+A center is **untouched** if neither it nor any of its three
+neighbors is pinned. Its original nonconstant unary is
+unchanged. Its three original triangular incident faces
+survive: their boundaries consist of retained edges, and
+deleting anything elsewhere cannot join their interiors to
+another face. No face incident with it can therefore cover
+another center. So the number of untouched centers is a
+lower bound on the number of faces needed.
+
+* With no apices pinned, \(t\) non-apex pins spoil at most
+  \(4t\) centers: a rim pin has four center neighbors and a
+  center pin spoils only itself. The cover needs at least
+  \(\max(0,2r-4t)\) faces.
+* With exactly one apex pinned, the opposite side still
+  has at least \(r-2t\) untouched centers after \(t\) more
+  non-apex pins. A rim vertex touches only two centers on
+  that side. The cover needs at least \(\max(0,r-2t)\).
+* With exactly both apices pinned, the triangles around
+  each apex merge into one face on its side. Its surviving
+  boundary follows the alternating rim and center vertices
+  on that side. These two faces cover all centers and all
+  rim vertices, including any newly marked rim vertices.
+  The cover needs at most two faces.
+
+In particular, for \(r\ge6\), the apex pair is the **only**
+choice of at most two pins giving a cover of size at most
+two in the induced drawing. With two non-apex pins the
+lower bound is \(2r-8\ge4\); with one apex and at most one
+other pin it is \(r-2\ge4\). This is a distinction between
+conditioning choices, not a hardness claim about searching
+them on arbitrary graphs. It also does not constrain other
+embeddings of the graph after deletion.
+
+**Finite check.** For \(r=3,\ldots,9\), reconstruct the residual
+face traces by unioning the two original faces of every edge
+deleted by the pins, then listing the unpinned vertices in
+each resulting face. For every set of up to two non-apex
+pins, test the untouched count and verify that no resulting
+face contains two untouched centers. That gives 1,330 cases
+with no apex pinned and 2,660 with exactly one, counting both
+choices. In seven additional cases with just the two apices
+pinned, a pair of faces indeed covers every remaining vertex.
+This only uses adjacency and the induced drawing; choosing
+different positive weights cannot affect these geometric tests.
