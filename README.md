@@ -4,7 +4,9 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
-- **Cancellation exposes a polynomial decision class beyond bounded-width signed windows.** After recovering the equations from the weights, sum the violation indicators and check whether their remaining interactions are quadratic and planar. The classical planar Ising matching method then decides existence, even on constructed families whose frontier width grows in every systematic basis. [Note 22](research/22-planar-energy.md).
+- **Signed windows can be hard even when all fields are on distant leaves.** Consider ternary tests with no surviving cubic terms and a planar graph of pair interactions. Charge 2 alone and charges from {0, 1} alone each give polynomial-time decision. Allowing charge 2 together with either other charge gives NP-completeness, even on a bipartite graph of maximum degree three with uniform interaction strengths. [Note 23](research/23-leaf-fields.md).
+
+- **Cancellation exposes a polynomial decision class beyond bounded-width signed windows.** After recovering the equations from the weights, sum the violation indicators and check whether the result is quadratic and its interaction graph is planar after adding a common reference vertex for linear terms. The classical planar Ising matching method then decides existence, even on constructed families whose frontier width grows in every systematic basis. [Note 22](research/22-planar-energy.md).
 
 - **Mod-three certificates extend beyond the specified cubic compiler image.** A weights-only procedure learns additive constraints on groups of wires. It decides a polynomially recognizable family, including nonlinear residue encodings where individual-bit affine equalities give no obstruction on the tested projections. Unrestricted filters still leave an NP-hard problem under the local exactness and marginal-consistency promises. [Note 19](research/19-residue-packets.md).
 
