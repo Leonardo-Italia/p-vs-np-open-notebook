@@ -4,6 +4,10 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **Local extensions still require superpolynomial proof size on some planar instances.** For each fixed $0<\epsilon<1/2$, there is a family on $N$ columns for which polynomial calculus with resolution needs $N^{\Omega_\epsilon(\sqrt{\log N})}$ distinct monomials over every field, even with names for functions of up to $N^{1/2-\epsilon}$ original bits each. The result concerns two local encodings and explicit proof rules. [Note 25](research/25-addressed-proofs.md).
+
+- **The worst-case size of explicit algebraic refutations is exponential in $\sqrt N$ for the two local encodings.** On one family of infeasible planar instances, polynomial calculus with resolution needs $2^{\Omega(\sqrt N)}$ distinct monomials over every field. The upper bound is $2^{O(\sqrt N)}$ total monomial occurrences. On a separate family of planar windows the same exponents hold with $N$ replaced by the minimum number of faces covering marked leaves. [Note 24](research/24-local-proof-size.md).
+
 - **Signed windows can be hard even when all fields are on distant leaves.** Consider ternary tests with no surviving cubic terms and a planar graph of pair interactions. Charge 2 alone and charges from {0, 1} alone each give polynomial-time decision. Allowing charge 2 together with either other charge gives NP-completeness, even on a bipartite graph of maximum degree three with uniform interaction strengths. [Note 23](research/23-leaf-fields.md).
 
 - **Cancellation exposes a polynomial decision class beyond bounded-width signed windows.** After recovering the equations from the weights, sum the violation indicators and check whether the result is quadratic and its interaction graph is planar after adding a common reference vertex for linear terms. The classical planar Ising matching method then decides existence, even on constructed families whose frontier width grows in every systematic basis. [Note 22](research/22-planar-energy.md).
