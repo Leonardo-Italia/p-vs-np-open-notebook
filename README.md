@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **How many new variables make refutations short?** On one family of width-three CNFs of size $\Theta(n)$, allowing at most $k$ new variables with arbitrary written acyclic polynomial definitions gives optimal explicit PCR size $\log S=\Theta(\log n+n/(k+1))$ over $\mathbb F_4$, for $0\le k\le n$. Thus polynomial size requires and admits $\Theta(n/\log n)$ such variables. [Note 31](research/31-joint-tables.md) proves the lower bound even with free joint tables of all addresses and within-group data differences, and gives a matching construction at every budget.
+
 - **With unlimited switches, shifts on single bits can still leave proofs exponential.** On new width-three CNFs with $M$ variables plus clauses, explicit PCR over $\mathbb F_4$ needs $2^{\Omega(M)}$ distinct monomials even with shifts $x+\omega$ on every original bit and all Boolean-valued definitions of fixed degree. Shifting selected two-bit XORs gives polynomial-size proofs on those same instances. [Note 30](research/30-unlimited-switches.md) proves the separation and explains which additional physical bits make short proofs possible on planar weights.
 
 - **The order of multiplications can determine the size of a refutation.** On a family of width-three CNFs built from height-$h$ pyramids, allowing $1\le t\le h$ switches between address and data multipliers per proof path gives optimal size $h^{\Theta(h/t)}$ in explicit PCR over every field. The lower bound survives arbitrary functions of either side separately. [Note 29](research/29-proof-alternation.md) gives a corresponding trade-off for planar weights with a specified projection and charges mixed multipliers separately.
