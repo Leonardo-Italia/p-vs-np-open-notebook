@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **Unlimited Boolean outputs can still leave proofs exponential.** [Note 36](research/36-output-identities.md) allows arbitrary Boolean functions of both data and addresses on the four-cell lifts. Explicit PCR over $\mathbb F_4$ needs exponentially many monomials if the graph joining extra outputs in the same initial identity has bounded tree-depth. Constant pathwidth admits polynomial proofs even with written gates alone. A polynomial selection lemma gives the lower bound.
+
 - **A common address message needs linearly many bits.** On the four-cell lifts, allow arbitrarily many field tables of all raw data and a shared message computed from all addresses. [Note 35](research/35-address-messages.md) proves that polynomial-size explicit PCR proofs over $\mathbb F_4$ require every message class to have exponentially small density. Sending all the addresses suffices for mixed decoders. In particular, adding $o(n)$ arbitrary pure address tables to the data and local permissions still leaves an exponential lower bound.
 
 - **The address graph can change from term to term.** [Note 34](research/34-changing-graphs.md) extends the four-cell PCR lower bound to sums of products on different address graphs, even within one monomial. It bounds the product of proof size and the largest required decomposition size by $2^{\Omega(n/(b+1)^C)}$ from below for sufficiently small polynomial neighborhood degree $b$. A selector among matchings separates this measure exponentially from the common-graph measure.
