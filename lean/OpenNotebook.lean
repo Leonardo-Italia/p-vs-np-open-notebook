@@ -773,7 +773,15 @@ run_cmd do
     ``OpenNotebook.CutResidues.cycle_count,
     ``OpenNotebook.CutResidues.le_of_injOn,
     ``OpenNotebook.CutResidues.join_lower_bound,
-    ``OpenNotebook.CutResidues.pigeonhole_labels
+    ``OpenNotebook.CutResidues.pigeonhole_labels,
+    ``OpenNotebook.PinFamily.cyclicNext_inj,
+    ``OpenNotebook.PinFamily.mem_cyclicEdges,
+    ``OpenNotebook.PinFamily.cyclic_out_unique,
+    ``OpenNotebook.PinFamily.cyclic_in_unique,
+    ``OpenNotebook.PinFamily.countP_or_le,
+    ``OpenNotebook.PinFamily.countP_unique_le_one,
+    ``OpenNotebook.PinFamily.degree_le_three,
+    ``OpenNotebook.PinFamily.family_degree
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1474,3 +1482,11 @@ run_cmd do
 #print axioms OpenNotebook.CutResidues.le_of_injOn
 #print axioms OpenNotebook.CutResidues.join_lower_bound
 #print axioms OpenNotebook.CutResidues.pigeonhole_labels
+#print axioms OpenNotebook.PinFamily.cyclicNext_inj
+#print axioms OpenNotebook.PinFamily.mem_cyclicEdges
+#print axioms OpenNotebook.PinFamily.cyclic_out_unique
+#print axioms OpenNotebook.PinFamily.cyclic_in_unique
+#print axioms OpenNotebook.PinFamily.countP_or_le
+#print axioms OpenNotebook.PinFamily.countP_unique_le_one
+#print axioms OpenNotebook.PinFamily.degree_le_three
+#print axioms OpenNotebook.PinFamily.family_degree

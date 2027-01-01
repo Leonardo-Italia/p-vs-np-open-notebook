@@ -26,7 +26,9 @@ the block; the last such edge is the closing edge.
 * `family_union`: the columns alternate in parity along the cycle, and the edges of the cycle
   between consecutive columns are exactly the designated pairs `(2i+1, 2i+2)`, `2i + 2 ≤ N - 2`;
 * `family_pages`, `chords_not_common`: the numerical edges `(2i, 2i+1)` are chords of the cycle,
-  and two chords on the same page `i mod 2` never interlace along the cycle.
+  and two chords on the same page `i mod 2` never interlace along the cycle;
+* `family_degree`: every column has at most three neighbors in the simple union of the cycle with
+  the numerical path.
 -/
 
 namespace OpenNotebook.PinFamily
@@ -807,5 +809,172 @@ theorem chords_not_common (m i : Nat) :
     have := h _ _ hm (Or.inr rfl)
     rw [Nat.min_eq_right (by omega)] at this
     omega
+
+/-! ## Part of the promises: the simple degree -/
+
+/-- Adjacency of distinct columns below `N` in the simple union of the cycle with edge list `E`
+and the numerical path. -/
+def UnionAdj (E : List (List Nat)) (N v w : Nat) : Prop :=
+  w < N ∧ v ≠ w ∧ (v + 1 = w ∨ w + 1 = v ∨ [v, w] ∈ E ∨ [w, v] ∈ E)
+
+instance (E : List (List Nat)) (N v w : Nat) : Decidable (UnionAdj E N v w) := by
+  unfold UnionAdj; infer_instance
+
+theorem cyclicNext_inj (n i j : Nat) (hi : i < n) (hj : j < n)
+    (h : cyclicNext n i = cyclicNext n j) : i = j := by
+  unfold cyclicNext at h
+  split at h <;> split at h <;> omega
+
+theorem mem_cyclicEdges (order : List Nat) (a b : Nat) (h : [a, b] ∈ cyclicEdges order) :
+    ∃ i, ∃ hi : i < order.length, order[i] = a ∧
+      order[cyclicNext order.length i]'(cyclicNext_lt hi) = b := by
+  obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.1 h
+  have hi' : i < order.length := by rwa [cyclicEdges_length] at hi
+  refine ⟨i, hi', ?_⟩
+  rw [cyclicEdges_getElem order i hi'] at he
+  simp only [List.cons.injEq, and_true] at he
+  exact he
+
+/-- A column of a simple cycle has at most one successor. -/
+theorem cyclic_out_unique (order : List Nat) (hnd : order.Nodup) (v w w' : Nat)
+    (h : [v, w] ∈ cyclicEdges order) (h' : [v, w'] ∈ cyclicEdges order) : w = w' := by
+  obtain ⟨i, hi, hv, hw⟩ := mem_cyclicEdges order v w h
+  obtain ⟨j, hj, hv', hw'⟩ := mem_cyclicEdges order v w' h'
+  have hij : i = j := (hnd.getElem_inj (hi := hi) (hj := hj)).1 (hv.trans hv'.symm)
+  subst hij
+  rw [← hw, ← hw']
+
+/-- A column of a simple cycle has at most one predecessor. -/
+theorem cyclic_in_unique (order : List Nat) (hnd : order.Nodup) (v w w' : Nat)
+    (h : [w, v] ∈ cyclicEdges order) (h' : [w', v] ∈ cyclicEdges order) : w = w' := by
+  obtain ⟨i, hi, hw, hv⟩ := mem_cyclicEdges order w v h
+  obtain ⟨j, hj, hw', hv'⟩ := mem_cyclicEdges order w' v h'
+  have hn : cyclicNext order.length i = cyclicNext order.length j :=
+    (hnd.getElem_inj (hi := cyclicNext_lt hi) (hj := cyclicNext_lt hj)).1 (hv.trans hv'.symm)
+  have hij := cyclicNext_inj _ _ _ hi hj hn
+  subst hij
+  rw [← hw, ← hw']
+
+theorem countP_or_le (l : List Nat) (p q r : Nat → Bool)
+    (h : ∀ x ∈ l, p x = true → q x = true ∨ r x = true) :
+    l.countP p ≤ l.countP q + l.countP r := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    have hx := h x (List.mem_cons_self ..)
+    have ih' := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    simp only [List.countP_cons]
+    cases hp : p x <;> cases hq : q x <;> cases hr : r x <;> simp_all <;> omega
+
+theorem countP_unique_le_one (l : List Nat) (hl : l.Nodup) (p : Nat → Bool)
+    (hu : ∀ a b, p a = true → p b = true → a = b) : l.countP p ≤ 1 :=
+  countP_le_one_of_unique l p hl (fun a b _ _ ha hb => hu a b ha hb)
+
+/-- **At most three neighbors.** Let a column `v < N` have at most one successor and one
+predecessor in `E`, and let it be an end of the numerical path or share an edge of `E` with one of
+its numerical neighbors. Then it has at most three neighbors in the simple union. -/
+theorem degree_le_three (E : List (List Nat)) (N v : Nat)
+    (hout : ∀ w w', [v, w] ∈ E → [v, w'] ∈ E → w = w')
+    (hin : ∀ w w', [w, v] ∈ E → [w', v] ∈ E → w = w')
+    (hshared : (v = 0 ∨ v + 1 = N) ∨
+      ∃ p, (p + 1 = v ∨ v + 1 = p) ∧ ([v, p] ∈ E ∨ [p, v] ∈ E)) :
+    (List.range N).countP (fun w => decide (UnionAdj E N v w)) ≤ 3 := by
+  have hnd := List.nodup_range (n := N)
+  have hO : (List.range N).countP (fun w => decide ([v, w] ∈ E)) ≤ 1 :=
+    countP_unique_le_one _ hnd _ (fun a b ha hb => hout a b (of_decide_eq_true ha) (of_decide_eq_true hb))
+  have hI : (List.range N).countP (fun w => decide ([w, v] ∈ E)) ≤ 1 :=
+    countP_unique_le_one _ hnd _ (fun a b ha hb => hin a b (of_decide_eq_true ha) (of_decide_eq_true hb))
+  have hU : (List.range N).countP (fun w => decide (v + 1 = w)) ≤ 1 :=
+    countP_unique_le_one _ hnd _ (fun a b ha hb => by
+      have := of_decide_eq_true ha; have := of_decide_eq_true hb; omega)
+  have hD : (List.range N).countP (fun w => decide (w + 1 = v)) ≤ 1 :=
+    countP_unique_le_one _ hnd _ (fun a b ha hb => by
+      have := of_decide_eq_true ha; have := of_decide_eq_true hb; omega)
+  have hnum : (List.range N).countP (fun w => decide (v + 1 = w ∨ w + 1 = v)) ≤
+      (List.range N).countP (fun w => decide (v + 1 = w)) +
+        (List.range N).countP (fun w => decide (w + 1 = v)) :=
+    countP_or_le _ _ _ _ (fun x _ hx => by
+      simp only [decide_eq_true_eq] at hx ⊢
+      exact hx)
+  rcases hshared with hend | ⟨p, hp, hpe⟩
+  · -- an end of the numerical path: one numerical neighbor
+    have hnum1 : (List.range N).countP (fun w => decide (v + 1 = w ∨ w + 1 = v)) ≤ 1 := by
+      rcases hend with rfl | hN
+      · have : (List.range N).countP (fun w => decide (w + 1 = 0)) = 0 := by
+          rw [List.countP_eq_zero]; intro a _; simp
+        omega
+      · have : (List.range N).countP (fun w => decide (v + 1 = w)) = 0 := by
+          rw [List.countP_eq_zero]; intro a ha; simp only [List.mem_range] at ha; simp; omega
+        omega
+    have h3 : (List.range N).countP (fun w => decide (UnionAdj E N v w)) ≤
+        (List.range N).countP (fun w => decide (v + 1 = w ∨ w + 1 = v)) +
+          ((List.range N).countP (fun w => decide ([v, w] ∈ E)) +
+            (List.range N).countP (fun w => decide ([w, v] ∈ E))) := by
+      have e := countP_or_le (List.range N) (fun w => decide (UnionAdj E N v w))
+        (fun w => decide (v + 1 = w ∨ w + 1 = v))
+        (fun w => decide ([v, w] ∈ E ∨ [w, v] ∈ E)) (fun x _ hx => by
+          simp only [decide_eq_true_eq, UnionAdj] at hx ⊢
+          rcases hx.2.2 with h | h | h | h
+          · exact Or.inl (Or.inl h)
+          · exact Or.inl (Or.inr h)
+          · exact Or.inr (Or.inl h)
+          · exact Or.inr (Or.inr h))
+      have e2 := countP_or_le (List.range N) (fun w => decide ([v, w] ∈ E ∨ [w, v] ∈ E))
+        (fun w => decide ([v, w] ∈ E)) (fun w => decide ([w, v] ∈ E)) (fun x _ hx => by
+          simp only [decide_eq_true_eq] at hx ⊢
+          exact hx)
+      omega
+    omega
+  · -- an inner column sharing an edge with the numerical neighbor `p`
+    rcases hpe with hvp | hpv
+    · have e := countP_or_le (List.range N) (fun w => decide (UnionAdj E N v w))
+        (fun w => decide (v + 1 = w ∨ w + 1 = v)) (fun w => decide ([w, v] ∈ E)) (fun x _ hx => by
+          simp only [decide_eq_true_eq, UnionAdj] at hx ⊢
+          rcases hx.2.2 with h | h | h | h
+          · exact Or.inl (Or.inl h)
+          · exact Or.inl (Or.inr h)
+          · have := hout x p h hvp
+            subst this
+            exact Or.inl (by omega)
+          · exact Or.inr h)
+      omega
+    · have e := countP_or_le (List.range N) (fun w => decide (UnionAdj E N v w))
+        (fun w => decide (v + 1 = w ∨ w + 1 = v)) (fun w => decide ([v, w] ∈ E)) (fun x _ hx => by
+          simp only [decide_eq_true_eq, UnionAdj] at hx ⊢
+          rcases hx.2.2 with h | h | h | h
+          · exact Or.inl (Or.inl h)
+          · exact Or.inl (Or.inr h)
+          · exact Or.inr h
+          · have := hin x p h hpv
+            subst this
+            exact Or.inl (by omega))
+      omega
+
+/-- **The simple union is subcubic.** Every column of the family has at most three neighbors in
+the simple union of the cycle with the numerical path. -/
+theorem family_degree (m v : Nat) (hv : v < 12 * m + 18) :
+    (List.range (12 * m + 18)).countP
+      (fun w => decide (UnionAdj (cyclicEdges (famOrder m 0)) (12 * m + 18) v w)) ≤ 3 := by
+  have hnd : (famOrder m 0).Nodup := (family_weights m).1.nodup_iff.2 List.nodup_range
+  apply degree_le_three
+  · exact cyclic_out_unique _ hnd v
+  · exact cyclic_in_unique _ hnd v
+  · have hcov := (family_union m).2.2
+    by_cases hend : v = 0 ∨ v + 1 = 12 * m + 18
+    · exact Or.inl hend
+    · right
+      have hpar : ∃ i, v = 2 * i ∨ v = 2 * i + 1 := ⟨v / 2, by omega⟩
+      rcases hpar with ⟨i, hi | hi⟩
+      · -- `v = 2i` with `i ≥ 1`: the partner is `v - 1`
+        obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+        refine ⟨2 * j + 1, Or.inl (by omega), ?_⟩
+        rcases hcov j (by omega) with h | h
+        · right; rw [hi, show 2 * (j + 1) = 2 * j + 2 by omega]; exact h
+        · left; rw [hi, show 2 * (j + 1) = 2 * j + 2 by omega]; exact h
+      · -- `v = 2i + 1`: the partner is `v + 1`
+        refine ⟨2 * i + 2, Or.inr (by omega), ?_⟩
+        rcases hcov i (by omega) with h | h
+        · left; rw [hi]; exact h
+        · right; rw [hi]; exact h
 
 end OpenNotebook.PinFamily

@@ -758,10 +758,14 @@ designated pairs \((2i+1,2i+2)\) with \(2i+2\le N-2\). These form a
 matching that covers every column except \(0\) and \(N-1\).
 `family_pages` and `chords_not_common` prove that the nonshared
 numerical edges \((2i,2i+1)\) are chords of the cycle and that two
-chords on the same page \(i\bmod 2\) never interlace along it. The
-planar drawing obtained from the two pages, the degree count of the
-simple union, the rank bounds of Theorem 2 and the Pfaffian identities
-of Theorem 3 are not formalized.
+chords on the same page \(i\bmod 2\) never interlace along it.
+`family_degree` proves that every column has at most three neighbors
+in the simple union, from `degree_le_three`: a column of a simple
+cycle with at most one successor and one predecessor, which is an end
+of the numerical path or shares a cycle edge with a numerical
+neighbor. The planar drawing obtained from the two pages, the rank
+bounds of Theorem 2 and the Pfaffian identities of Theorem 3 are not
+formalized.
 
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of
