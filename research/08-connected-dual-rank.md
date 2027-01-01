@@ -1,6 +1,6 @@
 # Exponential dual rank on one selection cycle
 
-**Working proof and finite checks.** [Note 03](03-matchgate-representations.md#the-transformed-equality-signature) gives an exponential rank obstruction for the explicit pair bases on a disjoint union of triangles. The obstruction holds for a single selection cycle in bit order, with an alternating target. It also holds for every choice of which physical wire within a column is the first port of the pair basis.
+**Working proof and finite checks; the subset count is verified in Lean.** See [Lean coverage](#lean-coverage). [Note 03](03-matchgate-representations.md#the-transformed-equality-signature) gives an exponential rank obstruction for the explicit pair bases on a disjoint union of triangles. The obstruction holds for a single selection cycle in bit order, with an alternating target. It also holds for every choice of which physical wire within a column is the first port of the pair basis.
 
 ## The single-cycle instance
 
@@ -39,6 +39,12 @@ Every Gaussian summand of the original unprojected signature remains Gaussian or
 ## Comparison with the subset count
 
 This particular family admits a direct count. The internal weights are $3\cdot 2^j$ for $0\le j\le N-2$. The closing weight is $2^{N-1}+1$, also divisible by three because $N$ is even. The alternating target is twice the sum of the first $N/2$ powers of four, so it is divisible by three precisely when $m$ is a multiple of three. In that case the target and the target minus the closing weight are both nonnegative multiples of three within the internal range. Each choice for the closing weight then gives one subset by binary expansion. The count is two for multiples of three and zero otherwise. The exponential bound therefore concerns the separate Gaussian decomposition of the equality signature in these explicit bases.
+
+## Lean coverage
+
+[DualRankCount](../lean/OpenNotebook/DualRankCount.lean) verifies the section on the subset count. `bitOrder_cyclicWeights` computes the internal weights $3\cdot2^j$ and the closing weight $2^{N-1}+1$ of the bit-order cycle, and `count_binaryValue` is the uniqueness of binary expansions. `dualFamily_count` proves that for every $m\ge1$ the instance with $N=4m$ columns and the alternating target has exactly two subsets of the target weight when $3\mid m$ and none otherwise. `rankBase_gt` checks the numerical inequality $(1+12z+50z^2+z^3)/(1+z)^6>1.89$ at $z=3/10$.
+
+Not formalized: the pulled-back covectors, the Gaussian slicing argument, the modular rank certificates, the product independence of block vectors, the Majorana span bound for Gaussian signatures and the resulting lower bound $R>1.89^m$. These require fermionic Gaussian states and Majorana operators, which the library does not model.
 
 ## Reproduction
 

@@ -1,6 +1,6 @@
 # Alternating Subset Sum with a bipartite column graph
 
-The alternating single-cycle problem of [Note 01](01-alternating-target.md) stays NP-complete for decision and #P-complete for exact counting when the **union of the numerical path and the selection cycle is bipartite**. The reduction from cubic positive exact-one satisfiability is parsimonious and has linear column overhead. It does not impose planarity. The boundary tables and finite numerical tests below are executable; the global construction is not yet formalized in Lean or independently reviewed.
+The alternating single-cycle problem of [Note 01](01-alternating-target.md) stays NP-complete for decision and #P-complete for exact counting when the **union of the numerical path and the selection cycle is bipartite**. The reduction from cubic positive exact-one satisfiability is parsimonious and has linear column overhead. It does not impose planarity. The boundary tables and finite numerical tests below are executable. The three block tables, the consequences of the mod-three condition and the count preservation of every pin and swap insertion are [verified in Lean](#lean-coverage); the global construction (the core, the joining of the cycles and the assembly) is not yet formalized in Lean or independently reviewed.
 
 ## A bipartite core
 
@@ -44,6 +44,24 @@ Because internal bipartite selection weights are divisible by 3, a one-path bloc
  c+(-1)^{p_0}l+(-1)^{p_{n-1}}r\equiv U+(-1)^n d\pmod3.
 \]
 If both bits are to be independently transmitted or inverted, this forces both to be preserved at even length, and both to be inverted at odd length. Indeed vary \(c\) holding \(l\) fixed, and then vary \(l\) holding \(c\) fixed. At even length the endpoint signs are opposite; at odd length they are equal. For an even preserved block starting with target zero this also forces \(n\equiv0\bmod6\): set all boundary bits to zero and reduce the alternating target modulo three. At odd length a concrete joint inverter is path \((2,5,6,1,8,3,0,7,4)\), length nine with the target starting at zero. Its exact table, not just its modular feasibility, is checked below. A simple parity restriction on the earlier wiring therefore does not suffice to obtain this reduction; the two-path swap is what changes the selection connectivity.
+
+## Lean coverage
+
+[BipartiteBlocks](../lean/OpenNotebook/BipartiteBlocks.lean) models a block as a list of internal selection bits, one per internal edge of each path, and terminal bits that contribute only their endpoint inside the block. Each internal edge $\{u,w\}$ contributes $2^u+2^w$, and the test is $c+\sum=U+2^nd$ with the alternating target $U$ of the block.
+
+- `pin_table`, `swap_table` and `inverter_table` check the three signatures over all boundary settings: each accepted setting has exactly one internal completion, and the accepted settings are those stated above. `localTarget_twelve` and `localTarget_nine` give the targets $2730$ and $170$, and `blocks_alternate` checks that the four paths alternate numerical parity.
+- `block_congruence` proves the displayed congruence for any path alternating in parity, with $2^j\bmod3$ in place of $(-1)^j$. `transmission_forced` proves that if every carry and every terminal bit is transmitted with a fixed inversion pattern, both are preserved at even length and both are inverted at odd length. `preserved_length` proves $n\equiv0\pmod6$ for an even block accepting the all-zero boundary setting.
+- `localTarget_even` proves $T_M=2(2^M-1)/3$ for even $M$, `top_weight_lt_target` proves $2^{M-1}+2^{M-3}<T_M$ for even $M\ge6$, and `output_width` checks the width formula and the bound $26m-12$ when the number of residual cycles satisfies $1\le k\le m$.
+
+- `note10_pin_insert` ([InsertionChains](../lean/OpenNotebook/InsertionChains.lean)) applies the insertion theorem of [Note 09](09-planar-alternating.md#lean-coverage) to the pin: inserting it at a numerical gap and into one selection edge keeps exactly the old solutions with zero carry across that gap. `pinPath_block` restates the pin table in the block model of that theorem.
+
+[TwoPathInsertion](../lean/OpenNotebook/TwoPathInsertion.lean) proves the counting part of the pin and swap insertions.
+
+- `two_count` is the insertion theorem for a block with two selection paths \(P\) and \(Q\) at one numerical gap. It cuts two selection edges \((a,a')\) and \((b,b')\) and routes \(P\) from \(a\) to \(b'\) and \(Q\) from \(b\) to \(a'\), as in the merge step above. If the block accepts exactly the settings with \(d=c\), \(r_Q=l_P\), \(r_P=l_Q\) and an allowed carry, each with one completion, the inserted instance has as many solutions as the old instance has solutions with an allowed carry across the gap. `two_carry` and `two_constrained` prove that the carries across the other gaps survive, so the theorem also holds with carries prescribed at any list of gaps, and `two_degree` proves that selection degrees stay at most two.
+- `swap_twoCount` checks the swap table in this model in both phases: the carry is zero in phase zero, and the swap exchanges the terminal bits as stated. `pinPath_pin` does the same for the pin.
+- `swapChain_count` composes any sequence of transparent insertions, pins and swaps, each at any gap and on any edges. The count with the carries prescribed by the pins and swaps equals the plain count of the final instance. `top_carry_free` proves that when the block is appended above every column, as the merges and the final pin are, the prescribed zero carry is automatic; `note10_swap_top` is the resulting merge step, which preserves the count. `two_triangles_chain` runs the pipeline on two triangles: a pin between them, then a swap at the top.
+
+Not formalized: the bipartite core and its perfect matching; that each merge joins two selection cycles into one, and the orientation and parity conditions of the merges; the assembly of the whole reduction from the cubic formula; the simplicity and distinctness of the output weights; and the hardness and membership claims. Lean proves equality of counts, not an explicit bijection.
 
 ## Checks
 

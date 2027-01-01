@@ -1,6 +1,6 @@
 # Alternating Subset Sum with a planar column graph
 
-The alternating single-cycle problem of [Note 01](01-alternating-target.md) remains NP-complete for decision and #P-complete under parsimonious reductions for counting when the **union of the numerical path and the selection cycle is planar**. The construction below replaces a crossing between a carry and a selection edge by a twelve-column block. It uses quadratic, rather than linear, column overhead. It is an executable proof draft, not an independently reviewed or fully formalized theorem.
+The alternating single-cycle problem of [Note 01](01-alternating-target.md) remains NP-complete for decision and #P-complete under parsimonious reductions for counting when the **union of the numerical path and the selection cycle is planar**. The construction below replaces a crossing between a carry and a selection edge by a twelve-column block. It uses quadratic, rather than linear, column overhead. It is an executable proof draft, not an independently reviewed or fully formalized theorem. The seven local tables are [verified in Lean](#lean-coverage).
 
 ## The local crossover
 
@@ -46,6 +46,30 @@ Every old selection bit and every old carry is transmitted undisturbed through i
  M\le N+12(N-1)^2+11(N-1)+22 .
 \]
 Its explicit integers have polynomial total bit length. In particular, composing with Note 01 proves both hardness statements, including the usual membership bounds. This result is consistent with the separator upper bounds for planar instances: quadratic expansion does not turn a \(2^{O(\sqrt M)}\) bound into a subexponential bound in the original \(N\). Unlike [the treewidth-preserving construction](06-run-cutwidth.md#alternating-compilation-with-controlled-treewidth), the planar construction does not preserve the old graph as a minor in general.
+
+## Lean coverage
+
+[CrossoverBlocks](../lean/OpenNotebook/CrossoverBlocks.lean) states the block equation literally: `portSum p q` is $\sum_j(q_j+q_{j+1})2^{p_j}$, `alternatingTarget s n` is the alternating target with least significant bit $s$, and `blockCount p U c d l r` counts the internal words $q_1\ldots q_{n-1}$ accepted with terminals $q_0=l$, $q_n=r$. `portSum_eq` rewrites the sum as terminal and internal edge weights, and `subsetCount_eq` proves that the pruned recursion used for evaluation equals the exhaustive count.
+
+- `evenTransparent_table`, `oddTransparent_table` and `planarCrossing_table` prove that in both phases exactly the settings $(c,b,c,b)$ are accepted, each with one completion.
+- The four pin theorems prove the same with the additional condition that the carry is the listed value in phase $0$ and its complement in phase $1$.
+- `planarCrossing_words` checks the four displayed selection words of the crossing, and `suffixes_top_not_adjacent` checks that the two highest columns of either suffix are not consecutive in its selection order. The bound $2^{M-1}+2^{M-3}<2(2^M-1)/3$ for even $M\ge6$ is `top_weight_lt_target` of [Note 10](10-bipartite-alternating.md#lean-coverage).
+
+[BlockInsertion](../lean/OpenNotebook/BlockInsertion.lean) and [InsertionChains](../lean/OpenNotebook/InsertionChains.lean) prove the arithmetic step of the composition for inserted blocks. An instance is a list of selection edges $(u,v)$ of weight $2^u+2^v$ with a target $T$, and `solutionCount` counts its selections with sum $T$ ([Instances](../lean/OpenNotebook/Instances.lean)). `insertEdges g p a b rest` inserts the $n$ columns of a block at the numerical gap $g$, moves the old columns at or above $g$ up by $n$, and routes the selection edge $(a,b)$ through the path $p$. `insertTarget` places the local target $U$ between the low $g$ target bits and the rest.
+
+- `insert_count`: suppose $p$ is a permutation of the block columns and $U<2^n$. Suppose the old endpoints below $g$ weigh less than $2^{g+1}$, and the block accepts exactly the settings $(c,b,c,b)$ whose carry $c$ is allowed, each with one completion. Then the inserted instance has as many solutions as the old instance has solutions whose binary carry across $g$ is allowed. The proof splits the sum at both ends of the block (`split_gap`, `core_count`).
+- `transparent_insert` and `pin_insert` specialize this to the transparent blocks and the crossing, which preserve the count, and to the pins, which keep exactly the solutions whose carry across the gap is the listed value, complemented in phase $1$. `transparent_templates` and `pin_templates` prove the hypotheses for every template of this note and of [Note 11](11-planar-bipartite-alternating.md#lean-coverage).
+- `insert_degree` proves that an insertion keeps every column an endpoint of at most two edges, and `lowTotal_le` that this bounds the endpoints below every gap. `chain_count` concludes that any sequence of transparent insertions, each at any edge and any gap, preserves the count.
+- `insertTarget_bits` identifies the inserted target with the bit string of the low target bits, the block bits and the high target bits. `insert_alternating` proves that a block of even length whose first bit is the target bit at its position keeps an alternating target alternating. This is the phase argument for the crossing blocks.
+- `triangle_insert_check` evaluates one small insertion directly, independently of the theorems.
+
+[CarryTracking](../lean/OpenNotebook/CarryTracking.lean) combines the insertions with prescribed carries, as the planarization of an input with prescribed carries at some internal gaps requires.
+
+- `insert_carry`: on every solution of the inserted instance the two terminal bits of the routed edge agree, and the carry across the image of any old gap equals the old carry. An old gap at or below the block keeps its position; a gap above it moves up by the block length.
+- `insert_constrained` is the insertion theorem for the count with prescribed carries at any list of gaps, and `constrainedCount_perm` shows that reordering the edges changes no such count.
+- `carryChain_count`: for any sequence of transparent insertions and pins, each at any edge and any gap, where each pin discharges the prescription at its gap, the count with the prescribed carries equals the plain count of the final instance. Degrees stay at most two. This covers the crossing blocks, the straight blocks at the beginning of the gaps and the endpoint blocks, whose gaps are $0$ and the top gap. `triangle_pin_chain` checks one pin step by direct evaluation.
+
+Not formalized: the disk embeddings and the wheel criterion; the geometric planarization of the input cycle, with its crossing count and the choice of the insertions, which is what makes the output planar; the parity bookkeeping of the whole construction, beyond the phase lemma for single blocks; the width bound; the minimality search; and the size lower bound for crossing bundles.
 
 ## Verification
 

@@ -1,6 +1,6 @@
 # Exact counting with trees of target runs
 
-**Algorithm, separation, and executable checks.** [Note 06](06-run-cutwidth.md) contracts the target runs in a linear order. Here a binary tree groups them. For an explicit family of single-cycle instances, the best linear order can have a boundary logarithmically larger than the best tree.
+**Algorithm, separation, and executable checks; the general width comparison and both widths of the separation family on its run graph are verified in Lean.** See [Lean coverage](#lean-coverage). [Note 06](06-run-cutwidth.md) contracts the target runs in a linear order. Here a binary tree groups them. For an explicit family of single-cycle instances, the best linear order can have a boundary logarithmically larger than the best tree.
 
 ## The tree and its width
 
@@ -62,6 +62,16 @@ L_*\ge 2q\lceil h/2\rceil.
 Together with the general comparison, this gives a worst-case ratio $`L_*/W_*=\Theta(\log r)`$ on these instances. The same quotient can be realized on a satisfiable instance by replacing each Euler visit by two consecutive columns of its run. Choose the internal edge of each two-column visit in a one run and no other edges. Every target bit then matches its selection degree with carries zero.
 
 For $h=9$ and $q=1$, the satisfiable construction has 1,023 runs and 4,088 columns. Its tree width is 8 and every linear order has width at least 10. The bound in the number of runs alone remains open.
+
+## Lean coverage
+
+[RunTrees](../lean/OpenNotebook/RunTrees.lean) verifies the two general inequalities of the section on tree improvement, for every multigraph given as a list of wires with parallel wires repeated. `cut E S` counts the wires with exactly one end in `S`. The width of a linear order is its largest prefix cut, and the width of a rooted binary tree is its largest cut at a node, leaves and root included. `caterpillar_width` builds the tree on the successive prefixes of an order without repetitions and proves that its width is at most twice the width of the order, which gives $W_*\le 2L_*$. `heavyOrder_width` visits the child with more leaves first and proves that for $r\ge2$ leaves the resulting order has width at most $W\lfloor\log_2 r\rfloor$, which gives $L_*\le W_*\lfloor\log_2 r\rfloor$. Its key step `prefix_parts` writes every proper prefix as a union of subtrees $S_1,\ldots,S_c$ with $2^c\le r$.
+
+[TreeCutwidth](../lean/OpenNotebook/TreeCutwidth.lean) verifies the lower bound of the separation family. A vertex of the complete binary tree $B_h$ is its path from the root, and `length_subVerts` and `length_subEdges` count its $2^{h+1}-1$ vertices and $2^{h+1}-2$ edges. `subtree_cut` follows the argument of the text: every list containing the vertices of a complete subtree of height $k$ has a prefix whose cut is crossed by at least $\lceil k/2\rceil$ of its edges. `cut_step` is the step from height $k$ to $k+2$. `cross_outside` is the extra crossing edge outside the chosen grandchild subtree. The choice of that subtree uses the fact that at most one grandchild subtree is entered before every other vertex and at most one is finished after every other vertex. `binaryTree_linearWidth` is the bound $\lceil h/2\rceil$ on the linear cutwidth of $B_h$. `separation_linearWidth` repeats every edge $2q$ times and allows any further wires, such as the carry path of the runs, and gives $L_*\ge2q\lceil h/2\rceil$. `height_nine` is the width $10$ for $h=9$ and $q=1$.
+
+[SeparationFamily](../lean/OpenNotebook/SeparationFamily.lean) verifies the tree width of the separation family. Its run graph `sepEdges h q` is the complete binary tree with every edge repeated $2q$ times, plus the carry path through the runs in preorder. `group_width` proves that the grouping tree of the text, which merges each vertex with its full left subtree and then adds its full right subtree, has width at most $6q+2$. Its groups are singletons, full subtrees and a vertex with its left subtree (`subtrees_group`). At most three tree edges leave each of them (`cross_single`, `cross_full`, `cross_half`), and at most two carry wires leave any interval of the preorder (`cut_path_infix`). `singleton_cut` proves that for $h\ge2$ the singleton of the left child of the root is crossed by $6q+2$ wires. `separation` collects the statement of the section: $W_*=6q+2$, attained by the grouping tree, while every linear order has width at least $2q\lceil h/2\rceil$.
+
+Not formalized: the correctness of the tree contraction and its operation counts; the construction of the Subset Sum instance from an Euler circuit, its satisfiable variant, and the identification of its run graph with `sepEdges h q`. **Open here.** The bound in the number of runs alone.
 
 ## Reproduction
 

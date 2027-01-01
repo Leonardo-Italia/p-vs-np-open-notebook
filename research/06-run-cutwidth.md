@@ -555,6 +555,12 @@ where $B_d$ is the leaf side from the fixed-profile bound. For the first term in
 
 For four runs starting with zero, lengths $(2,1,2,1)$ give $P=1+3z+z^2$ and $C=1+6z+4z^2$. Lengths $(2,2,2,2)$ give $P=1+3z^2+z^4$ and $C=1+12z^2+16z^4$. Both have five profiles, but their candidate totals are 11 and 29. Direct enumeration of internal carry bits, retaining degrees in $\{0,1,2\}$ and grouping by boundary profile, confirmed the coefficients in both cases.
 
+## Lean coverage
+
+Two statements of the opening sections are verified. [RunCutwidth](../lean/OpenNotebook/RunCutwidth.lean) treats the [width-three family](#tightness-and-an-example) in the multigraph model of [Note 07](07-run-trees.md#lean-coverage): `family_cut` proves that every proper prefix of the bit order is crossed by exactly two selection wires and one carry wire, whatever the wires inside the fragments, and `family_width` that the width of the bit order is three for $r\ge2$. [DegreeBalance](../lean/OpenNotebook/DegreeBalance.lean) proves the [degree-balance lemma](#two-runs-after-gluing-a-degree-balance-filter) in the carry model of [Note 02](02-counting-and-parameters.md#lean-coverage): for the target $0^p1^q$, any cycle order and any solution with carry one between the runs, `degree_balance` gives $4-h\le j+k\le4+h$ and $j+k\equiv4+h\pmod2$, where $j-1$ and $k-1$ count the columns before the switch in each run. `zero_run_monotone` and `one_run_monotone` show that each run switches once, so these are the switch positions of the text.
+
+Not formalized: the counting theorem and its running time and space bounds, the run transfers and the table algorithm, the ETH lower bound, the exact counter built on the filter, and all later sections of this note.
+
 ## Reproduction
 
 `count_by_runs` in [run_counting.py](../run_counting.py) takes the target bits least significant first, the cyclic list of columns, and an optional run order. The default is bit order. Run `python verify.py` from the repository root. It compares the resulting counts with exact integer subset search on all 440 simple cycle and target cases with three to five columns up to cycle rotation and reversal, and on 240 further seeded instances with up to twelve columns. Each case uses bit order and a seeded permutation of the runs.

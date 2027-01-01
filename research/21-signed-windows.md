@@ -218,6 +218,20 @@ algorithms. In particular a local transition graph can still be used
 for decision. No representation lower bound is claimed for the empty
 relation on the negative side.
 
+## Lean coverage
+
+[SignedWindows](../lean/OpenNotebook/SignedWindows.lean) verifies Section 3 and the last step of Section 4. A row `bm` is stored as its charge and its mask, with the bits of the mask read in the descending order of (1). The row matrix allows \(ab\to bc\) exactly when some binary \(z\) solves (1) with those three bits. `prod_iff` proves that an entry of a product of row matrices is true exactly when a bit sequence from the first pair state to the second satisfies every row in between, and `prefix_iff` specializes it to cyclic solutions with prescribed \(x_0,x_1,x_2\).
+
+`prod_AA`, `prod_AB` and `prod_DAC` check the products \(A^2=A\), \(AB=B\) and \(DAC=DC\), and `diag_B` the zero diagonal of \(B\). `negative_infeasible` proves that the negative control \(A^qB\) has no cyclic solution, for every \(q\). `positive_projection` proves that for every \(q\ge1\) the projection of the solutions of the positive control \(A^qC\) onto \((x_0,x_1,x_2,z_0)\) is exactly \(R=\{0000,0111,1011,1101,1110\}\), and `positive_feasible` that the positive control is feasible. `four_triples` checks all \(3^6=729\) digraphs on four vertices without loops or opposite pairs: at most two of the four triples are cyclic, which is the contradiction that ends Section 4.
+
+[SignedWindowCounts](../lean/OpenNotebook/SignedWindowCounts.lean) verifies the weighted transfer of [Counting packet lifts](#counting-packet-lifts-instead-of-only-observable-choices). For any local weight on rows and three consecutive bits, `trace_cyclic` proves that the trace of the product of the weighted matrices is the sum, over all cyclic bit words, of the product of the local weights of the windows, for at least two rows. `wprod_pos` proves that a weighted entry is positive exactly when the Boolean entry is true, whenever the weight is positive exactly on allowed windows, so `negative_trace` gives the zero trace of \(A^qB\) for every \(q\). The packet weight is zero when the pivot would be \(2\), two when the signed terms \(s_0x+s_1y\) vanish modulo three, with \(s_j=(-1)^{m_{ij}}\) as in Section 2, and one otherwise. With it, `weighted_A` is the displayed matrix. `weighted_A_triangular` shows that it is lower triangular in the order \(00,10,01,11\) with diagonal \(8,2,1,1\), which gives the characteristic polynomial; the determinant itself is not formalized. `cayley_hamilton` proves \(A^4+37A^2+16I=12A^3+42A\) directly, and `posTrace_base` the four traces \(12,54,226,1246\). `positive_trace` proves \(\operatorname{tr}(A^qC)=2^{3q+1}+2^{q+5}-4q-22\) for every \(q\), including \(q=0\). `seven_windows` proves that at \(q=1\) exactly seven cyclic words satisfy every window and that they carry \(54\) packet assignments.
+
+[SignedWindowDeletions](../lean/OpenNotebook/SignedWindowDeletions.lean) verifies the deletion claim of Section 3, in the formulation by cyclic words: window \(j\) of a word \(x\) with \(r\) bits holds when row \(j\) allows \(x_j,x_{j+1},x_{j+2}\), indices modulo \(r\). `solution_of_diag` turns a true diagonal entry at \(ab\) into a cyclic word starting with \(a\,b\) that satisfies every window, and `negative_words` restates the infeasibility of \(A^qB\) in this form. `deletion_feasible` proves that for every \(q\) and every row \(i\) of \(A^qB\), some cyclic word satisfies every window except window \(i\). As in the note, the products reduce to short runs: `prod_reps` proves that \(A^j\) is \(I\) or \(A\), and four finite tables cover a deletion in a block \(A\) or in \(B\). `deletion_table` checks the listed starting states \(0000200\), \(0000000200\) and \(0000000000200\) for the 30 deletions with \(q=1,2,3\). `return_paths` proves that the first matrix \((1000,0001,0100,0011)\) is contained in the transpose of \(DC\).
+
+[SignedWindowZero](../lean/OpenNotebook/SignedWindowZero.lean) verifies the second SAT regime, with \(r\) rows \(00\). `sol_zeros`, `sol_ones` and `sol_oneZero` prove that all zeros, all ones and all ones except one zero are solutions. `zero_projection` proves that for \(r\ge3\) the projection onto \((x_i,x_{i+1},x_{i+2},z_i)\) is exactly \(R\) at every window \(i\), with \(z_i\) the binary pivot of (1). `zero_count` proves that there are at least \(2^{\lfloor r/3\rfloor}\) solutions for \(r\ge2\). Lean counts closed walks of the transfer matrix at the state \(11\), which has exactly two of length three; this is equivalent to the note's choice of zeros at multiples of three, which is not formalized as such. `not_product` proves that for \(r\ge3\) the solution set is not closed under combining two solutions across any partition of the positions into two nonempty parts. So it is not the Cartesian product of its projections: some window crosses the partition, and the all-zero and all-one words mix to a triple with exactly one one.
+
+Not formalized: Sections 1 and 2 (the binary frontier, its width bound and the physical realization); the reduction from integral flows with hidden arcs to the digraph on the four designated arcs; that the packet weight counts the codes of the decoded packet tables; the packet counter and its bucket bounds; and the physical controls.
+
 ## 5. Reproduction
 
 Run the checks from a clean checkout of the notebook with Python 3.10 or later and assertions enabled.
@@ -273,8 +287,9 @@ equal to \(R\) up to bit complements, including packet indices
 weights and passes exact packed integer addition. The layout test
 also checks the matching and recomputes two-page nesting directly
 on the final cycle. These counts describe finite checks, not a
-general witness-counting result. No Lean verification or resolution
-of P versus NP is claimed.
+general witness-counting result. Section 3 and the last step of
+Section 4 are [verified in Lean](#lean-coverage); the physical
+controls are not. No resolution of P versus NP is claimed.
 
 ### Counting packet lifts instead of only observable choices
 
@@ -287,7 +302,7 @@ For each window in (1), fix three incoming bits x,y,z (using z here for the thir
     0  0  2  0
     0  1  3  1
 
-Its characteristic polynomial is (t−8)(t−2)(t−1)². Direct multiplication gives tr(A^q C) = 12, 54, 226, 1246 for q=0,1,2,3; these four values and the Cayley–Hamilton recurrence give **2^(3q+1) + 2^(q+5) − 4q − 22** for all q≥1. For the negative controls the Boolean transfer already excludes a closed path, so the weighted trace is zero.
+Its characteristic polynomial is (t−8)(t−2)(t−1)². Direct multiplication gives tr(A^q C) = 12, 54, 226, 1246 for q=0,1,2,3; these four values and the Cayley–Hamilton recurrence give **2^(3q+1) + 2^(q+5) − 4q − 22** for all q≥1; the formula also holds at q=0. For the negative controls the Boolean transfer already excludes a closed path, so the weighted trace is zero. Both statements are [verified in Lean](#lean-coverage) for every q.
 
 The [packet counter](parity/window_packet_count.py) recovers the order from the weights, but uses that order **only as a schedule**. It does not use existential lifts to count. Substitute each singleton directly into every table in which it appears; do not join all those tables just to remove a fixed value. Then use ordinary [sum-product bucket elimination](https://doi.org/10.1016/S0004-3702(99)00059-4) on the original decoded tables, first the nonfree binary pivots, then the auxiliary packets of size four, then the retained bits in the recovered cycle order. After fixing the singleton packets, a pivot interacts only with its own auxiliary and one retained bit, so its bucket has at most 16 assignments. An auxiliary interacts with the three neighboring retained bits, for at most 32 assignments. The remaining factors have three consecutive bits in scope. Successively eliminating bits in cycle order leaves at most the two next and two wraparound neighboring bits in a bucket with the current bit, again at most 32 assignments. Intermediate integers have polynomial bit length since the count is bounded by the product of domain sizes. The routine works with arbitrary decoded tables and returns no count when its chosen bucket exceeds a cap; the constant bound is specific to these recognized windows.
 
