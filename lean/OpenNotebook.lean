@@ -770,7 +770,10 @@ run_cmd do
     ``OpenNotebook.CutResidues.noAdj_snoc_false,
     ``OpenNotebook.CutResidues.count_true_aux,
     ``OpenNotebook.CutResidues.path_count,
-    ``OpenNotebook.CutResidues.cycle_count
+    ``OpenNotebook.CutResidues.cycle_count,
+    ``OpenNotebook.CutResidues.le_of_injOn,
+    ``OpenNotebook.CutResidues.join_lower_bound,
+    ``OpenNotebook.CutResidues.pigeonhole_labels
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1468,3 +1471,6 @@ run_cmd do
 #print axioms OpenNotebook.CutResidues.count_true_aux
 #print axioms OpenNotebook.CutResidues.path_count
 #print axioms OpenNotebook.CutResidues.cycle_count
+#print axioms OpenNotebook.CutResidues.le_of_injOn
+#print axioms OpenNotebook.CutResidues.join_lower_bound
+#print axioms OpenNotebook.CutResidues.pigeonhole_labels

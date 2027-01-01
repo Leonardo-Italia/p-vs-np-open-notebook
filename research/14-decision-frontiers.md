@@ -594,10 +594,18 @@ following parts in Lean 4, without `sorry` or new axioms.
   incoming bits are \(a,c\) and outgoing bits \(b,d\) on one of the
   rows, and `bottom_balanced` that of a bottom singleton sending
   \(\beta\) on three outgoing wires and receiving nothing.
+* For part 3 of Theorem 3, `join_lower_bound` proves the final step:
+  if left sides \(L_i\) and right sides \(R_j\), \(i,j<M\), give YES
+  exactly when \(i=j\), then every rule
+  \(\bigvee_{\lambda<t}(P_\lambda(L)\land Q_\lambda(R))\) equal to YES has
+  \(t\ge M\), for arbitrary predicates. `pigeonhole_labels` proves that
+  if each of \(M\) diagonal entries has one of \(s\ge1\) labels, some
+  label is carried by at least \(\lceil M/s\rceil\) of them, as used
+  for the at most six singleton settings.
 
-Not formalized: parts 2 and 3 of Theorem 3, with the attaining
-instances, the lifting through the compilers and the lower bound for
-Boolean joins, the example at \(N=18\), and the later sections.
+Not formalized: part 2 of Theorem 3 and the test sides of part 3, with
+the attaining instances and the lifting through the compilers, the
+example at \(N=18\), and the later sections.
 
 ## Reproduction and scope of the evidence
 

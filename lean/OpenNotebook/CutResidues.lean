@@ -30,7 +30,11 @@ output `d`.
   (Theorem 3, part 1). `pair_balanced` and `bottom_balanced` give these residues from the rows and
   from the bottom singleton;
 * `path_count`, `cycle_count`: a path on `l` vertices has `F_{l+2}` independent sets, a cycle on
-  `l ≥ 2` vertices `F_{l-1} + F_{l+1}` (Theorem 1).
+  `l ≥ 2` vertices `F_{l-1} + F_{l+1}` (Theorem 1);
+* `join_lower_bound`, `pigeonhole_labels`: an identity submatrix of order `M` in the decision
+  matrix forces at least `M` products of predicates, and among `M` diagonal entries with one of
+  `s ≥ 1` labels some label carries at least `⌈M/s⌉` (Theorem 3, part 3, and *What this rules
+  out*).
 -/
 
 namespace OpenNotebook.CutResidues
@@ -591,5 +595,90 @@ theorem cycle_count (m : Nat) : (allBoolLists (m + 2)).countP cycInd = fib (m + 
     rw [e2, e3, count_true_aux k (path_count k)]
     show fib (k + 4) + (fib (k + 2) + 0) = fib (k + 2) + fib (k + 4)
     omega
+
+/-! ## Boolean joins and an identity submatrix (Theorem 3, part 3) -/
+
+/-- An injection of `{0, …, M-1}` into `{0, …, t-1}` forces `M ≤ t`. -/
+theorem le_of_injOn (M t : Nat) (f : Nat → Nat) (hf : ∀ i, i < M → f i < t)
+    (hinj : ∀ i, i < M → ∀ j, j < M → f i = f j → i = j) : M ≤ t := by
+  have hnd : ((List.range M).map f).Nodup := by
+    apply nodup_map_on f _ List.nodup_range
+    intro i hi j hj h
+    exact hinj i (List.mem_range.1 hi) j (List.mem_range.1 hj) h
+  have hsub : (List.range M).map f ⊆ List.range t := by
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
+    exact List.mem_range.2 (hf i (List.mem_range.1 hi))
+  have := List.Nodup.length_le_of_subset hnd hsub
+  simpa using this
+
+/-- **A fooling set.** If left sides `Lw i` and right sides `Rw j`, `i, j < M`, give `YES` exactly
+on the diagonal, then every rule `YES(L, R) = ⋁_{λ < t} (P_λ(L) ∧ Q_λ(R))` has `t ≥ M`: a product
+covering two diagonal entries would also cover an off-diagonal zero. The predicates are
+arbitrary. -/
+theorem join_lower_bound {α β : Type} (YES : α → β → Prop) (M : Nat) (Lw : Nat → α)
+    (Rw : Nat → β) (hdiag : ∀ i, i < M → ∀ j, j < M → (YES (Lw i) (Rw j) ↔ i = j))
+    (t : Nat) (P : Nat → α → Prop) (Q : Nat → β → Prop)
+    (hrep : ∀ L R, YES L R ↔ ∃ l, l < t ∧ P l L ∧ Q l R) : M ≤ t := by
+  classical
+  have hex : ∀ i, i < M → ∃ l, l < t ∧ P l (Lw i) ∧ Q l (Rw i) := fun i hi =>
+    (hrep _ _).1 ((hdiag i hi i hi).2 rfl)
+  let f : Nat → Nat := fun i => if h : i < M then Classical.choose (hex i h) else 0
+  have hf : ∀ i (hi : i < M), f i < t ∧ P (f i) (Lw i) ∧ Q (f i) (Rw i) := by
+    intro i hi
+    simp only [f, hi, ↓reduceDIte]
+    exact Classical.choose_spec (hex i hi)
+  apply le_of_injOn M t f (fun i hi => (hf i hi).1)
+  intro i hi j hj hij
+  have hy : YES (Lw i) (Rw j) := (hrep _ _).2 ⟨f i, (hf i hi).1, (hf i hi).2.1, hij ▸ (hf j hj).2.2⟩
+  exact (hdiag i hi j hj).1 hy
+
+/-- **Pigeonhole for fixed guesses.** If each of `M` diagonal entries receives one of `s ≥ 1`
+labels, some label is carried by at least `⌈M/s⌉` of them. -/
+theorem pigeonhole_labels (M s : Nat) (hs : 1 ≤ s) (g : Nat → Nat) (hg : ∀ i, i < M → g i < s) :
+    ∃ c, c < s ∧ (M + s - 1) / s ≤ (List.range M).countP (fun i => g i == c) := by
+  have hsum : ((List.range s).map (fun c => (List.range M).countP (fun i => g i == c))).sum = M := by
+    rw [sum_countP_swap (List.range s) (List.range M) (fun c i => g i == c)]
+    have h1 : ∀ i, i ∈ List.range M →
+        (List.range s).countP (fun c => g i == c) = 1 := by
+      intro i hi
+      have hgi := hg i (List.mem_range.1 hi)
+      have : (List.range s).countP (fun c => g i == c) = (List.range s).count (g i) := by
+        rw [List.count]
+        apply List.countP_congr
+        intro c _
+        simp only [beq_iff_eq]
+        exact ⟨fun h => h.symm, fun h => h.symm⟩
+      rw [this]
+      exact List.nodup_range.count_of_mem (List.mem_range.2 hgi)
+    rw [sum_map_congr_nat _ _ (fun _ => 1) h1]
+    have hc : ∀ (L : List Nat), (L.map (fun _ => 1)).sum = L.length := by
+      intro L
+      induction L with
+      | nil => rfl
+      | cons x L ih => simp only [List.map_cons, List.sum_cons, ih, List.length_cons]; omega
+    rw [hc, List.length_range]
+  apply Classical.byContradiction
+  intro hno
+  have hM : 1 ≤ M := by
+    apply Classical.byContradiction
+    intro h
+    exact hno ⟨0, hs, by
+      have : M = 0 := by omega
+      subst this
+      simp only [Nat.zero_add]
+      rw [Nat.div_eq_of_lt (by omega)]
+      exact Nat.zero_le _⟩
+  let q := (M + s - 1) / s
+  have hlt : ∀ c, c ∈ List.range s → (List.range M).countP (fun i => g i == c) ≤ q - 1 := by
+    intro c hc
+    apply Classical.byContradiction
+    intro h
+    exact hno ⟨c, List.mem_range.1 hc, by omega⟩
+  have hle := sum_map_le_nat (List.range s) _ (q - 1) hlt
+  rw [hsum, List.length_range, Nat.sub_mul, Nat.one_mul] at hle
+  have hdiv : s * q ≤ M + s - 1 := Nat.mul_div_le _ _
+  rw [Nat.mul_comm] at hdiv
+  omega
 
 end OpenNotebook.CutResidues
