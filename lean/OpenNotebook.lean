@@ -49,6 +49,7 @@ import OpenNotebook.TwoPathInsertion
 import OpenNotebook.TreeCutwidth
 import OpenNotebook.SeparationFamily
 import OpenNotebook.SignedWindows
+import OpenNotebook.SignedWindowCounts
 import Lean
 
 set_option autoImplicit false
@@ -477,7 +478,20 @@ run_cmd do
     ``OpenNotebook.SignedWindows.projR_table,
     ``OpenNotebook.SignedWindows.positive_projection,
     ``OpenNotebook.SignedWindows.positive_feasible,
-    ``OpenNotebook.SignedWindows.four_triples
+    ``OpenNotebook.SignedWindows.four_triples,
+    ``OpenNotebook.SignedWindows.trace_cyclic,
+    ``OpenNotebook.SignedWindows.wprod_pos,
+    ``OpenNotebook.SignedWindows.negative_trace,
+    ``OpenNotebook.SignedWindows.packetW_pos,
+    ``OpenNotebook.SignedWindows.weighted_A,
+    ``OpenNotebook.SignedWindows.weighted_C,
+    ``OpenNotebook.SignedWindows.weighted_A_triangular,
+    ``OpenNotebook.SignedWindows.cayley_hamilton,
+    ``OpenNotebook.SignedWindows.posTrace_rec,
+    ``OpenNotebook.SignedWindows.posTrace_base,
+    ``OpenNotebook.SignedWindows.positive_trace_add,
+    ``OpenNotebook.SignedWindows.positive_trace,
+    ``OpenNotebook.SignedWindows.seven_windows
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -903,3 +917,16 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindows.positive_projection
 #print axioms OpenNotebook.SignedWindows.positive_feasible
 #print axioms OpenNotebook.SignedWindows.four_triples
+#print axioms OpenNotebook.SignedWindows.trace_cyclic
+#print axioms OpenNotebook.SignedWindows.wprod_pos
+#print axioms OpenNotebook.SignedWindows.negative_trace
+#print axioms OpenNotebook.SignedWindows.packetW_pos
+#print axioms OpenNotebook.SignedWindows.weighted_A
+#print axioms OpenNotebook.SignedWindows.weighted_C
+#print axioms OpenNotebook.SignedWindows.weighted_A_triangular
+#print axioms OpenNotebook.SignedWindows.cayley_hamilton
+#print axioms OpenNotebook.SignedWindows.posTrace_rec
+#print axioms OpenNotebook.SignedWindows.posTrace_base
+#print axioms OpenNotebook.SignedWindows.positive_trace_add
+#print axioms OpenNotebook.SignedWindows.positive_trace
+#print axioms OpenNotebook.SignedWindows.seven_windows
