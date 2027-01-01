@@ -45,6 +45,7 @@ import OpenNotebook.BlockInsertion
 import OpenNotebook.InsertionChains
 import OpenNotebook.CarryTracking
 import OpenNotebook.ColumnReplacement
+import OpenNotebook.OrderedReplacement
 import OpenNotebook.TwoPathInsertion
 import OpenNotebook.TreeCutwidth
 import OpenNotebook.SeparationFamily
@@ -332,6 +333,8 @@ run_cmd do
     ``OpenNotebook.transmission_forced,
     ``OpenNotebook.preserved_length,
     ``OpenNotebook.localTarget_even,
+    ``OpenNotebook.localTarget_twelve,
+    ``OpenNotebook.localTarget_nine,
     ``OpenNotebook.top_weight_lt_target,
     ``OpenNotebook.output_width,
     ``OpenNotebook.contractionMap_grid,
@@ -434,6 +437,15 @@ run_cmd do
     ``OpenNotebook.Instances.substitute_degree,
     ``OpenNotebook.Instances.replaceChain_count,
     ``OpenNotebook.Instances.triangle_replace_check,
+    ``OpenNotebook.Instances.faceAt_count,
+    ``OpenNotebook.Instances.faceAt_endpoints,
+    ``OpenNotebook.Instances.faceAt_pair,
+    ``OpenNotebook.Instances.ready_shift,
+    ``OpenNotebook.Instances.InOrder.toChain,
+    ``OpenNotebook.Instances.inOrder_exists,
+    ``OpenNotebook.Instances.note12_inOrder,
+    ``OpenNotebook.Instances.permutation_insufficient,
+    ``OpenNotebook.Instances.adjacent_replacements,
     ``OpenNotebook.Instances.two_sum,
     ``OpenNotebook.Instances.collapse4,
     ``OpenNotebook.Instances.two_point,
@@ -470,6 +482,8 @@ run_cmd do
     ``OpenNotebook.RunTrees.group_width,
     ``OpenNotebook.RunTrees.singleton_cut,
     ``OpenNotebook.RunTrees.separation,
+    ``OpenNotebook.RunTrees.separation_with_path,
+    ``OpenNotebook.RunTrees.height_nine_with_path,
     ``OpenNotebook.SignedWindows.prod_iff,
     ``OpenNotebook.SignedWindows.prefix_iff,
     ``OpenNotebook.SignedWindows.solution_diag,
@@ -480,6 +494,7 @@ run_cmd do
     ``OpenNotebook.SignedWindows.negative_infeasible,
     ``OpenNotebook.SignedWindows.projR_table,
     ``OpenNotebook.SignedWindows.positive_projection,
+    ``OpenNotebook.SignedWindows.projection_zero_repetitions,
     ``OpenNotebook.SignedWindows.positive_feasible,
     ``OpenNotebook.SignedWindows.four_triples,
     ``OpenNotebook.SignedWindows.trace_cyclic,
@@ -807,6 +822,8 @@ run_cmd do
 #print axioms OpenNotebook.transmission_forced
 #print axioms OpenNotebook.preserved_length
 #print axioms OpenNotebook.localTarget_even
+#print axioms OpenNotebook.localTarget_twelve
+#print axioms OpenNotebook.localTarget_nine
 #print axioms OpenNotebook.top_weight_lt_target
 #print axioms OpenNotebook.output_width
 #print axioms OpenNotebook.contractionMap_grid
@@ -909,6 +926,15 @@ run_cmd do
 #print axioms OpenNotebook.Instances.substitute_degree
 #print axioms OpenNotebook.Instances.replaceChain_count
 #print axioms OpenNotebook.Instances.triangle_replace_check
+#print axioms OpenNotebook.Instances.faceAt_count
+#print axioms OpenNotebook.Instances.faceAt_endpoints
+#print axioms OpenNotebook.Instances.faceAt_pair
+#print axioms OpenNotebook.Instances.ready_shift
+#print axioms OpenNotebook.Instances.InOrder.toChain
+#print axioms OpenNotebook.Instances.inOrder_exists
+#print axioms OpenNotebook.Instances.note12_inOrder
+#print axioms OpenNotebook.Instances.permutation_insufficient
+#print axioms OpenNotebook.Instances.adjacent_replacements
 #print axioms OpenNotebook.Instances.two_sum
 #print axioms OpenNotebook.Instances.collapse4
 #print axioms OpenNotebook.Instances.two_point
@@ -945,6 +971,8 @@ run_cmd do
 #print axioms OpenNotebook.RunTrees.group_width
 #print axioms OpenNotebook.RunTrees.singleton_cut
 #print axioms OpenNotebook.RunTrees.separation
+#print axioms OpenNotebook.RunTrees.separation_with_path
+#print axioms OpenNotebook.RunTrees.height_nine_with_path
 #print axioms OpenNotebook.SignedWindows.prod_iff
 #print axioms OpenNotebook.SignedWindows.prefix_iff
 #print axioms OpenNotebook.SignedWindows.solution_diag
@@ -955,6 +983,7 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindows.negative_infeasible
 #print axioms OpenNotebook.SignedWindows.projR_table
 #print axioms OpenNotebook.SignedWindows.positive_projection
+#print axioms OpenNotebook.SignedWindows.projection_zero_repetitions
 #print axioms OpenNotebook.SignedWindows.positive_feasible
 #print axioms OpenNotebook.SignedWindows.four_triples
 #print axioms OpenNotebook.SignedWindows.trace_cyclic

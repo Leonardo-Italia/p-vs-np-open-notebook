@@ -15,7 +15,8 @@ has the vertices `subVerts [] h`, listed in preorder, and `sepEdges h q` is that
   vertex with its left subtree; at most three tree edges and two carry wires leave each group.
 * `singleton_cut`: for `h ≥ 2` the singleton of the left child of the root is crossed by
   `6q + 2` wires, so every tree has width at least `6q + 2`.
-* `separation`: `W_* = 6q + 2`, while every linear order has width at least `2q⌈h/2⌉`.
+* `separation` gives `W_* = 6q + 2` for `h ≥ 2`. For `h ≥ 1`, `separation_with_path` counts
+  the carry path as well, giving linear width at least `2q⌈h/2⌉ + 1`.
 -/
 
 namespace OpenNotebook
@@ -554,6 +555,56 @@ theorem separation (h q : Nat) (hh : 2 ≤ h) :
     rw [leaves_group]
     exact hu)), lower, fun order hcov => ?_⟩
   exact separation_linearWidth (k + 2) q _ order hcov
+
+private theorem noChange : ∀ (a : Bool) (l : List Bool), changes (a :: l) = 0 →
+    ∀ x ∈ a :: l, x = a
+  | a, [], _, x, hx => by simpa using hx
+  | a, b :: l, h, x, hx => by
+    rw [changes_cons_cons] at h
+    have hab : a = b := by
+      apply Classical.byContradiction
+      intro hne
+      rw [ite_eq_left (bne_iff_ne.mpr hne)] at h
+      omega
+    subst b
+    simp only [List.mem_cons] at hx
+    rcases hx with rfl | hx
+    · rfl
+    · exact noChange a l (by omega) x (by simpa only [List.mem_cons] using hx)
+
+private theorem pathCross {V : Type} [DecidableEq V] (L S : List V)
+    (hx : ∃ x ∈ L, x ∈ S) (hy : ∃ y ∈ L, y ∉ S) : 1 ≤ cut (pathEdges L) S := by
+  obtain ⟨x, xl, xs⟩ := hx
+  obtain ⟨y, yl, ys⟩ := hy
+  rw [cut_path]
+  have ht : true ∈ L.map (fun v => decide (v ∈ S)) :=
+    List.mem_map.mpr ⟨x, xl, decide_eq_true xs⟩
+  have hf : false ∈ L.map (fun v => decide (v ∈ S)) :=
+    List.mem_map.mpr ⟨y, yl, decide_eq_false ys⟩
+  generalize L.map (fun v => decide (v ∈ S)) = l at ht hf ⊢
+  cases l with
+  | nil => simp at ht
+  | cons a l =>
+    apply Nat.pos_of_ne_zero
+    intro hz
+    exact Bool.noConfusion ((noChange a l hz true ht).trans (noChange a l hz false hf).symm)
+
+/-- A prefix witnessing the tree bound splits the vertex set. The preorder path
+crosses the same cut at least once, even if a path edge parallels a tree edge. -/
+theorem separation_with_path (h q : Nat) (hh : 1 ≤ h) (order : List (List Bool))
+    (hcov : ∀ u ∈ subVerts [] h, u ∈ order) :
+    2 * q * ((h + 1) / 2) + 1 ≤ linearWidth (sepEdges h q) order := by
+  obtain ⟨m, hm⟩ := subtree_cut h [] order hcov
+  have sides := cut_pos_sides [] h (order.take m) (by omega)
+  apply Nat.le_trans _ (cut_take_le _ order m)
+  rw [sep_cut]
+  exact Nat.add_le_add (Nat.mul_le_mul_left (2 * q) hm) (pathCross _ _ sides.1 sides.2)
+
+/-- For the full run graph of the example, the linear width is at least eleven. -/
+theorem height_nine_with_path (order : List (List Bool))
+    (hcov : ∀ u ∈ subVerts [] 9, u ∈ order) :
+    11 ≤ linearWidth (sepEdges 9 1) order :=
+  separation_with_path 9 1 (by decide) order hcov
 
 end RunTrees
 

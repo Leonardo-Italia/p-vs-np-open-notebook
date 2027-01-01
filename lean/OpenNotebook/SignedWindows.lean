@@ -367,6 +367,17 @@ theorem positive_feasible (q : Nat) : ∃ x z, SolutionZ (reps (q + 1) ++ blockC
   obtain ⟨x, z, h, _⟩ := (positive_projection q false false false false).mpr (by decide)
   exact ⟨x, z, h⟩
 
+/-- With no copies of A, the first row of C rules out 0000, a member of R. -/
+theorem projection_zero_repetitions :
+    [false, false, false, false] ∈ projR ∧
+    ¬ ∃ x z, SolutionZ blockC x z ∧ x 0 = false ∧ x 1 = false ∧
+      x 2 = false ∧ z 0 = false := by
+  refine ⟨by decide, ?_⟩
+  rintro ⟨x, z, hs, h0, h1, h2, hz⟩
+  have bad := hs.2 0 (by decide)
+  rw [h0, show 0 + 1 = 1 by rfl, h1, show 0 + 2 = 2 by rfl, h2, hz] at bad
+  exact (by decide : rowEq blockC[0] false false false false ≠ true) bad
+
 /-! ## The last step of Section 4 -/
 
 /-- A digraph on four vertices without loops or opposite pairs: for each pair `i < j` of

@@ -16,8 +16,8 @@ move up by `m - 1`, and the bit `t` of the target is replaced by the block targe
 boundary setting `(c, l, d, r)` exactly when `c + l + r = t + 2d`, with one completion each, then
 the replacement preserves the number of solutions. `seven_substitute` applies this to the
 seven-column block, whose signature is `sevenBlock_blockCount`. `substitute_degree` keeps degrees
-at most two, and `replaceChain_count` composes any sequence of replacements and transparent
-insertions.
+at most two. `replaceChain_count` composes replacements, endpoint reversals and transparent
+insertions. `OrderedReplacement` constructs a chain in the numerical order of Note 12.
 -/
 
 namespace OpenNotebook
@@ -418,9 +418,37 @@ theorem substitute_degree (u v w : Nat) (rest : List (Nat × Nat)) (p : List Nat
 
 /-! ## Chains of replacements -/
 
-/-- A sequence of seven-column replacements and transparent insertions. -/
+/-- Write each edge incident to `u` with `u` first. The edge positions stay fixed. -/
+def faceAt (u : Nat) (E : List (Nat × Nat)) : List (Nat × Nat) :=
+  E.map fun e => if e.2 = u then e.swap else e
+
+/-- Reversing the endpoint order leaves the weights unchanged, even for parallel edges. -/
+theorem faceAt_count (u : Nat) (E : List (Nat × Nat)) (T : Nat) :
+    solutionCount (faceAt u E) T = solutionCount E T := by
+  rw [solutionCount_eq, solutionCount_eq, faceAt, List.map_map]
+  apply congrArg (fun ws => numSubsets ws T)
+  apply List.map_congr_left
+  intro e _
+  simp only [Function.comp_apply]
+  split
+  · exact Nat.add_comm _ _
+  · rfl
+
+theorem faceAt_endpoints (u : Nat) (E : List (Nat × Nat)) :
+    (endpoints (faceAt u E)).Perm (endpoints E) := by
+  induction E with
+  | nil => exact List.Perm.refl _
+  | cons e E ih =>
+    change (endpoints ((if e.2 = u then e.swap else e) :: faceAt u E)).Perm _
+    split
+    · exact (List.Perm.swap _ _ _).trans (ih.cons e.2 |>.cons e.1)
+    · exact ih.cons e.2 |>.cons e.1
+
+/-- A sequence of seven-column replacements, reorientations and transparent insertions. -/
 inductive ReplaceChain : List (Nat × Nat) → Nat → List (Nat × Nat) → Nat → Prop
   | refl (E : List (Nat × Nat)) (T : Nat) : ReplaceChain E T E T
+  | reorient (E : List (Nat × Nat)) (T u : Nat) (E' : List (Nat × Nat)) (T' : Nat)
+      (tail : ReplaceChain (faceAt u E) T E' T') : ReplaceChain E T E' T'
   | replace (E : List (Nat × Nat)) (T : Nat) (u v w : Nat) (rest : List (Nat × Nat)) (t : Bool)
       (E' : List (Nat × Nat)) (T' : Nat)
       (hE : E.Perm ((u, v) :: (u, w) :: rest)) (hv : v ≠ u) (hw : w ≠ u)
@@ -443,6 +471,10 @@ theorem replaceChain_count {E : List (Nat × Nat)} {T : Nat} {E' : List (Nat × 
   revert hdeg
   induction h with
   | refl E T => exact fun hdeg => ⟨rfl, hdeg⟩
+  | reorient E T u E' T' _ ih =>
+    intro hdeg
+    rw [← faceAt_count u E T]
+    exact ih fun z => by rw [(faceAt_endpoints u E).count_eq z]; exact hdeg z
   | replace E T u v w rest t E' T' hE hv hw hrest ht _ ih =>
     intro hdeg
     have hdeg' : ∀ z, (endpoints ((u, v) :: (u, w) :: rest)).count z ≤ 2 := fun z => by
