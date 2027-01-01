@@ -688,6 +688,21 @@ bijections, from the witnesses to the solutions of the cubic formula.
 `empty_clause` checks the replacement of an empty clause by two
 conflicting units on a fresh variable: both formulas have no models.
 
+[GuardedRows](../lean/OpenNotebook/GuardedRows.lean) verifies the
+local steps of *Start from the guarded equations*, with the parity row
+taken in its derived form \(d_i=1+a_i+d_{i-1}\). `guard_row` shows
+that the guards and this row hold exactly on the four rows
+\((a_i,c,b,d_i)\), with \(h_i=a_id_i\) and disjoint summands of
+\(d_i\). `physical_row` shows that the two physical equations have
+exactly these rows, with the unique carries \(x=d_i\) and
+\(e=a_ic\), and `top_row` gives the integer equation
+\(u+v+d_{q-1}=1\) at the top. Along the pairs
+\(1\le i<q\), `guarded_chain_iff` and `physical_chain_iff` prove
+that both systems have exactly one solution for given incoming
+selectors and \(s_0\), and `chain_correspondence` that they carry
+the same data. The reduction of the parity row to its derived form
+uses the adjacency of the cycle and is not formalized.
+
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of
 Valiant, the transfer to the promises, and Theorems 1–3.

@@ -64,6 +64,7 @@ import OpenNotebook.CubicSource
 import OpenNotebook.CubicDegree
 import OpenNotebook.CnfTriples
 import OpenNotebook.CircuitCnf
+import OpenNotebook.GuardedRows
 import Lean
 
 set_option autoImplicit false
@@ -658,7 +659,14 @@ run_cmd do
     ``OpenNotebook.CircuitCnf.tseitin_parsimonious,
     ``OpenNotebook.CircuitCnf.circuit_cubic_parsimonious,
     ``OpenNotebook.CircuitCnf.circuit_cubic_size,
-    ``OpenNotebook.CircuitCnf.empty_clause
+    ``OpenNotebook.CircuitCnf.empty_clause,
+    ``OpenNotebook.GuardedRows.guard_row,
+    ``OpenNotebook.GuardedRows.physical_row,
+    ``OpenNotebook.GuardedRows.top_row,
+    ``OpenNotebook.GuardedRows.guard_physical,
+    ``OpenNotebook.GuardedRows.guarded_chain_iff,
+    ``OpenNotebook.GuardedRows.physical_chain_iff,
+    ``OpenNotebook.GuardedRows.chain_correspondence
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1250,3 +1258,10 @@ run_cmd do
 #print axioms OpenNotebook.CircuitCnf.circuit_cubic_parsimonious
 #print axioms OpenNotebook.CircuitCnf.circuit_cubic_size
 #print axioms OpenNotebook.CircuitCnf.empty_clause
+#print axioms OpenNotebook.GuardedRows.guard_row
+#print axioms OpenNotebook.GuardedRows.physical_row
+#print axioms OpenNotebook.GuardedRows.top_row
+#print axioms OpenNotebook.GuardedRows.guard_physical
+#print axioms OpenNotebook.GuardedRows.guarded_chain_iff
+#print axioms OpenNotebook.GuardedRows.physical_chain_iff
+#print axioms OpenNotebook.GuardedRows.chain_correspondence
