@@ -406,7 +406,8 @@ theorem insert_constrained (g : Nat) (p : List Nat) (U : Nat) (allow : Bool → 
   rw [hcong]
   by_cases hC : carriesOK ((a, b) :: rest) cs (q₀ :: xr) = true
   · simp only [hC, Bool.and_true]
-    exact insert_point g p₀ prest U allow a b rest T hp hU hlow hblock q₀ qₙ xr hxr
+    exact insert_point g p₀ prest U allow a b rest T hp hU hlow q₀ qₙ
+      (fun c d r => hblock c d q₀ r) xr hxr
   · simp [hC]
 
 /-! ## Reordering the edges -/

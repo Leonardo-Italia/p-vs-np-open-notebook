@@ -412,9 +412,10 @@ theorem insert_point (g p₀ : Nat) (prest : List Nat) (U : Nat) (allow : Bool �
     (a b : Nat) (rest : List (Nat × Nat)) (T : Nat)
     (hp : (p₀ :: prest).Perm (List.range (prest.length + 1)))
     (hU : U < 2 ^ (prest.length + 1)) (hlow : lowTotal g ((a, b) :: rest) < 2 ^ (g + 1))
-    (hblock : ∀ c d l r : Bool,
-      blockCount (p₀ :: prest) U c d l r = if d = c ∧ r = l ∧ allow c = true then 1 else 0)
-    (q₀ qₙ : Bool) (xr : List Bool) (hxr : xr.length = rest.length) :
+    (q₀ qₙ : Bool)
+    (hblock : ∀ c d r : Bool,
+      blockCount (p₀ :: prest) U c d q₀ r = if d = c ∧ r = q₀ ∧ allow c = true then 1 else 0)
+    (xr : List Bool) (hxr : xr.length = rest.length) :
     (allBoolLists prest.length).countP (fun y =>
       selectedSum (q₀ :: qₙ :: (xr ++ y)) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
         == insertTarget g (prest.length + 1) U T) =
@@ -453,7 +454,7 @@ theorem insert_point (g p₀ : Nat) (prest : List Nat) (U : Nat) (allow : Bool �
         U + 2 ^ (prest.length + 1) * d.toNat) =
       if d = c ∧ qₙ = q₀ ∧ allow c = true then 1 else 0 := by
     intro c d
-    have := hblock c d q₀ qₙ
+    have := hblock c d qₙ
     unfold blockCount blockAccepts at this
     simp only [List.length_cons, Nat.add_sub_cancel] at this
     exact this
@@ -492,7 +493,7 @@ theorem insert_count (g : Nat) (p : List Nat) (U : Nat) (allow : Bool → Bool) 
   rw [length_insertEdges, show ((a, b) :: rest).length = rest.length + 1 from rfl,
     show (p₀ :: prest).length = prest.length + 1 from rfl]
   exact collapse rest.length prest.length _ _ (fun q₀ qₙ xr hxr =>
-    insert_point g p₀ prest U allow a b rest T hp hU hlow hblock q₀ qₙ xr
+    insert_point g p₀ prest U allow a b rest T hp hU hlow q₀ qₙ (fun c d r => hblock c d q₀ r) xr
       ((mem_allBoolLists _ _).mp hxr))
 
 /-- **Transparent insertion preserves the count.** -/

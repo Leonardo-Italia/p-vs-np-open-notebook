@@ -44,6 +44,7 @@ import OpenNotebook.Instances
 import OpenNotebook.BlockInsertion
 import OpenNotebook.InsertionChains
 import OpenNotebook.CarryTracking
+import OpenNotebook.ColumnReplacement
 import Lean
 
 set_option autoImplicit false
@@ -414,7 +415,17 @@ run_cmd do
     ``OpenNotebook.Instances.constrainedCount_perm,
     ``OpenNotebook.Instances.constrainedCount_nil,
     ``OpenNotebook.Instances.carryChain_count,
-    ``OpenNotebook.Instances.triangle_pin_chain
+    ``OpenNotebook.Instances.triangle_pin_chain,
+    ``OpenNotebook.Instances.subst_sum,
+    ``OpenNotebook.Instances.subst_point,
+    ``OpenNotebook.Instances.count_split_some,
+    ``OpenNotebook.Instances.count_split_none,
+    ``OpenNotebook.Instances.collapse_two,
+    ``OpenNotebook.Instances.substitute_count,
+    ``OpenNotebook.Instances.seven_substitute,
+    ``OpenNotebook.Instances.substitute_degree,
+    ``OpenNotebook.Instances.replaceChain_count,
+    ``OpenNotebook.Instances.triangle_replace_check
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -782,3 +793,13 @@ run_cmd do
 #print axioms OpenNotebook.Instances.constrainedCount_nil
 #print axioms OpenNotebook.Instances.carryChain_count
 #print axioms OpenNotebook.Instances.triangle_pin_chain
+#print axioms OpenNotebook.Instances.subst_sum
+#print axioms OpenNotebook.Instances.subst_point
+#print axioms OpenNotebook.Instances.count_split_some
+#print axioms OpenNotebook.Instances.count_split_none
+#print axioms OpenNotebook.Instances.collapse_two
+#print axioms OpenNotebook.Instances.substitute_count
+#print axioms OpenNotebook.Instances.seven_substitute
+#print axioms OpenNotebook.Instances.substitute_degree
+#print axioms OpenNotebook.Instances.replaceChain_count
+#print axioms OpenNotebook.Instances.triangle_replace_check
