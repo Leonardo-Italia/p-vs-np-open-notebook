@@ -80,6 +80,7 @@ import OpenNotebook.SharpCut
 import OpenNotebook.OccurrenceNormalization
 import OpenNotebook.NormalizationRecovery
 import OpenNotebook.MatchingRun
+import OpenNotebook.ResidualExamples
 import Lean
 
 set_option autoImplicit false
@@ -928,7 +929,18 @@ run_cmd do
     ``OpenNotebook.MatchingRun.column_spec,
     ``OpenNotebook.MatchingRun.chain_spec,
     ``OpenNotebook.MatchingRun.run_carry,
-    ``OpenNotebook.MatchingRun.zero_run
+    ``OpenNotebook.MatchingRun.zero_run,
+    ``OpenNotebook.ResidualExamples.nine_cycle_table,
+    ``OpenNotebook.ResidualExamples.nine_slots,
+    ``OpenNotebook.ResidualExamples.k23_table,
+    ``OpenNotebook.ResidualExamples.comp_sum,
+    ``OpenNotebook.ResidualExamples.replace_iff,
+    ``OpenNotebook.ResidualExamples.replace_rows,
+    ``OpenNotebook.ResidualExamples.cyclic_counts,
+    ``OpenNotebook.ResidualExamples.every_third,
+    ``OpenNotebook.ResidualExamples.cyclic_sum,
+    ``OpenNotebook.ResidualExamples.k4_system,
+    ``OpenNotebook.ResidualExamples.collapse_changes_answer
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1774,3 +1786,14 @@ run_cmd do
 #print axioms OpenNotebook.MatchingRun.chain_spec
 #print axioms OpenNotebook.MatchingRun.run_carry
 #print axioms OpenNotebook.MatchingRun.zero_run
+#print axioms OpenNotebook.ResidualExamples.nine_cycle_table
+#print axioms OpenNotebook.ResidualExamples.nine_slots
+#print axioms OpenNotebook.ResidualExamples.k23_table
+#print axioms OpenNotebook.ResidualExamples.comp_sum
+#print axioms OpenNotebook.ResidualExamples.replace_iff
+#print axioms OpenNotebook.ResidualExamples.replace_rows
+#print axioms OpenNotebook.ResidualExamples.cyclic_counts
+#print axioms OpenNotebook.ResidualExamples.every_third
+#print axioms OpenNotebook.ResidualExamples.cyclic_sum
+#print axioms OpenNotebook.ResidualExamples.k4_system
+#print axioms OpenNotebook.ResidualExamples.collapse_changes_answer
