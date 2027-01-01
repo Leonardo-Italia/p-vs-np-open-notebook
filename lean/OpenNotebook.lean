@@ -75,6 +75,7 @@ import OpenNotebook.PfaffianTriples
 import OpenNotebook.PaddingConnected
 import OpenNotebook.CapacityBounds
 import OpenNotebook.SubcubicCycle
+import OpenNotebook.SignedWindowStructure
 import Lean
 
 set_option autoImplicit false
@@ -841,7 +842,23 @@ run_cmd do
     ``OpenNotebook.SubcubicCycle.enlarged_target,
     ``OpenNotebook.SubcubicCycle.subcubic_promises,
     ``OpenNotebook.SubcubicCycle.six_cycle_hyps,
-    ``OpenNotebook.SubcubicCycle.six_cycle_promises
+    ``OpenNotebook.SubcubicCycle.six_cycle_promises,
+    ``OpenNotebook.SignedWindowStructure.row_linear_form,
+    ``OpenNotebook.SignedWindowStructure.realization,
+    ``OpenNotebook.SignedWindowStructure.field_solution,
+    ``OpenNotebook.SignedWindowStructure.inRow_iff,
+    ``OpenNotebook.SignedWindowStructure.occurrences,
+    ``OpenNotebook.SignedWindowStructure.coef_ne_zero_iff,
+    ``OpenNotebook.SignedWindowStructure.row_sum,
+    ``OpenNotebook.SignedWindowStructure.circuit_dependent,
+    ``OpenNotebook.SignedWindowStructure.circuit_minimal,
+    ``OpenNotebook.SignedWindowStructure.not_parallel_x,
+    ``OpenNotebook.SignedWindowStructure.not_parallel_z,
+    ``OpenNotebook.SignedWindowStructure.column_nonzero,
+    ``OpenNotebook.SignedWindowStructure.circuits_connected,
+    ``OpenNotebook.SignedWindowStructure.meet_twice,
+    ``OpenNotebook.SignedWindowStructure.live_sub,
+    ``OpenNotebook.SignedWindowStructure.frontier_width
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1605,3 +1622,19 @@ run_cmd do
 #print axioms OpenNotebook.SubcubicCycle.subcubic_promises
 #print axioms OpenNotebook.SubcubicCycle.six_cycle_hyps
 #print axioms OpenNotebook.SubcubicCycle.six_cycle_promises
+#print axioms OpenNotebook.SignedWindowStructure.row_linear_form
+#print axioms OpenNotebook.SignedWindowStructure.realization
+#print axioms OpenNotebook.SignedWindowStructure.field_solution
+#print axioms OpenNotebook.SignedWindowStructure.inRow_iff
+#print axioms OpenNotebook.SignedWindowStructure.occurrences
+#print axioms OpenNotebook.SignedWindowStructure.coef_ne_zero_iff
+#print axioms OpenNotebook.SignedWindowStructure.row_sum
+#print axioms OpenNotebook.SignedWindowStructure.circuit_dependent
+#print axioms OpenNotebook.SignedWindowStructure.circuit_minimal
+#print axioms OpenNotebook.SignedWindowStructure.not_parallel_x
+#print axioms OpenNotebook.SignedWindowStructure.not_parallel_z
+#print axioms OpenNotebook.SignedWindowStructure.column_nonzero
+#print axioms OpenNotebook.SignedWindowStructure.circuits_connected
+#print axioms OpenNotebook.SignedWindowStructure.meet_twice
+#print axioms OpenNotebook.SignedWindowStructure.live_sub
+#print axioms OpenNotebook.SignedWindowStructure.frontier_width
