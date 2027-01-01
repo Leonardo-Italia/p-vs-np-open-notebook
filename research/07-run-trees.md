@@ -1,6 +1,6 @@
 # Exact counting with trees of target runs
 
-**Algorithm, separation, and executable checks.** [Note 06](06-run-cutwidth.md) contracts the target runs in a linear order. Here a binary tree groups them. For an explicit family of single-cycle instances, the best linear order can have a boundary logarithmically larger than the best tree.
+**Algorithm, separation, and executable checks; the general width comparison is verified in Lean.** See [Lean coverage](#lean-coverage). [Note 06](06-run-cutwidth.md) contracts the target runs in a linear order. Here a binary tree groups them. For an explicit family of single-cycle instances, the best linear order can have a boundary logarithmically larger than the best tree.
 
 ## The tree and its width
 
@@ -62,6 +62,12 @@ L_*\ge 2q\lceil h/2\rceil.
 Together with the general comparison, this gives a worst-case ratio $`L_*/W_*=\Theta(\log r)`$ on these instances. The same quotient can be realized on a satisfiable instance by replacing each Euler visit by two consecutive columns of its run. Choose the internal edge of each two-column visit in a one run and no other edges. Every target bit then matches its selection degree with carries zero.
 
 For $h=9$ and $q=1$, the satisfiable construction has 1,023 runs and 4,088 columns. Its tree width is 8 and every linear order has width at least 10. The bound in the number of runs alone remains open.
+
+## Lean coverage
+
+[RunTrees](../lean/OpenNotebook/RunTrees.lean) verifies the two general inequalities of the section on tree improvement, for every multigraph given as a list of wires with parallel wires repeated. `cut E S` counts the wires with exactly one end in `S`. The width of a linear order is its largest prefix cut, and the width of a rooted binary tree is its largest cut at a node, leaves and root included. `caterpillar_width` builds the tree on the successive prefixes of an order without repetitions and proves that its width is at most twice the width of the order, which gives $W_*\le 2L_*$. `heavyOrder_width` visits the child with more leaves first and proves that for $r\ge2$ leaves the resulting order has width at most $W\lfloor\log_2 r\rfloor$, which gives $L_*\le W_*\lfloor\log_2 r\rfloor$. Its key step `prefix_parts` writes every proper prefix as a union of subtrees $S_1,\ldots,S_c$ with $2^c\le r$.
+
+Not formalized: the correctness of the tree contraction and its operation counts, the separation family and its widths $W_*=6q+2$ and $L_*\ge2q\lceil h/2\rceil$, including the lower bound on the linear cutwidth of complete binary trees. **Open here.** The bound in the number of runs alone.
 
 ## Reproduction
 

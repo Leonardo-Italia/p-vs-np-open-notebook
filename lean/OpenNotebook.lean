@@ -29,6 +29,7 @@ import OpenNotebook.WitnessCapacity
 import OpenNotebook.ThresholdModel
 import OpenNotebook.ThresholdPairs
 import OpenNotebook.DualRankCount
+import OpenNotebook.RunTrees
 import Lean
 
 set_option autoImplicit false
@@ -288,7 +289,10 @@ run_cmd do
     ``OpenNotebook.bitOrder_cyclicWeights,
     ``OpenNotebook.bitOrder_cycleSum,
     ``OpenNotebook.dualFamily_count,
-    ``OpenNotebook.rankBase_gt
+    ``OpenNotebook.rankBase_gt,
+    ``OpenNotebook.RunTrees.caterpillar_width,
+    ``OpenNotebook.RunTrees.heavyOrder_width,
+    ``OpenNotebook.RunTrees.prefix_parts
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -545,3 +549,6 @@ run_cmd do
 #print axioms OpenNotebook.bitOrder_cycleSum
 #print axioms OpenNotebook.dualFamily_count
 #print axioms OpenNotebook.rankBase_gt
+#print axioms OpenNotebook.RunTrees.caterpillar_width
+#print axioms OpenNotebook.RunTrees.heavyOrder_width
+#print axioms OpenNotebook.RunTrees.prefix_parts
