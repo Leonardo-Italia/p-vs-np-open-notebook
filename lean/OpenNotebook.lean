@@ -61,6 +61,7 @@ import OpenNotebook.CircuitExactOne
 import OpenNotebook.CircuitCycle
 import OpenNotebook.SparseCNF
 import OpenNotebook.CubicSource
+import OpenNotebook.CubicDegree
 import Lean
 
 set_option autoImplicit false
@@ -623,7 +624,14 @@ run_cmd do
     ``OpenNotebook.CubicSource.canon_congr,
     ``OpenNotebook.CubicSource.cubic_parsimonious,
     ``OpenNotebook.CubicSource.length_cubic,
-    ``OpenNotebook.CubicSource.cubic_distinct
+    ``OpenNotebook.CubicSource.cubic_distinct,
+    ``OpenNotebook.CubicSource.degree_cubic,
+    ``OpenNotebook.CubicSource.cnt_aff,
+    ``OpenNotebook.CubicSource.succ_inj,
+    ``OpenNotebook.CubicSource.succ_surj,
+    ``OpenNotebook.CubicSource.second_copy,
+    ``OpenNotebook.CubicSource.second_high,
+    ``OpenNotebook.CubicSource.cubic_degree
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1183,3 +1191,10 @@ run_cmd do
 #print axioms OpenNotebook.CubicSource.cubic_parsimonious
 #print axioms OpenNotebook.CubicSource.length_cubic
 #print axioms OpenNotebook.CubicSource.cubic_distinct
+#print axioms OpenNotebook.CubicSource.degree_cubic
+#print axioms OpenNotebook.CubicSource.cnt_aff
+#print axioms OpenNotebook.CubicSource.succ_inj
+#print axioms OpenNotebook.CubicSource.succ_surj
+#print axioms OpenNotebook.CubicSource.second_copy
+#print axioms OpenNotebook.CubicSource.second_high
+#print axioms OpenNotebook.CubicSource.cubic_degree

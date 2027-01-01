@@ -645,11 +645,17 @@ occur, `cubic_parsimonious` gives mutually inverse maps between the
 satisfying assignments of the source and of the cubic formula.
 `length_cubic` counts \(12C\) triples, `cubic_vars` places all
 variables below \(12C\), and `cubic_distinct` proves that every triple
-has three distinct variables.
+has three distinct variables. [CubicDegree](../lean/OpenNotebook/CubicDegree.lean)
+proves *Degrees and size*: `cubic_degree` shows that every variable below
+\(12C\) occupies exactly three slots. Its proof counts each column of the
+construction; the successor is a permutation of the positions
+(`succ_inj`, `succ_surj`) fixing \(\tau\), so `second_copy` shows that the
+second equality triples hold every copy once except \(x_\tau\), whose
+place goes to \(t_C\). Thus the incidence graph is simple, bipartite and
+cubic on \(12C\) vertices per side.
 
 Not formalized: the translation of signed CNF and of circuits into
-positive triples, the claim that every variable occurs exactly three
-times, the transfer to the promises, and Theorems 1–3.
+positive triples, the transfer to the promises, and Theorems 1–3.
 
 ## Reproduction and scope of the checks
 
