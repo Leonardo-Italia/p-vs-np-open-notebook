@@ -74,6 +74,7 @@ import OpenNotebook.TemplateOverlap
 import OpenNotebook.PfaffianTriples
 import OpenNotebook.PaddingConnected
 import OpenNotebook.CapacityBounds
+import OpenNotebook.SubcubicCycle
 import Lean
 
 set_option autoImplicit false
@@ -821,7 +822,26 @@ run_cmd do
     ``OpenNotebook.CapacityBounds.ratio_step,
     ``OpenNotebook.CapacityBounds.ratio_mono,
     ``OpenNotebook.CapacityBounds.linear_budget,
-    ``OpenNotebook.CapacityBounds.padded_budgets
+    ``OpenNotebook.CapacityBounds.padded_budgets,
+    ``OpenNotebook.SubcubicCycle.pairs_append,
+    ``OpenNotebook.SubcubicCycle.cyclic_flatMap,
+    ``OpenNotebook.SubcubicCycle.pairs_block_sub,
+    ``OpenNotebook.SubcubicCycle.expand_perm,
+    ``OpenNotebook.SubcubicCycle.expand_degree,
+    ``OpenNotebook.SubcubicCycle.expand_edges,
+    ``OpenNotebook.SubcubicCycle.expand_bipartite,
+    ``OpenNotebook.SubcubicCycle.expand_ne_ends,
+    ``OpenNotebook.SubcubicCycle.expand_top_pair,
+    ``OpenNotebook.SubcubicCycle.old_top_pair,
+    ``OpenNotebook.SubcubicCycle.weight_lt,
+    ``OpenNotebook.SubcubicCycle.expand_weights,
+    ``OpenNotebook.SubcubicCycle.enlarged_alternates,
+    ``OpenNotebook.SubcubicCycle.altTarget_bits,
+    ``OpenNotebook.SubcubicCycle.old_target,
+    ``OpenNotebook.SubcubicCycle.enlarged_target,
+    ``OpenNotebook.SubcubicCycle.subcubic_promises,
+    ``OpenNotebook.SubcubicCycle.six_cycle_hyps,
+    ``OpenNotebook.SubcubicCycle.six_cycle_promises
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1566,3 +1586,22 @@ run_cmd do
 #print axioms OpenNotebook.CapacityBounds.ratio_mono
 #print axioms OpenNotebook.CapacityBounds.linear_budget
 #print axioms OpenNotebook.CapacityBounds.padded_budgets
+#print axioms OpenNotebook.SubcubicCycle.pairs_append
+#print axioms OpenNotebook.SubcubicCycle.cyclic_flatMap
+#print axioms OpenNotebook.SubcubicCycle.pairs_block_sub
+#print axioms OpenNotebook.SubcubicCycle.expand_perm
+#print axioms OpenNotebook.SubcubicCycle.expand_degree
+#print axioms OpenNotebook.SubcubicCycle.expand_edges
+#print axioms OpenNotebook.SubcubicCycle.expand_bipartite
+#print axioms OpenNotebook.SubcubicCycle.expand_ne_ends
+#print axioms OpenNotebook.SubcubicCycle.expand_top_pair
+#print axioms OpenNotebook.SubcubicCycle.old_top_pair
+#print axioms OpenNotebook.SubcubicCycle.weight_lt
+#print axioms OpenNotebook.SubcubicCycle.expand_weights
+#print axioms OpenNotebook.SubcubicCycle.enlarged_alternates
+#print axioms OpenNotebook.SubcubicCycle.altTarget_bits
+#print axioms OpenNotebook.SubcubicCycle.old_target
+#print axioms OpenNotebook.SubcubicCycle.enlarged_target
+#print axioms OpenNotebook.SubcubicCycle.subcubic_promises
+#print axioms OpenNotebook.SubcubicCycle.six_cycle_hyps
+#print axioms OpenNotebook.SubcubicCycle.six_cycle_promises
