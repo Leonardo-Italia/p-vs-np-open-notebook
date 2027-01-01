@@ -250,15 +250,16 @@ theorem alternatingTarget_lt (s : Bool) (n : Nat) : alternatingTarget s n < 2 ^ 
 
 /-- **One boundary setting.** With the outer selection fixed, the low part `A` and the high part
 `B` of the rest are fixed. The inner words completing the inserted instance are then counted by
-the block table at the unique carries determined by `A` and `B`. -/
-theorem core_count (g n A B TL TH U : Nat) (l r : Bool) (allow : Bool → Bool)
+the block table at the unique carries determined by `A` and `B`. The condition `R` on the
+terminal bits is arbitrary: `r = l` for one path, two equations for two paths. -/
+theorem core_count (g n A B TL TH U : Nat) (R : Prop) [Decidable R] (allow : Bool → Bool)
     (ys : List (List Bool)) (P₀ : List Bool → Nat)
     (hA : A < 2 ^ (g + 1)) (hTL : TL < 2 ^ g) (hU : U < 2 ^ n)
     (hP : ∀ y ∈ ys, P₀ y + 1 < 2 ^ (n + 1))
     (hblock : ∀ c d : Bool, ys.countP (fun y => c.toNat + P₀ y == U + 2 ^ n * d.toNat) =
-      if d = c ∧ r = l ∧ allow c = true then 1 else 0) :
+      if d = c ∧ R ∧ allow c = true then 1 else 0) :
     ys.countP (fun y => A + 2 ^ g * (P₀ y + 2 ^ n * B) == TL + 2 ^ g * (U + 2 ^ n * TH)) =
-      if r = l ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧ allow (decide (2 ^ g ≤ A)) = true
+      if R ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧ allow (decide (2 ^ g ≤ A)) = true
       then 1 else 0 := by
   have hX : 0 < 2 ^ g := Nat.pow_pos (by decide)
   have hsplit : ∀ y ∈ ys, (A + 2 ^ g * (P₀ y + 2 ^ n * B) = TL + 2 ^ g * (U + 2 ^ n * TH)) ↔
@@ -337,7 +338,7 @@ theorem core_count (g n A B TL TH U : Nat) (l r : Bool) (allow : Bool → Bool)
         obtain ⟨c, d, _, _, h4⟩ := (hsplit y hy).mp h
         exact hd ⟨d, h4⟩
       rw [h0]
-      have hno : ¬ (r = l ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧
+      have hno : ¬ (R ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧
           allow (decide (2 ^ g ≤ A)) = true) := by
         rintro ⟨_, h, _⟩
         apply hd
@@ -358,7 +359,7 @@ theorem core_count (g n A B TL TH U : Nat) (l r : Bool) (allow : Bool → Bool)
       obtain ⟨c, d, h1, _, _⟩ := (hsplit y hy).mp h
       exact hc ⟨c, h1⟩
     rw [h0]
-    have hno : ¬ (r = l ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧
+    have hno : ¬ (R ∧ A + 2 ^ g * B = TL + 2 ^ g * TH ∧
         allow (decide (2 ^ g ≤ A)) = true) := by
       rintro ⟨_, h, _⟩
       obtain ⟨c, h1, _⟩ := (split_gap g A B TL TH hTL hA).mp h
@@ -458,7 +459,7 @@ theorem insert_point (g p₀ : Nat) (prest : List Nat) (U : Nat) (allow : Bool �
     unfold blockCount blockAccepts at this
     simp only [List.length_cons, Nat.add_sub_cancel] at this
     exact this
-  rw [hcongr, core_count g (prest.length + 1) _ _ _ _ U q₀ qₙ allow _ _ hA hTL hU hP hblock']
+  rw [hcongr, core_count g (prest.length + 1) _ _ _ _ U (qₙ = q₀) allow _ _ hA hTL hU hP hblock']
   apply ite_cond_congr
   apply propext
   constructor

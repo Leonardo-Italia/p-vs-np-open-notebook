@@ -45,6 +45,7 @@ import OpenNotebook.BlockInsertion
 import OpenNotebook.InsertionChains
 import OpenNotebook.CarryTracking
 import OpenNotebook.ColumnReplacement
+import OpenNotebook.TwoPathInsertion
 import Lean
 
 set_option autoImplicit false
@@ -425,7 +426,21 @@ run_cmd do
     ``OpenNotebook.Instances.seven_substitute,
     ``OpenNotebook.Instances.substitute_degree,
     ``OpenNotebook.Instances.replaceChain_count,
-    ``OpenNotebook.Instances.triangle_replace_check
+    ``OpenNotebook.Instances.triangle_replace_check,
+    ``OpenNotebook.Instances.two_sum,
+    ``OpenNotebook.Instances.collapse4,
+    ``OpenNotebook.Instances.two_point,
+    ``OpenNotebook.Instances.two_count,
+    ``OpenNotebook.Instances.two_carry,
+    ``OpenNotebook.Instances.two_constrained,
+    ``OpenNotebook.Instances.two_degree,
+    ``OpenNotebook.Instances.swap_twoCount,
+    ``OpenNotebook.Instances.swapChain_count,
+    ``OpenNotebook.Instances.top_carry_free,
+    ``OpenNotebook.Instances.note10_swap_top,
+    ``OpenNotebook.Instances.two_triangles_swap,
+    ``OpenNotebook.Instances.pinPath_pin,
+    ``OpenNotebook.Instances.two_triangles_chain
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -803,3 +818,17 @@ run_cmd do
 #print axioms OpenNotebook.Instances.substitute_degree
 #print axioms OpenNotebook.Instances.replaceChain_count
 #print axioms OpenNotebook.Instances.triangle_replace_check
+#print axioms OpenNotebook.Instances.two_sum
+#print axioms OpenNotebook.Instances.collapse4
+#print axioms OpenNotebook.Instances.two_point
+#print axioms OpenNotebook.Instances.two_count
+#print axioms OpenNotebook.Instances.two_carry
+#print axioms OpenNotebook.Instances.two_constrained
+#print axioms OpenNotebook.Instances.two_degree
+#print axioms OpenNotebook.Instances.swap_twoCount
+#print axioms OpenNotebook.Instances.swapChain_count
+#print axioms OpenNotebook.Instances.top_carry_free
+#print axioms OpenNotebook.Instances.note10_swap_top
+#print axioms OpenNotebook.Instances.two_triangles_swap
+#print axioms OpenNotebook.Instances.pinPath_pin
+#print axioms OpenNotebook.Instances.two_triangles_chain
