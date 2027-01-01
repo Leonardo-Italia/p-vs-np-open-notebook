@@ -72,6 +72,8 @@ import OpenNotebook.PinFamily
 import OpenNotebook.CutResidues
 import OpenNotebook.TemplateOverlap
 import OpenNotebook.PfaffianTriples
+import OpenNotebook.PaddingConnected
+import OpenNotebook.CapacityBounds
 import Lean
 
 set_option autoImplicit false
@@ -802,7 +804,24 @@ run_cmd do
     ``OpenNotebook.PfaffianTriples.det_zero_of_right,
     ``OpenNotebook.PfaffianTriples.det_zero_iff,
     ``OpenNotebook.PfaffianTriples.exists_partner,
-    ``OpenNotebook.PfaffianTriples.no_pfaffian_table
+    ``OpenNotebook.PfaffianTriples.no_pfaffian_table,
+    ``OpenNotebook.PaddingConnected.adj_symm,
+    ``OpenNotebook.PaddingConnected.reach_trans,
+    ``OpenNotebook.PaddingConnected.reach_symm,
+    ``OpenNotebook.PaddingConnected.reach_append,
+    ``OpenNotebook.PaddingConnected.isNode_append,
+    ``OpenNotebook.PaddingConnected.inc_snoc,
+    ``OpenNotebook.PaddingConnected.connected_snoc,
+    ``OpenNotebook.PaddingConnected.padded_connected,
+    ``OpenNotebook.PaddingConnected.exists_occurring,
+    ``OpenNotebook.PaddingConnected.padded_connected_satisfiable,
+    ``OpenNotebook.CapacityBounds.capacity_plain,
+    ``OpenNotebook.CapacityBounds.exponent_bound,
+    ``OpenNotebook.CapacityBounds.poly_budget,
+    ``OpenNotebook.CapacityBounds.ratio_step,
+    ``OpenNotebook.CapacityBounds.ratio_mono,
+    ``OpenNotebook.CapacityBounds.linear_budget,
+    ``OpenNotebook.CapacityBounds.padded_budgets
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1530,3 +1549,20 @@ run_cmd do
 #print axioms OpenNotebook.PfaffianTriples.det_zero_iff
 #print axioms OpenNotebook.PfaffianTriples.exists_partner
 #print axioms OpenNotebook.PfaffianTriples.no_pfaffian_table
+#print axioms OpenNotebook.PaddingConnected.adj_symm
+#print axioms OpenNotebook.PaddingConnected.reach_trans
+#print axioms OpenNotebook.PaddingConnected.reach_symm
+#print axioms OpenNotebook.PaddingConnected.reach_append
+#print axioms OpenNotebook.PaddingConnected.isNode_append
+#print axioms OpenNotebook.PaddingConnected.inc_snoc
+#print axioms OpenNotebook.PaddingConnected.connected_snoc
+#print axioms OpenNotebook.PaddingConnected.padded_connected
+#print axioms OpenNotebook.PaddingConnected.exists_occurring
+#print axioms OpenNotebook.PaddingConnected.padded_connected_satisfiable
+#print axioms OpenNotebook.CapacityBounds.capacity_plain
+#print axioms OpenNotebook.CapacityBounds.exponent_bound
+#print axioms OpenNotebook.CapacityBounds.poly_budget
+#print axioms OpenNotebook.CapacityBounds.ratio_step
+#print axioms OpenNotebook.CapacityBounds.ratio_mono
+#print axioms OpenNotebook.CapacityBounds.linear_budget
+#print axioms OpenNotebook.CapacityBounds.padded_budgets
