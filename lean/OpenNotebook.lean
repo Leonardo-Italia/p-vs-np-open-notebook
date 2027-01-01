@@ -53,6 +53,7 @@ import OpenNotebook.SignedWindowCounts
 import OpenNotebook.SignedWindowDeletions
 import OpenNotebook.SignedWindowZero
 import OpenNotebook.FlowNetworks
+import OpenNotebook.FlowProjection
 import Lean
 
 set_option autoImplicit false
@@ -531,7 +532,25 @@ run_cmd do
     ``OpenNotebook.Flows.short_walk,
     ``OpenNotebook.Flows.endpoints_lt,
     ``OpenNotebook.Flows.cut_zero,
-    ``OpenNotebook.Flows.conformal_reach
+    ``OpenNotebook.Flows.conformal_reach,
+    ``OpenNotebook.Flows.conformal_reach_step,
+    ``OpenNotebook.Flows.closed_through,
+    ``OpenNotebook.Flows.aug_single,
+    ``OpenNotebook.Flows.split_first,
+    ``OpenNotebook.Flows.not_inR_small,
+    ``OpenNotebook.Flows.inR_triple,
+    ``OpenNotebook.Flows.tournament,
+    ``OpenNotebook.Flows.cycle_word,
+    ``OpenNotebook.Flows.no_short_cycle,
+    ``OpenNotebook.Flows.no_pair,
+    ``OpenNotebook.Flows.triangle,
+    ``OpenNotebook.Flows.no_flow_realization,
+    ``OpenNotebook.Flows.no_flow_realization_R,
+    ``OpenNotebook.Flows.flip_net,
+    ``OpenNotebook.Flows.flip_feasible,
+    ``OpenNotebook.Flows.flip_realizes,
+    ``OpenNotebook.Flows.periodic_mod,
+    ``OpenNotebook.Flows.no_flow_control
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1007,3 +1026,21 @@ run_cmd do
 #print axioms OpenNotebook.Flows.endpoints_lt
 #print axioms OpenNotebook.Flows.cut_zero
 #print axioms OpenNotebook.Flows.conformal_reach
+#print axioms OpenNotebook.Flows.conformal_reach_step
+#print axioms OpenNotebook.Flows.closed_through
+#print axioms OpenNotebook.Flows.aug_single
+#print axioms OpenNotebook.Flows.split_first
+#print axioms OpenNotebook.Flows.not_inR_small
+#print axioms OpenNotebook.Flows.inR_triple
+#print axioms OpenNotebook.Flows.tournament
+#print axioms OpenNotebook.Flows.cycle_word
+#print axioms OpenNotebook.Flows.no_short_cycle
+#print axioms OpenNotebook.Flows.no_pair
+#print axioms OpenNotebook.Flows.triangle
+#print axioms OpenNotebook.Flows.no_flow_realization
+#print axioms OpenNotebook.Flows.no_flow_realization_R
+#print axioms OpenNotebook.Flows.flip_net
+#print axioms OpenNotebook.Flows.flip_feasible
+#print axioms OpenNotebook.Flows.flip_realizes
+#print axioms OpenNotebook.Flows.periodic_mod
+#print axioms OpenNotebook.Flows.no_flow_control

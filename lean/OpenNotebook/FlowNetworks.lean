@@ -15,8 +15,9 @@ A step uses an arc forward or backward. A step is residual for `f` when the flow
   distinct sources keeps the flow feasible.
 * `short_walk`: a walk can be shortened to one with distinct sources that does not pass through its
   endpoint before the end, using a subset of its steps.
-* `conformal_reach`: if `δ` is a circulation and `δ e > 0`, the head of `e` reaches its tail by
-  steps in the direction of `δ`: forward where `δ > 0`, backward where `δ < 0`.
+* `conformal_reach_step`: if `δ` is a circulation and a step goes in the direction of `δ` (forward
+  on an arc where `δ > 0`, backward where `δ < 0`), its end reaches its start by such steps;
+  `conformal_reach` is the case of a forward step.
 -/
 
 namespace OpenNotebook
@@ -432,23 +433,24 @@ theorem cut_zero (N : Network) (δ : Nat → Int) (hδ : ∀ v, net N δ v = 0) 
 def Conformal (N : Network) (δ : Nat → Int) (s : Step) : Prop :=
   s.arc < N.arcs.length ∧ (if s.fwd then 0 < δ s.arc else δ s.arc < 0)
 
-/-- **Conformal reachability.** If `δ` is a circulation and `δ e > 0`, the head of `e` reaches its
-tail by steps in the direction of `δ`. -/
-theorem conformal_reach (N : Network) (δ : Nat → Int) (hδ : ∀ v, net N δ v = 0) (e : Nat)
-    (he : e < N.arcs.length) (hde : 0 < δ e) : Reach N (Conformal N δ) (hd N e) (tl N e) := by
+/-- **Conformal reachability.** If `δ` is a circulation and `t` is a step in the direction of `δ`,
+the end of `t` reaches its start by steps in the direction of `δ`. -/
+theorem conformal_reach_step (N : Network) (δ : Nat → Int) (hδ : ∀ v, net N δ v = 0) (t : Step)
+    (ht : Conformal N δ t) : Reach N (Conformal N δ) (dst N t) (src N t) := by
   apply Classical.byContradiction
   intro hne
-  let S : Nat → Prop := fun v => Reach N (Conformal N δ) (hd N e) v
+  let S : Nat → Prop := fun v => Reach N (Conformal N δ) (dst N t) v
   have step : ∀ x (s : Step), S x → Conformal N δ s → src N s = x → S (dst N s) := by
     intro x s hx hs hsx
     obtain ⟨w, hw, hok⟩ := hx
-    refine ⟨w ++ [s], (isWalk_append N w [s] _ _).mpr ⟨x, hw, hsx, rfl⟩, fun t ht => ?_⟩
-    rcases List.mem_append.mp ht with ht | ht
-    · exact hok t ht
-    · rw [List.mem_singleton] at ht
-      rw [ht]
+    refine ⟨w ++ [s], (isWalk_append N w [s] _ _).mpr ⟨x, hw, hsx, rfl⟩, fun r hr => ?_⟩
+    rcases List.mem_append.mp hr with hr | hr
+    · exact hok r hr
+    · rw [List.mem_singleton] at hr
+      rw [hr]
       exact hs
-  have hS0 : S (hd N e) := ⟨[], rfl, by simp⟩
+  have hS0 : S (dst N t) := ⟨[], rfl, by simp⟩
+  have hS1 : ¬ S (src N t) := hne
   classical
   have hcut := cut_zero N δ hδ S
   have hterm : ∀ k ∈ List.range N.arcs.length,
@@ -464,10 +466,27 @@ theorem conformal_reach (N : Network) (δ : Nat → Int) (hδ : ∀ v, net N δ 
         h1 (step _ ⟨k, false⟩ h2 ⟨hk, by simpa using hp⟩ (by simp [src]))
       omega
     · omega
+  obtain ⟨e, b⟩ := t
+  obtain ⟨he, hb⟩ := ht
   have hneg := isum_neg _ _ hterm ⟨e, List.mem_range.mpr he, by
-    simp only [ind, hS0, show ¬ S (tl N e) from hne, ↓reduceIte]
-    omega⟩
+    cases b
+    · have h0 : S (tl N e) := by simpa [dst] using hS0
+      have h1 : ¬ S (hd N e) := by simpa [src] using hS1
+      have : δ e < 0 := by simpa using hb
+      simp only [ind, h0, h1, ↓reduceIte]
+      omega
+    · have h0 : S (hd N e) := by simpa [dst] using hS0
+      have h1 : ¬ S (tl N e) := by simpa [src] using hS1
+      have : 0 < δ e := by simpa using hb
+      simp only [ind, h0, h1, ↓reduceIte]
+      omega⟩
   omega
+
+/-- The case of a forward step: if `δ` is a circulation and `δ e > 0`, the head of `e` reaches its
+tail by steps in the direction of `δ`. -/
+theorem conformal_reach (N : Network) (δ : Nat → Int) (hδ : ∀ v, net N δ v = 0) (e : Nat)
+    (he : e < N.arcs.length) (hde : 0 < δ e) : Reach N (Conformal N δ) (hd N e) (tl N e) :=
+  conformal_reach_step N δ hδ ⟨e, true⟩ ⟨he, by simpa using hde⟩
 
 end Flows
 
