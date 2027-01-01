@@ -715,7 +715,18 @@ reduces the sum to a low half of \(2^6\) masks and a high half of
 and read \(0101,1010\) on the two masks of each 00 row and
 \(0000\) on the mask 97. `closedB` shows that \(B\) closed alone has
 exactly the three witnesses 390, 1560 and 97, with bits \(01,10,00\)
-at the columns \(2,4\) (`closedB_pins`). The concatenation of the
+at the columns \(2,4\) (`closedB_pins`).
+[OddFibers](../lean/OpenNotebook/OddFibers.lean) verifies the
+elementary linear obstruction for a system \(Lx+My=b\) over
+\(\mathbb F_2\) with any number of hidden variables.
+`fiber_eq_kernel` shows that every nonempty fiber has the size of the
+solution set of \(My=0\), a power of two (`kernel_pow_two`).
+`feasible_affine` and `odd_affine` show that the feasible pins and the
+pins with odd fibers are closed under \(x_1+x_2+x_3\). Hence
+`three_point`: no such system has odd fibers exactly at
+\(01,10,00\). With `pinCount_B`, which counts the witnesses of
+\(B\) closed alone by their bits at the columns \(2,4\),
+`no_linear_B` excludes a linear description of \(B\). The concatenation of the
 blocks into one cycle, the formula for \(f\) and the rank bounds are
 not formalized.
 

@@ -66,6 +66,7 @@ import OpenNotebook.CnfTriples
 import OpenNotebook.CircuitCnf
 import OpenNotebook.GuardedRows
 import OpenNotebook.PinBlocks
+import OpenNotebook.OddFibers
 import Lean
 
 set_option autoImplicit false
@@ -677,7 +678,17 @@ run_cmd do
     ``OpenNotebook.PinBlocks.highTable,
     ``OpenNotebook.PinBlocks.combine,
     ``OpenNotebook.PinBlocks.tableH,
-    ``OpenNotebook.PinBlocks.retained_H
+    ``OpenNotebook.PinBlocks.retained_H,
+    ``OpenNotebook.OddFibers.dot_vadd,
+    ``OpenNotebook.OddFibers.countP_translate,
+    ``OpenNotebook.OddFibers.fiber_eq_kernel,
+    ``OpenNotebook.OddFibers.feasible_affine,
+    ``OpenNotebook.OddFibers.odd_affine,
+    ``OpenNotebook.OddFibers.kernel_cons,
+    ``OpenNotebook.OddFibers.kernel_pow_two,
+    ``OpenNotebook.OddFibers.three_point,
+    ``OpenNotebook.OddFibers.pinCount_B,
+    ``OpenNotebook.OddFibers.no_linear_B
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1286,3 +1297,13 @@ run_cmd do
 #print axioms OpenNotebook.PinBlocks.combine
 #print axioms OpenNotebook.PinBlocks.tableH
 #print axioms OpenNotebook.PinBlocks.retained_H
+#print axioms OpenNotebook.OddFibers.dot_vadd
+#print axioms OpenNotebook.OddFibers.countP_translate
+#print axioms OpenNotebook.OddFibers.fiber_eq_kernel
+#print axioms OpenNotebook.OddFibers.feasible_affine
+#print axioms OpenNotebook.OddFibers.odd_affine
+#print axioms OpenNotebook.OddFibers.kernel_cons
+#print axioms OpenNotebook.OddFibers.kernel_pow_two
+#print axioms OpenNotebook.OddFibers.three_point
+#print axioms OpenNotebook.OddFibers.pinCount_B
+#print axioms OpenNotebook.OddFibers.no_linear_B
