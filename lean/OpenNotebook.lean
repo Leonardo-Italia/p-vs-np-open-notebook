@@ -23,6 +23,9 @@ import OpenNotebook.IsolatedBounds
 import OpenNotebook.IsolatedGadgets
 import OpenNotebook.IsolatedMinimality
 import OpenNotebook.IsolatedTriples
+import OpenNotebook.CarryCycles
+import OpenNotebook.CarryCounting
+import OpenNotebook.WitnessCapacity
 import Lean
 
 set_option autoImplicit false
@@ -254,7 +257,26 @@ run_cmd do
     ``OpenNotebook.sixCycle_minimal,
     ``OpenNotebook.triples_final,
     ``OpenNotebook.triples_need_cycles,
-    ``OpenNotebook.tripleCycles_realize
+    ``OpenNotebook.tripleCycles_realize,
+    ``OpenNotebook.cycleSum_eq_degrees,
+    ``OpenNotebook.cycleSolution_iff,
+    ``OpenNotebook.cycleSolution_carries_unique,
+    ``OpenNotebook.mem_carryVectors,
+    ``OpenNotebook.count_degrees,
+    ``OpenNotebook.solution_count,
+    ``OpenNotebook.solution_count_le,
+    ``OpenNotebook.zero_run_carryCount,
+    ``OpenNotebook.one_run_carryCount,
+    ``OpenNotebook.carryCount_le_prod,
+    ``OpenNotebook.solution_count_le_prod,
+    ``OpenNotebook.cycleCount_eq_two_iff,
+    ``OpenNotebook.cyclePenalty_eq_zero_iff,
+    ``OpenNotebook.cycles_penalty_eq_zero_iff,
+    ``OpenNotebook.amgm,
+    ``OpenNotebook.witness_capacity,
+    ``OpenNotebook.paddingCompletions_true,
+    ``OpenNotebook.paddingCompletions_false,
+    ``OpenNotebook.padded_count_ge
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -483,3 +505,22 @@ run_cmd do
 #print axioms OpenNotebook.triples_final
 #print axioms OpenNotebook.triples_need_cycles
 #print axioms OpenNotebook.tripleCycles_realize
+#print axioms OpenNotebook.cycleSum_eq_degrees
+#print axioms OpenNotebook.cycleSolution_iff
+#print axioms OpenNotebook.cycleSolution_carries_unique
+#print axioms OpenNotebook.mem_carryVectors
+#print axioms OpenNotebook.count_degrees
+#print axioms OpenNotebook.solution_count
+#print axioms OpenNotebook.solution_count_le
+#print axioms OpenNotebook.zero_run_carryCount
+#print axioms OpenNotebook.one_run_carryCount
+#print axioms OpenNotebook.carryCount_le_prod
+#print axioms OpenNotebook.solution_count_le_prod
+#print axioms OpenNotebook.cycleCount_eq_two_iff
+#print axioms OpenNotebook.cyclePenalty_eq_zero_iff
+#print axioms OpenNotebook.cycles_penalty_eq_zero_iff
+#print axioms OpenNotebook.amgm
+#print axioms OpenNotebook.witness_capacity
+#print axioms OpenNotebook.paddingCompletions_true
+#print axioms OpenNotebook.paddingCompletions_false
+#print axioms OpenNotebook.padded_count_ge
