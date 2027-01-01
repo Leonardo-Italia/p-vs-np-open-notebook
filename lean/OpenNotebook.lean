@@ -52,6 +52,7 @@ import OpenNotebook.SignedWindows
 import OpenNotebook.SignedWindowCounts
 import OpenNotebook.SignedWindowDeletions
 import OpenNotebook.SignedWindowZero
+import OpenNotebook.FlowNetworks
 import Lean
 
 set_option autoImplicit false
@@ -519,7 +520,18 @@ run_cmd do
     ``OpenNotebook.SignedWindows.walks_three,
     ``OpenNotebook.SignedWindows.zero_count,
     ``OpenNotebook.SignedWindows.change_point,
-    ``OpenNotebook.SignedWindows.not_product
+    ``OpenNotebook.SignedWindows.not_product,
+    ``OpenNotebook.Flows.isum_single,
+    ``OpenNotebook.Flows.net_add,
+    ``OpenNotebook.Flows.net_sub,
+    ``OpenNotebook.Flows.isWalk_append,
+    ``OpenNotebook.Flows.net_walk,
+    ``OpenNotebook.Flows.aug_eq_count,
+    ``OpenNotebook.Flows.augment_feasible,
+    ``OpenNotebook.Flows.short_walk,
+    ``OpenNotebook.Flows.endpoints_lt,
+    ``OpenNotebook.Flows.cut_zero,
+    ``OpenNotebook.Flows.conformal_reach
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -984,3 +996,14 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindows.zero_count
 #print axioms OpenNotebook.SignedWindows.change_point
 #print axioms OpenNotebook.SignedWindows.not_product
+#print axioms OpenNotebook.Flows.isum_single
+#print axioms OpenNotebook.Flows.net_add
+#print axioms OpenNotebook.Flows.net_sub
+#print axioms OpenNotebook.Flows.isWalk_append
+#print axioms OpenNotebook.Flows.net_walk
+#print axioms OpenNotebook.Flows.aug_eq_count
+#print axioms OpenNotebook.Flows.augment_feasible
+#print axioms OpenNotebook.Flows.short_walk
+#print axioms OpenNotebook.Flows.endpoints_lt
+#print axioms OpenNotebook.Flows.cut_zero
+#print axioms OpenNotebook.Flows.conformal_reach

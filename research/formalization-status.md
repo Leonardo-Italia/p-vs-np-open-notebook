@@ -59,8 +59,21 @@ The remaining statements need mathematical infrastructure that the library does 
 | R7 | Planar embeddings as rotation systems; the wheel criterion | Disk embeddings of Notes 09 and 11 | Planned |
 | R8 | General exterior algebra and Gaussian states | Notes 03 and 08 beyond finite tables | Planned |
 | R9 | A model of computation with running time | Complexity statements of Notes 01, 02, 06, 07, 12 | Planned |
+| R10 | Integral flows with bounds, residual walks, augmentation, circulations and cuts | Note 21 Section 4 (the flow reduction) | In progress (`FlowNetworks`: augmenting one unit along a closed residual walk with distinct sources stays feasible; every walk shortens to one with distinct sources avoiding its endpoint; the cut identity for circulations; conformal reachability, i.e. if a circulation is positive on an arc, its head reaches its tail along arcs it increases or decreases). The projection argument itself remains |
 
 Notes 13–39 are surveyed for finite statements that can be checked without new infrastructure, in parallel with these goals. The first result of this survey is the Boolean and weighted transfer-matrix argument of Note 21 (`SignedWindows`, `SignedWindowCounts`, `SignedWindowDeletions`, `SignedWindowZero`).
+
+## Work in progress
+
+The next intermediate goal is the flow reduction of Note 21 Section 4, on top of `FlowNetworks`. Precisely: for every network with arbitrary integral bounds and balances and every choice of four arcs, the set of bit vectors $y$ for which some feasible flow takes the value $y_i$ on arc $i$ is not $R$. The proof in the note needs, in order:
+
+1. the baseline flow with value $0$ on the four arcs, and the facts that the four arcs are distinct and that each can be raised by one;
+2. the digraph on the four arcs, with $i\to j$ when the head of $i$ reaches the tail of $j$ by hidden residual steps of the baseline;
+3. no loops and no opposite pairs: a shortened closed walk through one or two designated arcs gives, by `augment_feasible`, a feasible flow of weight one or two on the four arcs, which is not in $R$;
+4. a cyclic triangle on each triple: the difference between a flow realizing the triple and the baseline is a circulation, `conformal_reach` gives a closed walk through the arcs it changes, and the minimality of the triple forces the walk through all three arcs;
+5. the contradiction of `four_triples`.
+
+Bit complements (reversing an arc with bounds $[1-h,1-\ell]$ and adjusted balances) are then a separate lemma. Until this is done, the flow reduction stays in the *Not formalized* list of Note 21.
 
 ## Reproducing the checks
 
