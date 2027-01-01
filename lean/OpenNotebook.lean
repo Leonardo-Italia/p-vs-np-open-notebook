@@ -35,6 +35,7 @@ import OpenNotebook.AppendixArithmetic
 import OpenNotebook.BipartiteBlocks
 import OpenNotebook.CrossoverBlocks
 import OpenNotebook.SubcubicBlock
+import OpenNotebook.LocalMinima
 import Lean
 
 set_option autoImplicit false
@@ -344,7 +345,13 @@ run_cmd do
     ``OpenNotebook.sevenBlock_words,
     ``OpenNotebook.sevenBlock_blockCount,
     ``OpenNotebook.subcubic_width,
-    ``OpenNotebook.top_pair_exceeds_target
+    ``OpenNotebook.top_pair_exceeds_target,
+    ``OpenNotebook.LocalMinima.scan_determines,
+    ``OpenNotebook.LocalMinima.solutions_le_pow,
+    ``OpenNotebook.LocalMinima.countP_le_of_inj,
+    ``OpenNotebook.LocalMinima.countP_cycleSum_eq,
+    ``OpenNotebook.LocalMinima.sharp_family,
+    ``OpenNotebook.LocalMinima.sharp_block_weights
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -651,3 +658,9 @@ run_cmd do
 #print axioms OpenNotebook.sevenBlock_blockCount
 #print axioms OpenNotebook.subcubic_width
 #print axioms OpenNotebook.top_pair_exceeds_target
+#print axioms OpenNotebook.LocalMinima.scan_determines
+#print axioms OpenNotebook.LocalMinima.solutions_le_pow
+#print axioms OpenNotebook.LocalMinima.countP_le_of_inj
+#print axioms OpenNotebook.LocalMinima.countP_cycleSum_eq
+#print axioms OpenNotebook.LocalMinima.sharp_family
+#print axioms OpenNotebook.LocalMinima.sharp_block_weights

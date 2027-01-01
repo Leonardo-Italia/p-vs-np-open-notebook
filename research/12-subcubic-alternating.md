@@ -31,7 +31,9 @@ Compose with [Note 11](11-planar-bipartite-alternating.md) for the stated decisi
 
 [SubcubicBlock](../lean/OpenNotebook/SubcubicBlock.lean) proves that the equation \(c+l+3W+64r=U_t+128d\) has a solution \(W<64\) exactly when \(c+l+r=t+2d\), and then exactly one (`sevenBlock_signature`), with the words \(14,56,35\) of the text (`sevenBlock_words`). `sevenBlock_blockCount` proves the same signature in the path model of [Note 09](09-planar-alternating.md#lean-coverage), where `sevenBlock_weights` gives the link weights \(3\cdot2^j\) and `sevenTarget_eq` the targets \(42,85\). `subcubic_width` is the count \(7N-6\), and `top_pair_exceeds_target` proves that the two highest columns of an even-width alternating target weigh more than the target.
 
-Not formalized: the composition and its bijection, the degree, planarity and bipartiteness arguments, the conditional running-time consequence, and all later sections of this note.
+[LocalMinima](../lean/OpenNotebook/LocalMinima.lean) verifies the section [Count by the number of numerical local minima](#count-by-the-number-of-numerical-local-minima-on-the-selector-cycle). `solutions_le_pow` proves that a single selector cycle through \(N\ge2\) columns with \(k\) local minima has at most \(2^k\) representing subsets for every \(N\)-bit target. Its core, `scan_determines`, is the scan in increasing numerical order: two solutions that agree on the edge leaving every local minimum agree on every edge. `sharp_family` checks for \(r=2,3\) that the sharp family has \(r\) local minima, alternates parity around the cycle and has exactly \(2^r\) solutions, and `sharp_block_weights` checks the block weights \(24,9,3,6,36\).
+
+Not formalized: the composition and its bijection, the degree, planarity and bipartiteness arguments, the conditional running-time consequence, the running time and space of the scan, the sharp family for general \(r\), and all other later sections of this note.
 
 ## Checks
 
