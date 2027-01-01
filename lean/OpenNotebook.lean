@@ -81,6 +81,7 @@ import OpenNotebook.OccurrenceNormalization
 import OpenNotebook.NormalizationRecovery
 import OpenNotebook.MatchingRun
 import OpenNotebook.ResidualExamples
+import OpenNotebook.SignatureBound
 import Lean
 
 set_option autoImplicit false
@@ -940,7 +941,11 @@ run_cmd do
     ``OpenNotebook.ResidualExamples.every_third,
     ``OpenNotebook.ResidualExamples.cyclic_sum,
     ``OpenNotebook.ResidualExamples.k4_system,
-    ``OpenNotebook.ResidualExamples.collapse_changes_answer
+    ``OpenNotebook.ResidualExamples.collapse_changes_answer,
+    ``OpenNotebook.SignatureBound.no_two,
+    ``OpenNotebook.SignatureBound.one_switch,
+    ``OpenNotebook.SignatureBound.witness_valid,
+    ``OpenNotebook.SignatureBound.union_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1797,3 +1802,7 @@ run_cmd do
 #print axioms OpenNotebook.ResidualExamples.cyclic_sum
 #print axioms OpenNotebook.ResidualExamples.k4_system
 #print axioms OpenNotebook.ResidualExamples.collapse_changes_answer
+#print axioms OpenNotebook.SignatureBound.no_two
+#print axioms OpenNotebook.SignatureBound.one_switch
+#print axioms OpenNotebook.SignatureBound.witness_valid
+#print axioms OpenNotebook.SignatureBound.union_bound
