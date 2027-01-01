@@ -70,6 +70,7 @@ import OpenNotebook.OddFibers
 import OpenNotebook.TripleObstruction
 import OpenNotebook.PinFamily
 import OpenNotebook.CutResidues
+import OpenNotebook.TemplateOverlap
 import Lean
 
 set_option autoImplicit false
@@ -781,7 +782,17 @@ run_cmd do
     ``OpenNotebook.PinFamily.countP_or_le,
     ``OpenNotebook.PinFamily.countP_unique_le_one,
     ``OpenNotebook.PinFamily.degree_le_three,
-    ``OpenNotebook.PinFamily.family_degree
+    ``OpenNotebook.PinFamily.family_degree,
+    ``OpenNotebook.TemplateOverlap.groups_wf,
+    ``OpenNotebook.TemplateOverlap.case_count,
+    ``OpenNotebook.TemplateOverlap.all_conflict,
+    ``OpenNotebook.TemplateOverlap.mem_cases,
+    ``OpenNotebook.TemplateOverlap.tedge_of_mem,
+    ``OpenNotebook.TemplateOverlap.mem_of_tedge,
+    ``OpenNotebook.TemplateOverlap.tedge_lt,
+    ``OpenNotebook.TemplateOverlap.conflict_sound,
+    ``OpenNotebook.TemplateOverlap.no_overlap_le,
+    ``OpenNotebook.TemplateOverlap.no_overlap
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1490,3 +1501,13 @@ run_cmd do
 #print axioms OpenNotebook.PinFamily.countP_unique_le_one
 #print axioms OpenNotebook.PinFamily.degree_le_three
 #print axioms OpenNotebook.PinFamily.family_degree
+#print axioms OpenNotebook.TemplateOverlap.groups_wf
+#print axioms OpenNotebook.TemplateOverlap.case_count
+#print axioms OpenNotebook.TemplateOverlap.all_conflict
+#print axioms OpenNotebook.TemplateOverlap.mem_cases
+#print axioms OpenNotebook.TemplateOverlap.tedge_of_mem
+#print axioms OpenNotebook.TemplateOverlap.mem_of_tedge
+#print axioms OpenNotebook.TemplateOverlap.tedge_lt
+#print axioms OpenNotebook.TemplateOverlap.conflict_sound
+#print axioms OpenNotebook.TemplateOverlap.no_overlap_le
+#print axioms OpenNotebook.TemplateOverlap.no_overlap
