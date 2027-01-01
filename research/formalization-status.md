@@ -28,7 +28,14 @@ Status labels:
 
 ## Corrections found during formalization
 
-None so far. The Lean statements of Note 05 are slightly more general than the text: degree functions may take any natural value and cycles may have length one or two. The text's model already restricts degrees to $\{0,1,2\}$, so no argument in the note needs to change.
+None so far: no formalized statement required a change to the text. The Lean statements of Note 05 are slightly more general than the text: degree functions may take any natural value and cycles may have length one or two. The text's model already restricts degrees to $\{0,1,2\}$, so no argument in the note needs to change.
+
+Some Lean statements state a hypothesis that the text leaves implicit. None of them excludes a case that the notes use.
+
+- Note 06, `degree_balance`: the switch positions are read from the carry vector of the solution, which exists and is unique by `cycleSolution_iff` and `cycleSolution_carries_unique`.
+- Note 10, `output_width`: the number $k$ of residual cycles satisfies $1\le k\le m$, since each residual cycle has at least two of the $2m$ vertices. `top_weight_lt_target` assumes an even width $M\ge6$; the constructions have $M\ge14$.
+- Note 12, `solutions_le_pow`: the cycle has at least two columns.
+- Notes 09–12: the block tables are checked in the path model of `CrossoverBlocks`, where terminal edges contribute only their endpoint inside the block, as in Note 10.
 
 ## Reproducing the checks
 
