@@ -46,6 +46,7 @@ import OpenNotebook.InsertionChains
 import OpenNotebook.CarryTracking
 import OpenNotebook.ColumnReplacement
 import OpenNotebook.TwoPathInsertion
+import OpenNotebook.TreeCutwidth
 import Lean
 
 set_option autoImplicit false
@@ -440,7 +441,19 @@ run_cmd do
     ``OpenNotebook.Instances.note10_swap_top,
     ``OpenNotebook.Instances.two_triangles_swap,
     ``OpenNotebook.Instances.pinPath_pin,
-    ``OpenNotebook.Instances.two_triangles_chain
+    ``OpenNotebook.Instances.two_triangles_chain,
+    ``OpenNotebook.RunTrees.length_subVerts,
+    ``OpenNotebook.RunTrees.length_subEdges,
+    ``OpenNotebook.RunTrees.side_const,
+    ``OpenNotebook.RunTrees.exists_split,
+    ``OpenNotebook.RunTrees.cut_pos,
+    ``OpenNotebook.RunTrees.cross_outside,
+    ``OpenNotebook.RunTrees.cut_step,
+    ``OpenNotebook.RunTrees.subtree_cut,
+    ``OpenNotebook.RunTrees.binaryTree_linearWidth,
+    ``OpenNotebook.RunTrees.cut_replicate,
+    ``OpenNotebook.RunTrees.separation_linearWidth,
+    ``OpenNotebook.RunTrees.height_nine
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -832,3 +845,15 @@ run_cmd do
 #print axioms OpenNotebook.Instances.two_triangles_swap
 #print axioms OpenNotebook.Instances.pinPath_pin
 #print axioms OpenNotebook.Instances.two_triangles_chain
+#print axioms OpenNotebook.RunTrees.length_subVerts
+#print axioms OpenNotebook.RunTrees.length_subEdges
+#print axioms OpenNotebook.RunTrees.side_const
+#print axioms OpenNotebook.RunTrees.exists_split
+#print axioms OpenNotebook.RunTrees.cut_pos
+#print axioms OpenNotebook.RunTrees.cross_outside
+#print axioms OpenNotebook.RunTrees.cut_step
+#print axioms OpenNotebook.RunTrees.subtree_cut
+#print axioms OpenNotebook.RunTrees.binaryTree_linearWidth
+#print axioms OpenNotebook.RunTrees.cut_replicate
+#print axioms OpenNotebook.RunTrees.separation_linearWidth
+#print axioms OpenNotebook.RunTrees.height_nine
