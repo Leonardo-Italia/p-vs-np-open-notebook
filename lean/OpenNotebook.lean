@@ -54,6 +54,7 @@ import OpenNotebook.SignedWindowDeletions
 import OpenNotebook.SignedWindowZero
 import OpenNotebook.FlowNetworks
 import OpenNotebook.FlowProjection
+import OpenNotebook.SharpFamily
 import Lean
 
 set_option autoImplicit false
@@ -550,7 +551,14 @@ run_cmd do
     ``OpenNotebook.Flows.flip_feasible,
     ``OpenNotebook.Flows.flip_realizes,
     ``OpenNotebook.Flows.periodic_mod,
-    ``OpenNotebook.Flows.no_flow_control
+    ``OpenNotebook.Flows.no_flow_control,
+    ``OpenNotebook.LocalMinima.sharpOrder_perm,
+    ``OpenNotebook.LocalMinima.sharp_minima,
+    ``OpenNotebook.LocalMinima.sharp_alternates,
+    ``OpenNotebook.LocalMinima.cycleSum_append,
+    ``OpenNotebook.LocalMinima.sharpSel_sum,
+    ``OpenNotebook.LocalMinima.sharp_count,
+    ``OpenNotebook.LocalMinima.sharp_weights
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1044,3 +1052,10 @@ run_cmd do
 #print axioms OpenNotebook.Flows.flip_realizes
 #print axioms OpenNotebook.Flows.periodic_mod
 #print axioms OpenNotebook.Flows.no_flow_control
+#print axioms OpenNotebook.LocalMinima.sharpOrder_perm
+#print axioms OpenNotebook.LocalMinima.sharp_minima
+#print axioms OpenNotebook.LocalMinima.sharp_alternates
+#print axioms OpenNotebook.LocalMinima.cycleSum_append
+#print axioms OpenNotebook.LocalMinima.sharpSel_sum
+#print axioms OpenNotebook.LocalMinima.sharp_count
+#print axioms OpenNotebook.LocalMinima.sharp_weights
