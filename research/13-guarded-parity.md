@@ -703,6 +703,22 @@ selectors and \(s_0\), and `chain_correspondence` that they carry
 the same data. The reduction of the parity row to its derived form
 uses the adjacency of the cycle and is not formalized.
 
+[PinBlocks](../lean/OpenNotebook/PinBlocks.lean) verifies the finite
+identities of *A family on 12r+6 columns*. `tableB` and `tableH` give
+the complete nonempty mask lists of \(B\) and \(H\) for every input
+and output state. The \(2^{17}\) masks of \(H\) are not enumerated
+one by one: only the edge from \(2\) to \(15\) crosses the
+numerical gap between the columns \(6\) and \(7\), so `H_split`
+reduces the sum to a low half of \(2^6\) masks and a high half of
+\(2^{10}\) masks joined by one binary carry. `retained_B` and
+`retained_H` show that the retained labels are outgoing selector bits
+and read \(0101,1010\) on the two masks of each 00 row and
+\(0000\) on the mask 97. `closedB` shows that \(B\) closed alone has
+exactly the three witnesses 390, 1560 and 97, with bits \(01,10,00\)
+at the columns \(2,4\) (`closedB_pins`). The concatenation of the
+blocks into one cycle, the formula for \(f\) and the rank bounds are
+not formalized.
+
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of
 Valiant, the transfer to the promises, and Theorems 1–3.

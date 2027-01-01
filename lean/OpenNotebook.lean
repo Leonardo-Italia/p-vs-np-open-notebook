@@ -65,6 +65,7 @@ import OpenNotebook.CubicDegree
 import OpenNotebook.CnfTriples
 import OpenNotebook.CircuitCnf
 import OpenNotebook.GuardedRows
+import OpenNotebook.PinBlocks
 import Lean
 
 set_option autoImplicit false
@@ -666,7 +667,17 @@ run_cmd do
     ``OpenNotebook.GuardedRows.guard_physical,
     ``OpenNotebook.GuardedRows.guarded_chain_iff,
     ``OpenNotebook.GuardedRows.physical_chain_iff,
-    ``OpenNotebook.GuardedRows.chain_correspondence
+    ``OpenNotebook.GuardedRows.chain_correspondence,
+    ``OpenNotebook.PinBlocks.tableB,
+    ``OpenNotebook.PinBlocks.retained_B,
+    ``OpenNotebook.PinBlocks.closedB,
+    ``OpenNotebook.PinBlocks.closedB_pins,
+    ``OpenNotebook.PinBlocks.H_split,
+    ``OpenNotebook.PinBlocks.lowTable,
+    ``OpenNotebook.PinBlocks.highTable,
+    ``OpenNotebook.PinBlocks.combine,
+    ``OpenNotebook.PinBlocks.tableH,
+    ``OpenNotebook.PinBlocks.retained_H
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1265,3 +1276,13 @@ run_cmd do
 #print axioms OpenNotebook.GuardedRows.guarded_chain_iff
 #print axioms OpenNotebook.GuardedRows.physical_chain_iff
 #print axioms OpenNotebook.GuardedRows.chain_correspondence
+#print axioms OpenNotebook.PinBlocks.tableB
+#print axioms OpenNotebook.PinBlocks.retained_B
+#print axioms OpenNotebook.PinBlocks.closedB
+#print axioms OpenNotebook.PinBlocks.closedB_pins
+#print axioms OpenNotebook.PinBlocks.H_split
+#print axioms OpenNotebook.PinBlocks.lowTable
+#print axioms OpenNotebook.PinBlocks.highTable
+#print axioms OpenNotebook.PinBlocks.combine
+#print axioms OpenNotebook.PinBlocks.tableH
+#print axioms OpenNotebook.PinBlocks.retained_H
