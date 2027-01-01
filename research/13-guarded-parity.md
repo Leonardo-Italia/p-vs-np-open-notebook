@@ -5,7 +5,9 @@
 This note concerns the whole instance and its conditional counts.
 A separate review checked the source bijection, the interfaces between
 Notes 10–12, and the two representation arguments. None of these
-three theorems is verified in Lean.
+three theorems is verified in Lean. The parsimony of the
+[cubic source](#a-parsimonious-cubic-source-with-12c-clauses) is;
+see [Lean coverage](#lean-coverage).
 
 ## Scalar parity and two representation questions
 
@@ -619,6 +621,35 @@ sums of several such Pfaffians, or unconditioned algorithms.
 One concrete next step is to test two marked edges per parameter.
 The two-by-two rank-one deduction is exactly where the proof
 would need an additional invariant.
+
+## Lean coverage
+
+[CubicSource](../lean/OpenNotebook/CubicSource.lean) verifies the
+steps *Occurrence copies* and *Five triples per original clause*. A
+source is a list of \(C\) positive exact-one triples in which repeated
+slots count with multiplicity. Its first triple is \(E(F,F,T)\) and
+\(T\) occurs nowhere else (`Source`). Position \(p=3j+k\) is slot
+\(k\) of triple \(j\). The cubic formula `cubic` has the copies
+\(x_p\), the variables \(a_p,b_p\), and \(z_j,w_j,t_j\) for
+\(1\le j\le C\), with \(t_0=x_\tau\). Its triples are those of the
+note, with \(p^+\) the next position of the same variable in
+increasing order, cyclically.
+
+`canon_sat` proves that the extension displayed in the note satisfies
+every triple. Conversely `sat_canon` proves that every solution is the
+extension of the values of the first copies: copies of a variable are
+equal along the cyclic successor (`cycle_const`), \(x_\tau=1\), all
+\(t_j=1\), all \(z_j=w_j=0\), and the auxiliaries take the displayed
+values. For a source on the variables \(0,\ldots,n-1\), all of which
+occur, `cubic_parsimonious` gives mutually inverse maps between the
+satisfying assignments of the source and of the cubic formula.
+`length_cubic` counts \(12C\) triples, `cubic_vars` places all
+variables below \(12C\), and `cubic_distinct` proves that every triple
+has three distinct variables.
+
+Not formalized: the translation of signed CNF and of circuits into
+positive triples, the claim that every variable occurs exactly three
+times, the transfer to the promises, and Theorems 1–3.
 
 ## Reproduction and scope of the checks
 

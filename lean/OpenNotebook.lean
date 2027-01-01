@@ -60,6 +60,7 @@ import OpenNotebook.CycleIntervals
 import OpenNotebook.CircuitExactOne
 import OpenNotebook.CircuitCycle
 import OpenNotebook.SparseCNF
+import OpenNotebook.CubicSource
 import Lean
 
 set_option autoImplicit false
@@ -612,7 +613,17 @@ run_cmd do
     ``OpenNotebook.SparseCNF.sparse_parsimonious,
     ``OpenNotebook.SparseCNF.internal_clauses,
     ``OpenNotebook.SparseCNF.colClauses_le,
-    ``OpenNotebook.SparseCNF.cnf_size
+    ``OpenNotebook.SparseCNF.cnf_size,
+    ``OpenNotebook.CubicSource.sat_iff,
+    ``OpenNotebook.CubicSource.cycle_const,
+    ``OpenNotebook.CubicSource.canon_sat,
+    ``OpenNotebook.CubicSource.sat_canon,
+    ``OpenNotebook.CubicSource.sat_first,
+    ``OpenNotebook.CubicSource.cubic_vars,
+    ``OpenNotebook.CubicSource.canon_congr,
+    ``OpenNotebook.CubicSource.cubic_parsimonious,
+    ``OpenNotebook.CubicSource.length_cubic,
+    ``OpenNotebook.CubicSource.cubic_distinct
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1162,3 +1173,13 @@ run_cmd do
 #print axioms OpenNotebook.SparseCNF.internal_clauses
 #print axioms OpenNotebook.SparseCNF.colClauses_le
 #print axioms OpenNotebook.SparseCNF.cnf_size
+#print axioms OpenNotebook.CubicSource.sat_iff
+#print axioms OpenNotebook.CubicSource.cycle_const
+#print axioms OpenNotebook.CubicSource.canon_sat
+#print axioms OpenNotebook.CubicSource.sat_canon
+#print axioms OpenNotebook.CubicSource.sat_first
+#print axioms OpenNotebook.CubicSource.cubic_vars
+#print axioms OpenNotebook.CubicSource.canon_congr
+#print axioms OpenNotebook.CubicSource.cubic_parsimonious
+#print axioms OpenNotebook.CubicSource.length_cubic
+#print axioms OpenNotebook.CubicSource.cubic_distinct
