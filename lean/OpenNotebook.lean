@@ -39,6 +39,7 @@ import OpenNotebook.LocalMinima
 import OpenNotebook.RunCutwidth
 import OpenNotebook.DegreeBalance
 import OpenNotebook.MatchgateColumn
+import OpenNotebook.IntervalExample
 import Lean
 
 set_option autoImplicit false
@@ -367,7 +368,9 @@ run_cmd do
     ``OpenNotebook.MatchgateColumn.column_transform,
     ``OpenNotebook.MatchgateColumn.open_chain_identities,
     ``OpenNotebook.MatchgateColumn.table_eq,
-    ``OpenNotebook.MatchgateColumn.identity_total
+    ``OpenNotebook.MatchgateColumn.identity_total,
+    ``OpenNotebook.IntervalExample.zigzag_cut,
+    ``OpenNotebook.IntervalExample.zigzag_prefix
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -693,3 +696,5 @@ run_cmd do
 #print axioms OpenNotebook.MatchgateColumn.open_chain_identities
 #print axioms OpenNotebook.MatchgateColumn.table_eq
 #print axioms OpenNotebook.MatchgateColumn.identity_total
+#print axioms OpenNotebook.IntervalExample.zigzag_cut
+#print axioms OpenNotebook.IntervalExample.zigzag_prefix
