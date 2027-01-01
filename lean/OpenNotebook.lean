@@ -79,6 +79,7 @@ import OpenNotebook.SignedWindowStructure
 import OpenNotebook.SharpCut
 import OpenNotebook.OccurrenceNormalization
 import OpenNotebook.NormalizationRecovery
+import OpenNotebook.MatchingRun
 import Lean
 
 set_option autoImplicit false
@@ -913,7 +914,21 @@ run_cmd do
     ``OpenNotebook.NormalizationRecovery.linked_iff,
     ``OpenNotebook.NormalizationRecovery.rep_least,
     ``OpenNotebook.NormalizationRecovery.decode_rebuilt,
-    ``OpenNotebook.NormalizationRecovery.firstSlot_inj
+    ``OpenNotebook.NormalizationRecovery.firstSlot_inj,
+    ``OpenNotebook.MatchingRun.step_eq,
+    ``OpenNotebook.MatchingRun.zero_column,
+    ``OpenNotebook.MatchingRun.accepted_tuples,
+    ``OpenNotebook.MatchingRun.column_table,
+    ``OpenNotebook.MatchingRun.oneCol_eq,
+    ``OpenNotebook.MatchingRun.one_column,
+    ``OpenNotebook.MatchingRun.off_code,
+    ``OpenNotebook.MatchingRun.length_chain,
+    ``OpenNotebook.MatchingRun.chain_bound,
+    ``OpenNotebook.MatchingRun.chain_split,
+    ``OpenNotebook.MatchingRun.column_spec,
+    ``OpenNotebook.MatchingRun.chain_spec,
+    ``OpenNotebook.MatchingRun.run_carry,
+    ``OpenNotebook.MatchingRun.zero_run
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1745,3 +1760,17 @@ run_cmd do
 #print axioms OpenNotebook.NormalizationRecovery.rep_least
 #print axioms OpenNotebook.NormalizationRecovery.decode_rebuilt
 #print axioms OpenNotebook.NormalizationRecovery.firstSlot_inj
+#print axioms OpenNotebook.MatchingRun.step_eq
+#print axioms OpenNotebook.MatchingRun.zero_column
+#print axioms OpenNotebook.MatchingRun.accepted_tuples
+#print axioms OpenNotebook.MatchingRun.column_table
+#print axioms OpenNotebook.MatchingRun.oneCol_eq
+#print axioms OpenNotebook.MatchingRun.one_column
+#print axioms OpenNotebook.MatchingRun.off_code
+#print axioms OpenNotebook.MatchingRun.length_chain
+#print axioms OpenNotebook.MatchingRun.chain_bound
+#print axioms OpenNotebook.MatchingRun.chain_split
+#print axioms OpenNotebook.MatchingRun.column_spec
+#print axioms OpenNotebook.MatchingRun.chain_spec
+#print axioms OpenNotebook.MatchingRun.run_carry
+#print axioms OpenNotebook.MatchingRun.zero_run
