@@ -68,6 +68,7 @@ import OpenNotebook.GuardedRows
 import OpenNotebook.PinBlocks
 import OpenNotebook.OddFibers
 import OpenNotebook.TripleObstruction
+import OpenNotebook.PinFamily
 import Lean
 
 set_option autoImplicit false
@@ -694,7 +695,15 @@ run_cmd do
     ``OpenNotebook.TripleObstruction.forbidden_count,
     ``OpenNotebook.TripleObstruction.G_count,
     ``OpenNotebook.TripleObstruction.accept_eq,
-    ``OpenNotebook.TripleObstruction.no_directions
+    ``OpenNotebook.TripleObstruction.no_directions,
+    ``OpenNotebook.PinFamily.blockSum,
+    ``OpenNotebook.PinFamily.family_sum,
+    ``OpenNotebook.PinFamily.chain,
+    ``OpenNotebook.PinFamily.TT_eq,
+    ``OpenNotebook.PinFamily.LC_iff,
+    ``OpenNotebook.PinFamily.family_witnesses,
+    ``OpenNotebook.PinFamily.family_choice,
+    ``OpenNotebook.PinFamily.choice_labels
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1318,3 +1327,11 @@ run_cmd do
 #print axioms OpenNotebook.TripleObstruction.G_count
 #print axioms OpenNotebook.TripleObstruction.accept_eq
 #print axioms OpenNotebook.TripleObstruction.no_directions
+#print axioms OpenNotebook.PinFamily.blockSum
+#print axioms OpenNotebook.PinFamily.family_sum
+#print axioms OpenNotebook.PinFamily.chain
+#print axioms OpenNotebook.PinFamily.TT_eq
+#print axioms OpenNotebook.PinFamily.LC_iff
+#print axioms OpenNotebook.PinFamily.family_witnesses
+#print axioms OpenNotebook.PinFamily.family_choice
+#print axioms OpenNotebook.PinFamily.choice_labels

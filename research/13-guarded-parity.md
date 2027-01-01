@@ -737,9 +737,20 @@ final count: directions at the centers that differ on every permitted
 triple cannot agree at some center of every forbidden triple, since
 each center covers at most four of the 64. The directions take values
 in an arbitrary type. The reduction from the Pfaffian to these
-directions is not formalized. The concatenation of the
-blocks into one cycle, the formula for \(f\), the rank bounds of
-Theorem 2 and the Pfaffian identities of Theorem 3 are not formalized.
+directions is not formalized.
+[PinFamily](../lean/OpenNotebook/PinFamily.lean) concatenates the
+translated paths of \(r-1\) copies of \(B\) and of \(H\) and closes
+the cycle on \(12r+6\) columns. `family_sum` and `chain` split its
+sum at every block boundary with a binary carry, so a selection meets
+\(T_N\) exactly when the blocks satisfy their local equations.
+`family_witnesses` shows that \(H\) forces the closing bit to zero
+and every boundary to 00, with the masks 390 or 1560 in every \(B\)
+and 24984 or 99864 in \(H\). `family_choice` and `choice_labels`
+give one independent binary choice per block, with retained labels
+\(0101\) or \(1010\), so the witnesses correspond to the \(2^r\)
+choices and \(f=(|0101\rangle+|1010\rangle)^{\otimes r}\). The
+promises of the family, the rank bounds of Theorem 2 and the Pfaffian
+identities of Theorem 3 are not formalized.
 
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of
