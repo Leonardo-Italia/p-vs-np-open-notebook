@@ -56,6 +56,8 @@ import OpenNotebook.FlowNetworks
 import OpenNotebook.FlowProjection
 import OpenNotebook.SharpFamily
 import OpenNotebook.CycleIntervals
+import OpenNotebook.CircuitExactOne
+import OpenNotebook.CircuitCycle
 import Lean
 
 set_option autoImplicit false
@@ -564,7 +566,26 @@ run_cmd do
     ``OpenNotebook.CycleIntervals.monotone_threshold,
     ``OpenNotebook.CycleIntervals.arc_iff_ends,
     ``OpenNotebook.CycleIntervals.arc_iff,
-    ``OpenNotebook.CycleIntervals.interval_iff
+    ``OpenNotebook.CycleIntervals.interval_iff,
+    ``OpenNotebook.CircuitCompile.consts_forced,
+    ``OpenNotebook.CircuitCompile.and_gadget,
+    ``OpenNotebook.CircuitCompile.value_congr,
+    ``OpenNotebook.CircuitCompile.sat_value,
+    ``OpenNotebook.CircuitCompile.sat_canon,
+    ``OpenNotebook.CircuitCompile.sat_pins,
+    ``OpenNotebook.CircuitCompile.canon_sat,
+    ``OpenNotebook.CircuitCompile.sat_iff_canon,
+    ``OpenNotebook.CircuitCompile.canon_congr,
+    ``OpenNotebook.CircuitCompile.formula_vars,
+    ``OpenNotebook.CircuitCompile.formula_occurs,
+    ``OpenNotebook.CircuitCompile.length_formula,
+    ``OpenNotebook.CircuitCompile.exactOne_iff,
+    ``OpenNotebook.CircuitCompile.exactOne_used,
+    ``OpenNotebook.CircuitCompile.exactOne_ne_nil,
+    ``OpenNotebook.CircuitCompile.witness_bijection,
+    ``OpenNotebook.CircuitCompile.circuit_parsimonious,
+    ``OpenNotebook.CircuitCompile.circuit_layout,
+    ``OpenNotebook.CircuitCompile.closing_block
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1070,3 +1091,22 @@ run_cmd do
 #print axioms OpenNotebook.CycleIntervals.arc_iff_ends
 #print axioms OpenNotebook.CycleIntervals.arc_iff
 #print axioms OpenNotebook.CycleIntervals.interval_iff
+#print axioms OpenNotebook.CircuitCompile.consts_forced
+#print axioms OpenNotebook.CircuitCompile.and_gadget
+#print axioms OpenNotebook.CircuitCompile.value_congr
+#print axioms OpenNotebook.CircuitCompile.sat_value
+#print axioms OpenNotebook.CircuitCompile.sat_canon
+#print axioms OpenNotebook.CircuitCompile.sat_pins
+#print axioms OpenNotebook.CircuitCompile.canon_sat
+#print axioms OpenNotebook.CircuitCompile.sat_iff_canon
+#print axioms OpenNotebook.CircuitCompile.canon_congr
+#print axioms OpenNotebook.CircuitCompile.formula_vars
+#print axioms OpenNotebook.CircuitCompile.formula_occurs
+#print axioms OpenNotebook.CircuitCompile.length_formula
+#print axioms OpenNotebook.CircuitCompile.exactOne_iff
+#print axioms OpenNotebook.CircuitCompile.exactOne_used
+#print axioms OpenNotebook.CircuitCompile.exactOne_ne_nil
+#print axioms OpenNotebook.CircuitCompile.witness_bijection
+#print axioms OpenNotebook.CircuitCompile.circuit_parsimonious
+#print axioms OpenNotebook.CircuitCompile.circuit_layout
+#print axioms OpenNotebook.CircuitCompile.closing_block
