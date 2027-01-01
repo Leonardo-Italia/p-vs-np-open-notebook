@@ -736,8 +736,23 @@ the acceptance gate computes the table. `no_directions` proves the
 final count: directions at the centers that differ on every permitted
 triple cannot agree at some center of every forbidden triple, since
 each center covers at most four of the 64. The directions take values
-in an arbitrary type. The reduction from the Pfaffian to these
-directions is not formalized.
+in an arbitrary type.
+[PfaffianTriples](../lean/OpenNotebook/PfaffianTriples.lean) derives
+these directions over every field of characteristic two, where the
+Pfaffian is the matching sum expanded without signs.
+`no_pfaffian_table` proves that no symmetric matrix \(K\) on the 24
+ports has principal Pfaffians equal to the table on the ports of every
+set of one, two or three pins. Zero singletons give zero diagonal
+blocks, zero pairs give blocks of determinant zero, which factor as
+\(K_{ij}=v_{ij}v_{ji}^{\mathsf T}\) (`factor2`), and `triple_formula`
+gives the triple value as the product of the three determinants at the
+centers. Permitted triples make every \(v_{ij}\) nonzero, and
+`det_zero_iff` turns vanishing determinants into equal projective
+directions, which contradicts `no_directions`. The passage from the
+claimed single Pfaffian to these principal Pfaffians, through the
+square-free coefficients, the reference set \(P\) and the
+path-exchange identity, and the instance with its twelve pins are not
+formalized.
 [PinFamily](../lean/OpenNotebook/PinFamily.lean) concatenates the
 translated paths of \(r-1\) copies of \(B\) and of \(H\) and closes
 the cycle on \(12r+6\) columns. `family_sum` and `chain` split its

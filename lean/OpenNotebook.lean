@@ -71,6 +71,7 @@ import OpenNotebook.TripleObstruction
 import OpenNotebook.PinFamily
 import OpenNotebook.CutResidues
 import OpenNotebook.TemplateOverlap
+import OpenNotebook.PfaffianTriples
 import Lean
 
 set_option autoImplicit false
@@ -793,7 +794,15 @@ run_cmd do
     ``OpenNotebook.TemplateOverlap.conflict_sound,
     ``OpenNotebook.TemplateOverlap.no_overlap_le,
     ``OpenNotebook.TemplateOverlap.no_overlap,
-    ``OpenNotebook.TemplateOverlap.pinned_case_count
+    ``OpenNotebook.TemplateOverlap.pinned_case_count,
+    ``OpenNotebook.PfaffianTriples.mul_eq_zero',
+    ``OpenNotebook.PfaffianTriples.factor2,
+    ``OpenNotebook.PfaffianTriples.triple_formula,
+    ``OpenNotebook.PfaffianTriples.det_zero_of_left,
+    ``OpenNotebook.PfaffianTriples.det_zero_of_right,
+    ``OpenNotebook.PfaffianTriples.det_zero_iff,
+    ``OpenNotebook.PfaffianTriples.exists_partner,
+    ``OpenNotebook.PfaffianTriples.no_pfaffian_table
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1513,3 +1522,11 @@ run_cmd do
 #print axioms OpenNotebook.TemplateOverlap.no_overlap_le
 #print axioms OpenNotebook.TemplateOverlap.no_overlap
 #print axioms OpenNotebook.TemplateOverlap.pinned_case_count
+#print axioms OpenNotebook.PfaffianTriples.mul_eq_zero'
+#print axioms OpenNotebook.PfaffianTriples.factor2
+#print axioms OpenNotebook.PfaffianTriples.triple_formula
+#print axioms OpenNotebook.PfaffianTriples.det_zero_of_left
+#print axioms OpenNotebook.PfaffianTriples.det_zero_of_right
+#print axioms OpenNotebook.PfaffianTriples.det_zero_iff
+#print axioms OpenNotebook.PfaffianTriples.exists_partner
+#print axioms OpenNotebook.PfaffianTriples.no_pfaffian_table

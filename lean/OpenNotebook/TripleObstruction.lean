@@ -20,8 +20,9 @@ The twelve indices form three groups of four, `{0, …, 3}`, `{4, …, 7}`, `{8,
   forbidden triples; twelve centers cover at most `48 < 64`, a contradiction. The directions take
   values in an arbitrary type, as the projective directions of the note do.
 
-The reduction from the claimed Pfaffian to these directions, through the path-exchange identity
-and the rank-one blocks, is not formalized.
+`PfaffianTriples.no_pfaffian_table` derives these directions from principal Pfaffians on at most
+three pins, through the rank-one blocks; the reduction from the claimed single Pfaffian to those
+principal Pfaffians, through the path-exchange identity, is not formalized.
 -/
 
 namespace OpenNotebook.TripleObstruction
