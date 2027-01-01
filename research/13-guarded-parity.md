@@ -6,8 +6,9 @@ This note concerns the whole instance and its conditional counts.
 A separate review checked the source bijection, the interfaces between
 Notes 10–12, and the two representation arguments. None of these
 three theorems is verified in Lean. The parsimony of the
-[cubic source](#a-parsimonious-cubic-source-with-12c-clauses) is;
-see [Lean coverage](#lean-coverage).
+[cubic source](#a-parsimonious-cubic-source-with-12c-clauses), from a
+signed CNF with clauses of one to three literals, is; see
+[Lean coverage](#lean-coverage).
 
 ## Scalar parity and two representation questions
 
@@ -654,8 +655,27 @@ second equality triples hold every copy once except \(x_\tau\), whose
 place goes to \(t_C\). Thus the incidence graph is simple, bipartite and
 cubic on \(12C\) vertices per side.
 
-Not formalized: the translation of signed CNF and of circuits into
-positive triples, the transfer to the promises, and Theorems 1–3.
+[CnfTriples](../lean/OpenNotebook/CnfTriples.lean) verifies the step
+*Positive triples*. A signed CNF on the inputs \(0,\ldots,n-1\) is a
+list of \(m\) clauses, each nonempty, with at most three literals on
+these inputs (`WellFormed`). The formula `positive` lists
+\(E(F,F,T)\), the triples \(E(x,\bar x,F)\) and, for each clause
+padded by repeating its last literal, the seven triples of the note on
+nine private variables; `length_positive` counts \(C=1+n+7m\)
+triples. `clause_forced` proves that in every solution the chosen
+\(u_i\) indicates the first true literal and every slack is forced,
+with \(F=0\), \(T=1\) (`sat_T`) and \(\bar x=1-x\). Hence
+`positive_parsimonious` gives mutually inverse maps between the models
+of the CNF and the solutions of the positive formula. By
+`positive_source` this formula is a source in the sense above, with
+\(T\) in a single slot, and all its variables occur. Composing the
+two bijections, `cnf_cubic_parsimonious` puts the models of the CNF in
+bijection with the solutions of a cubic formula of \(12(1+n+7m)\)
+triples in which every variable occupies exactly three slots
+(`cnf_cubic_degree`).
+
+Not formalized: the translation of circuits into signed CNF, the
+transfer to the promises, and Theorems 1–3.
 
 ## Reproduction and scope of the checks
 

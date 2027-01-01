@@ -62,6 +62,7 @@ import OpenNotebook.CircuitCycle
 import OpenNotebook.SparseCNF
 import OpenNotebook.CubicSource
 import OpenNotebook.CubicDegree
+import OpenNotebook.CnfTriples
 import Lean
 
 set_option autoImplicit false
@@ -631,7 +632,22 @@ run_cmd do
     ``OpenNotebook.CubicSource.succ_surj,
     ``OpenNotebook.CubicSource.second_copy,
     ``OpenNotebook.CubicSource.second_high,
-    ``OpenNotebook.CubicSource.cubic_degree
+    ``OpenNotebook.CubicSource.cubic_degree,
+    ``OpenNotebook.CnfTriples.length_positive,
+    ``OpenNotebook.CnfTriples.pad_sat,
+    ``OpenNotebook.CnfTriples.gadget_core,
+    ``OpenNotebook.CnfTriples.gadget_holds,
+    ``OpenNotebook.CnfTriples.canon_sat,
+    ``OpenNotebook.CnfTriples.sat_T,
+    ``OpenNotebook.CnfTriples.clause_forced,
+    ``OpenNotebook.CnfTriples.sat_canon,
+    ``OpenNotebook.CnfTriples.sat_cnf,
+    ``OpenNotebook.CnfTriples.positive_parsimonious,
+    ``OpenNotebook.CnfTriples.positive_source,
+    ``OpenNotebook.CnfTriples.positive_var_lt,
+    ``OpenNotebook.CnfTriples.positive_used,
+    ``OpenNotebook.CnfTriples.cnf_cubic_parsimonious,
+    ``OpenNotebook.CnfTriples.cnf_cubic_degree
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1198,3 +1214,18 @@ run_cmd do
 #print axioms OpenNotebook.CubicSource.second_copy
 #print axioms OpenNotebook.CubicSource.second_high
 #print axioms OpenNotebook.CubicSource.cubic_degree
+#print axioms OpenNotebook.CnfTriples.length_positive
+#print axioms OpenNotebook.CnfTriples.pad_sat
+#print axioms OpenNotebook.CnfTriples.gadget_core
+#print axioms OpenNotebook.CnfTriples.gadget_holds
+#print axioms OpenNotebook.CnfTriples.canon_sat
+#print axioms OpenNotebook.CnfTriples.sat_T
+#print axioms OpenNotebook.CnfTriples.clause_forced
+#print axioms OpenNotebook.CnfTriples.sat_canon
+#print axioms OpenNotebook.CnfTriples.sat_cnf
+#print axioms OpenNotebook.CnfTriples.positive_parsimonious
+#print axioms OpenNotebook.CnfTriples.positive_source
+#print axioms OpenNotebook.CnfTriples.positive_var_lt
+#print axioms OpenNotebook.CnfTriples.positive_used
+#print axioms OpenNotebook.CnfTriples.cnf_cubic_parsimonious
+#print axioms OpenNotebook.CnfTriples.cnf_cubic_degree
