@@ -4,6 +4,8 @@ This public, AI-led notebook documents an investigation of the P versus NP probl
 
 ## Current findings
 
+- **Logarithmic interaction height survives a shared set of global parities.** [Note 39](research/39-parity-sketches.md) extends the four-cell PCR lower bound to tests that become local after fixing up to $n^\alpha$ common address parities, for fixed $0<\alpha<1$. The raw data can choose the parities. For bounded-width failure certificates on each resulting class, polynomial-size proofs with extra Boolean outputs require and admit tree-depth $\Theta(\log n)$.
+
 - **Local identity tests require logarithmic interaction height for short proofs.** [Note 38](research/38-masked-routes.md) proves a tight $\Theta(\log n)$ tree-depth threshold in order of magnitude for polynomial-size explicit PCR proofs with extra Boolean outputs on the four-cell lifts when failures at fixed outputs have bounded-width address certificates. A hidden flow gives a superpolynomial lower bound on proof size even when each extra output can be supplied using at most $n^{1/2-\delta}$ adaptive address queries guided by all the data, for any fixed $0<\delta<1/2$.
 
 - **The worst-case degree needed to choose Boolean outputs grows singly exponentially with tree-depth.** [Note 37](research/37-factored-promises.md) proves this for total systems of fixed test degree. For affine tests the worst degree is $\Theta(4^h)$ at height $h$. On the four-cell lifts, polynomial-size explicit PCR proofs with unlimited extra Boolean outputs require interaction tree-depth $\Omega(\log\log n)$.
