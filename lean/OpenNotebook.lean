@@ -30,6 +30,7 @@ import OpenNotebook.ThresholdModel
 import OpenNotebook.ThresholdPairs
 import OpenNotebook.DualRankCount
 import OpenNotebook.RunTrees
+import OpenNotebook.PaddingCount
 import Lean
 
 set_option autoImplicit false
@@ -292,7 +293,12 @@ run_cmd do
     ``OpenNotebook.rankBase_gt,
     ``OpenNotebook.RunTrees.caterpillar_width,
     ``OpenNotebook.RunTrees.heavyOrder_width,
-    ``OpenNotebook.RunTrees.prefix_parts
+    ``OpenNotebook.RunTrees.prefix_parts,
+    ``OpenNotebook.countP_allBoolLists_add,
+    ``OpenNotebook.padded_count,
+    ``OpenNotebook.satCount_split,
+    ``OpenNotebook.padded_satisfiable,
+    ``OpenNotebook.few_run_capacity
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -552,3 +558,8 @@ run_cmd do
 #print axioms OpenNotebook.RunTrees.caterpillar_width
 #print axioms OpenNotebook.RunTrees.heavyOrder_width
 #print axioms OpenNotebook.RunTrees.prefix_parts
+#print axioms OpenNotebook.countP_allBoolLists_add
+#print axioms OpenNotebook.padded_count
+#print axioms OpenNotebook.satCount_split
+#print axioms OpenNotebook.padded_satisfiable
+#print axioms OpenNotebook.few_run_capacity
