@@ -6,9 +6,9 @@ This note concerns the whole instance and its conditional counts.
 A separate review checked the source bijection, the interfaces between
 Notes 10–12, and the two representation arguments. None of these
 three theorems is verified in Lean. The parsimony of the
-[cubic source](#a-parsimonious-cubic-source-with-12c-clauses), from a
-signed CNF with clauses of one to three literals, is; see
-[Lean coverage](#lean-coverage).
+[cubic source](#a-parsimonious-cubic-source-with-12c-clauses), from an
+AND/NOT circuit or a signed CNF with clauses of one to three literals,
+is; see [Lean coverage](#lean-coverage).
 
 ## Scalar parity and two representation questions
 
@@ -674,8 +674,23 @@ bijection with the solutions of a cubic formula of \(12(1+n+7m)\)
 triples in which every variable occupies exactly three slots
 (`cnf_cubic_degree`).
 
-Not formalized: the translation of circuits into signed CNF, the
-transfer to the promises, and Theorems 1–3.
+[CircuitCnf](../lean/OpenNotebook/CircuitCnf.lean) verifies the
+passage from circuits. The circuits are those of Note 04, with AND and
+NOT gates reading earlier signals. `tseitin` constrains every gate
+output by the clauses of the note, requires the output by a unit
+clause and may pin the first inputs by unit clauses, which fixes the
+instance bits. `tseitin_parsimonious` proves that every gate bit is
+forced, so the models correspond one to one to the witnesses, the
+values of the free inputs with output one; there are at most
+\(3g+k+1\) clauses for \(g\) gates and \(k\) pinned bits
+(`tseitin_length`). `circuit_cubic_parsimonious` composes the three
+bijections, from the witnesses to the solutions of the cubic formula.
+`empty_clause` checks the replacement of an empty clause by two
+conflicting units on a fresh variable: both formulas have no models.
+
+Not formalized: the unrolling of a polynomial-time predicate into a
+circuit, which needs a model of computation, the cited source steps of
+Valiant, the transfer to the promises, and Theorems 1–3.
 
 ## Reproduction and scope of the checks
 

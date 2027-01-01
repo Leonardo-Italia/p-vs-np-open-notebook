@@ -63,6 +63,7 @@ import OpenNotebook.SparseCNF
 import OpenNotebook.CubicSource
 import OpenNotebook.CubicDegree
 import OpenNotebook.CnfTriples
+import OpenNotebook.CircuitCnf
 import Lean
 
 set_option autoImplicit false
@@ -647,7 +648,17 @@ run_cmd do
     ``OpenNotebook.CnfTriples.positive_var_lt,
     ``OpenNotebook.CnfTriples.positive_used,
     ``OpenNotebook.CnfTriples.cnf_cubic_parsimonious,
-    ``OpenNotebook.CnfTriples.cnf_cubic_degree
+    ``OpenNotebook.CnfTriples.cnf_cubic_degree,
+    ``OpenNotebook.CircuitCnf.gateCnf_iff,
+    ``OpenNotebook.CircuitCnf.cnf_iff,
+    ``OpenNotebook.CircuitCnf.tseitin_wf,
+    ``OpenNotebook.CircuitCnf.tseitin_length,
+    ``OpenNotebook.CircuitCnf.consistent_value,
+    ``OpenNotebook.CircuitCnf.value_fn,
+    ``OpenNotebook.CircuitCnf.tseitin_parsimonious,
+    ``OpenNotebook.CircuitCnf.circuit_cubic_parsimonious,
+    ``OpenNotebook.CircuitCnf.circuit_cubic_size,
+    ``OpenNotebook.CircuitCnf.empty_clause
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1229,3 +1240,13 @@ run_cmd do
 #print axioms OpenNotebook.CnfTriples.positive_used
 #print axioms OpenNotebook.CnfTriples.cnf_cubic_parsimonious
 #print axioms OpenNotebook.CnfTriples.cnf_cubic_degree
+#print axioms OpenNotebook.CircuitCnf.gateCnf_iff
+#print axioms OpenNotebook.CircuitCnf.cnf_iff
+#print axioms OpenNotebook.CircuitCnf.tseitin_wf
+#print axioms OpenNotebook.CircuitCnf.tseitin_length
+#print axioms OpenNotebook.CircuitCnf.consistent_value
+#print axioms OpenNotebook.CircuitCnf.value_fn
+#print axioms OpenNotebook.CircuitCnf.tseitin_parsimonious
+#print axioms OpenNotebook.CircuitCnf.circuit_cubic_parsimonious
+#print axioms OpenNotebook.CircuitCnf.circuit_cubic_size
+#print axioms OpenNotebook.CircuitCnf.empty_clause
