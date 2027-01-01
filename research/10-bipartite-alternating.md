@@ -1,6 +1,6 @@
 # Alternating Subset Sum with a bipartite column graph
 
-The alternating single-cycle problem of [Note 01](01-alternating-target.md) stays NP-complete for decision and #P-complete for exact counting when the **union of the numerical path and the selection cycle is bipartite**. The reduction from cubic positive exact-one satisfiability is parsimonious and has linear column overhead. It does not impose planarity. The boundary tables and finite numerical tests below are executable; the global construction is not yet formalized in Lean or independently reviewed.
+The alternating single-cycle problem of [Note 01](01-alternating-target.md) stays NP-complete for decision and #P-complete for exact counting when the **union of the numerical path and the selection cycle is bipartite**. The reduction from cubic positive exact-one satisfiability is parsimonious and has linear column overhead. It does not impose planarity. The boundary tables and finite numerical tests below are executable. The three block tables and the consequences of the mod-three condition are [verified in Lean](#lean-coverage); the global construction is not yet formalized in Lean or independently reviewed.
 
 ## A bipartite core
 
@@ -44,6 +44,16 @@ Because internal bipartite selection weights are divisible by 3, a one-path bloc
  c+(-1)^{p_0}l+(-1)^{p_{n-1}}r\equiv U+(-1)^n d\pmod3.
 \]
 If both bits are to be independently transmitted or inverted, this forces both to be preserved at even length, and both to be inverted at odd length. Indeed vary \(c\) holding \(l\) fixed, and then vary \(l\) holding \(c\) fixed. At even length the endpoint signs are opposite; at odd length they are equal. For an even preserved block starting with target zero this also forces \(n\equiv0\bmod6\): set all boundary bits to zero and reduce the alternating target modulo three. At odd length a concrete joint inverter is path \((2,5,6,1,8,3,0,7,4)\), length nine with the target starting at zero. Its exact table, not just its modular feasibility, is checked below. A simple parity restriction on the earlier wiring therefore does not suffice to obtain this reduction; the two-path swap is what changes the selection connectivity.
+
+## Lean coverage
+
+[BipartiteBlocks](../lean/OpenNotebook/BipartiteBlocks.lean) models a block as a list of internal selection bits, one per internal edge of each path, and terminal bits that contribute only their endpoint inside the block. Each internal edge $\{u,w\}$ contributes $2^u+2^w$, and the test is $c+\sum=U+2^nd$ with the alternating target $U$ of the block.
+
+- `pin_table`, `swap_table` and `inverter_table` check the three signatures over all boundary settings: each accepted setting has exactly one internal completion, and the accepted settings are those stated above. `localTarget_twelve` and `localTarget_nine` give the targets $2730$ and $170$, and `blocks_alternate` checks that the four paths alternate numerical parity.
+- `block_congruence` proves the displayed congruence for any path alternating in parity, with $2^j\bmod3$ in place of $(-1)^j$. `transmission_forced` proves that if every carry and every terminal bit is transmitted with a fixed inversion pattern, both are preserved at even length and both are inverted at odd length. `preserved_length` proves $n\equiv0\pmod6$ for an even block accepting the all-zero boundary setting.
+- `localTarget_even` proves $T_M=2(2^M-1)/3$ for even $M$, `top_weight_lt_target` proves $2^{M-1}+2^{M-3}<T_M$ for even $M\ge6$, and `output_width` checks the width formula and the bound $26m-12$ when the number of residual cycles satisfies $1\le k\le m$.
+
+Not formalized: the bipartite core and its perfect matching, the insertion of pins and swaps into the selection cycles, the composition of block tables into the bijection, the simplicity and distinctness of the output weights, and the hardness and membership claims.
 
 ## Checks
 

@@ -31,6 +31,8 @@ import OpenNotebook.ThresholdPairs
 import OpenNotebook.DualRankCount
 import OpenNotebook.RunTrees
 import OpenNotebook.PaddingCount
+import OpenNotebook.AppendixArithmetic
+import OpenNotebook.BipartiteBlocks
 import Lean
 
 set_option autoImplicit false
@@ -298,7 +300,23 @@ run_cmd do
     ``OpenNotebook.padded_count,
     ``OpenNotebook.satCount_split,
     ``OpenNotebook.padded_satisfiable,
-    ``OpenNotebook.few_run_capacity
+    ``OpenNotebook.few_run_capacity,
+    ``OpenNotebook.contractionMap_twice,
+    ``OpenNotebook.contractionMap_succ,
+    ``OpenNotebook.cancellation_block,
+    ``OpenNotebook.pin_table,
+    ``OpenNotebook.swap_table,
+    ``OpenNotebook.inverter_table,
+    ``OpenNotebook.blocks_alternate,
+    ``OpenNotebook.block_congruence,
+    ``OpenNotebook.transmission_forced,
+    ``OpenNotebook.preserved_length,
+    ``OpenNotebook.localTarget_even,
+    ``OpenNotebook.top_weight_lt_target,
+    ``OpenNotebook.output_width,
+    ``OpenNotebook.contractionMap_grid,
+    ``OpenNotebook.contractionMap_mod,
+    ``OpenNotebook.cancellation_flip
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -563,3 +581,19 @@ run_cmd do
 #print axioms OpenNotebook.satCount_split
 #print axioms OpenNotebook.padded_satisfiable
 #print axioms OpenNotebook.few_run_capacity
+#print axioms OpenNotebook.contractionMap_twice
+#print axioms OpenNotebook.contractionMap_succ
+#print axioms OpenNotebook.cancellation_block
+#print axioms OpenNotebook.pin_table
+#print axioms OpenNotebook.swap_table
+#print axioms OpenNotebook.inverter_table
+#print axioms OpenNotebook.blocks_alternate
+#print axioms OpenNotebook.block_congruence
+#print axioms OpenNotebook.transmission_forced
+#print axioms OpenNotebook.preserved_length
+#print axioms OpenNotebook.localTarget_even
+#print axioms OpenNotebook.top_weight_lt_target
+#print axioms OpenNotebook.output_width
+#print axioms OpenNotebook.contractionMap_grid
+#print axioms OpenNotebook.contractionMap_mod
+#print axioms OpenNotebook.cancellation_flip
