@@ -28,6 +28,7 @@ import OpenNotebook.CarryCounting
 import OpenNotebook.WitnessCapacity
 import OpenNotebook.ThresholdModel
 import OpenNotebook.ThresholdPairs
+import OpenNotebook.DualRankCount
 import Lean
 
 set_option autoImplicit false
@@ -282,7 +283,12 @@ run_cmd do
     ``OpenNotebook.step_unisolating,
     ``OpenNotebook.one_fixed_endpoint,
     ``OpenNotebook.threshold_no_interior_tuple,
-    ``OpenNotebook.ThresholdPairs.pairs_need_cycles
+    ``OpenNotebook.ThresholdPairs.pairs_need_cycles,
+    ``OpenNotebook.count_binaryValue,
+    ``OpenNotebook.bitOrder_cyclicWeights,
+    ``OpenNotebook.bitOrder_cycleSum,
+    ``OpenNotebook.dualFamily_count,
+    ``OpenNotebook.rankBase_gt
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -534,3 +540,8 @@ run_cmd do
 #print axioms OpenNotebook.one_fixed_endpoint
 #print axioms OpenNotebook.threshold_no_interior_tuple
 #print axioms OpenNotebook.ThresholdPairs.pairs_need_cycles
+#print axioms OpenNotebook.count_binaryValue
+#print axioms OpenNotebook.bitOrder_cyclicWeights
+#print axioms OpenNotebook.bitOrder_cycleSum
+#print axioms OpenNotebook.dualFamily_count
+#print axioms OpenNotebook.rankBase_gt

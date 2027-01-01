@@ -16,7 +16,9 @@ Status labels:
 | [03](03-matchgate-representations.md) | Prose | — | Matchgate identities and rank certificates |
 | [04](04-fixed-weights-and-proofs.md) | Partial | Tseitin refutation ⇔ partition tree at each fixed budget (with the published tree-or-tangle dichotomy as a hypothesis), cut-function properties, carry window identities, local moment, shifted-square and deficit lemmas ([coverage](04-fixed-weights-and-proofs.md#lean-coverage)) | Assembly of the weighted instance and of the pseudoexpectations, Boolean duality, end-to-end degree bounds, cutting planes |
 | [05](05-local-constraint-arity.md) | Verified | Lemma 1, Theorem 2 (upper bound, sharp six-column cycle, minimality of six), Corollary 3 (necessity and sufficiency), Theorem 4 (bounds $2p$ and $3p$ and their attainment), the remark on interior tuples in the threshold model ([coverage](05-local-constraint-arity.md#lean-coverage)) | — |
-| [06](06-run-cutwidth.md)–[39](39-parity-sketches.md) | Prose | — | All statements |
+| [06](06-run-cutwidth.md), [07](07-run-trees.md) | Prose | — | All statements |
+| [08](08-connected-dual-rank.md) | Partial | The subset count of the bit-order family: two subsets when $3\mid m$, none otherwise; the numerical base $1.89$ ([coverage](08-connected-dual-rank.md#lean-coverage)) | Gaussian slicing, rank certificates, the Majorana span bound and the rank lower bound $R>1.89^m$ |
+| [09](09-planar-alternating.md)–[39](39-parity-sketches.md) | Prose | — | All statements |
 | [Appendix](technical-appendix.tex) | Partial | Section *Limit on combining threshold checks*: the lemma *One fixed endpoint* (`one_fixed_endpoint`) and the proposition *Cycle count* (`ThresholdPairs.pairs_need_cycles`), with the degree condition stated as `Unisolating` | All other sections |
 
 ## Corrections found during formalization
