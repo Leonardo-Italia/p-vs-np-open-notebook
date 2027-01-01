@@ -43,6 +43,7 @@ import OpenNotebook.IntervalExample
 import OpenNotebook.Instances
 import OpenNotebook.BlockInsertion
 import OpenNotebook.InsertionChains
+import OpenNotebook.CarryTracking
 import Lean
 
 set_option autoImplicit false
@@ -398,7 +399,22 @@ run_cmd do
     ``OpenNotebook.Instances.insert_alternating,
     ``OpenNotebook.Instances.triangle_insert_check,
     ``OpenNotebook.Instances.pinPath_block,
-    ``OpenNotebook.Instances.note10_pin_insert
+    ``OpenNotebook.Instances.note10_pin_insert,
+    ``OpenNotebook.Instances.collapse,
+    ``OpenNotebook.Instances.insert_point,
+    ``OpenNotebook.Instances.lowPart_split,
+    ``OpenNotebook.Instances.carry_compare,
+    ``OpenNotebook.Instances.solution_split,
+    ``OpenNotebook.Instances.insert_low_le,
+    ``OpenNotebook.Instances.insert_low_high,
+    ``OpenNotebook.Instances.old_low_high,
+    ``OpenNotebook.Instances.insert_carry,
+    ``OpenNotebook.Instances.insert_constrained,
+    ``OpenNotebook.Instances.countP_pick_perm,
+    ``OpenNotebook.Instances.constrainedCount_perm,
+    ``OpenNotebook.Instances.constrainedCount_nil,
+    ``OpenNotebook.Instances.carryChain_count,
+    ``OpenNotebook.Instances.triangle_pin_chain
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -751,3 +767,18 @@ run_cmd do
 #print axioms OpenNotebook.Instances.triangle_insert_check
 #print axioms OpenNotebook.Instances.pinPath_block
 #print axioms OpenNotebook.Instances.note10_pin_insert
+#print axioms OpenNotebook.Instances.collapse
+#print axioms OpenNotebook.Instances.insert_point
+#print axioms OpenNotebook.Instances.lowPart_split
+#print axioms OpenNotebook.Instances.carry_compare
+#print axioms OpenNotebook.Instances.solution_split
+#print axioms OpenNotebook.Instances.insert_low_le
+#print axioms OpenNotebook.Instances.insert_low_high
+#print axioms OpenNotebook.Instances.old_low_high
+#print axioms OpenNotebook.Instances.insert_carry
+#print axioms OpenNotebook.Instances.insert_constrained
+#print axioms OpenNotebook.Instances.countP_pick_perm
+#print axioms OpenNotebook.Instances.constrainedCount_perm
+#print axioms OpenNotebook.Instances.constrainedCount_nil
+#print axioms OpenNotebook.Instances.carryChain_count
+#print axioms OpenNotebook.Instances.triangle_pin_chain

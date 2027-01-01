@@ -63,7 +63,13 @@ Its explicit integers have polynomial total bit length. In particular, composing
 - `insertTarget_bits` identifies the inserted target with the bit string of the low target bits, the block bits and the high target bits. `insert_alternating` proves that a block of even length whose first bit is the target bit at its position keeps an alternating target alternating. This is the phase argument for the crossing blocks.
 - `triangle_insert_check` evaluates one small insertion directly, independently of the theorems.
 
-Not formalized: the disk embeddings and the wheel criterion; the geometric planarization of the input cycle, with its crossing count and the placement of the straight blocks; the combination of pins at several gaps, which requires tracking the carries at the other gaps through each insertion; the endpoint operations; the assembly into the final bijection; the width bound; the minimality search; and the size lower bound for crossing bundles.
+[CarryTracking](../lean/OpenNotebook/CarryTracking.lean) combines the insertions with prescribed carries, as the planarization of an input with prescribed carries at some internal gaps requires.
+
+- `insert_carry`: on every solution of the inserted instance the two terminal bits of the routed edge agree, and the carry across the image of any old gap equals the old carry. An old gap at or below the block keeps its position; a gap above it moves up by the block length.
+- `insert_constrained` is the insertion theorem for the count with prescribed carries at any list of gaps, and `constrainedCount_perm` shows that reordering the edges changes no such count.
+- `carryChain_count`: for any sequence of transparent insertions and pins, each at any edge and any gap, where each pin discharges the prescription at its gap, the count with the prescribed carries equals the plain count of the final instance. Degrees stay at most two. This covers the crossing blocks, the straight blocks at the beginning of the gaps and the endpoint blocks, whose gaps are $0$ and the top gap. `triangle_pin_chain` checks one pin step by direct evaluation.
+
+Not formalized: the disk embeddings and the wheel criterion; the geometric planarization of the input cycle, with its crossing count and the choice of the insertions, which is what makes the output planar; the parity bookkeeping of the whole construction, beyond the phase lemma for single blocks; the width bound; the minimality search; and the size lower bound for crossing bundles.
 
 ## Verification
 

@@ -378,6 +378,102 @@ theorem sum_ite_eq_countP {α : Type} (l : List α) (P : α → Bool) :
     rw [List.map_cons, List.sum_cons, ih, List.countP_cons]
     omega
 
+/-- Summing the outer selections. If the count of inner completions is one exactly when the two
+terminal bits agree and the old selection is good, the inserted count is the old count. -/
+theorem collapse (m k : Nat) (F G : List Bool → Bool)
+    (h : ∀ q₀ qₙ : Bool, ∀ xr ∈ allBoolLists m,
+      (allBoolLists k).countP (fun y => F (q₀ :: qₙ :: (xr ++ y))) =
+        if qₙ = q₀ ∧ G (q₀ :: xr) = true then 1 else 0) :
+    (allBoolLists (m + k + 1 + 1)).countP F = (allBoolLists (m + 1)).countP G := by
+  have hnew : ∀ q₀ qₙ : Bool, (allBoolLists (m + k)).countP (fun x => F (q₀ :: qₙ :: x)) =
+      if qₙ = q₀ then (allBoolLists m).countP (fun xr => G (q₀ :: xr)) else 0 := by
+    intro q₀ qₙ
+    rw [countP_allBoolLists_add, List.map_congr_left (h q₀ qₙ)]
+    by_cases hq : qₙ = q₀
+    · simp only [hq, true_and, ↓reduceIte]
+      exact sum_ite_eq_countP _ _
+    · simp only [hq, false_and, ↓reduceIte]
+      exact sum_map_zero _
+  rw [countP_allBoolLists_succ (m + k + 1), countP_allBoolLists_succ (m + k),
+    countP_allBoolLists_succ (m + k), countP_allBoolLists_succ m, hnew, hnew, hnew, hnew]
+  simp
+
+theorem length_insertEdges (g p₀ : Nat) (prest : List Nat) (a b : Nat)
+    (rest : List (Nat × Nat)) :
+    (insertEdges g (p₀ :: prest) a b rest).length = rest.length + prest.length + 1 + 1 := by
+  simp only [insertEdges, List.length_cons, List.length_append, List.length_map,
+    length_internalEdges]
+  omega
+
+/-- **One outer selection.** With the outer bits fixed, the inner words completing the inserted
+instance number one if the terminal bits agree and the old selection is a solution with an
+allowed carry, and zero otherwise. -/
+theorem insert_point (g p₀ : Nat) (prest : List Nat) (U : Nat) (allow : Bool → Bool)
+    (a b : Nat) (rest : List (Nat × Nat)) (T : Nat)
+    (hp : (p₀ :: prest).Perm (List.range (prest.length + 1)))
+    (hU : U < 2 ^ (prest.length + 1)) (hlow : lowTotal g ((a, b) :: rest) < 2 ^ (g + 1))
+    (hblock : ∀ c d l r : Bool,
+      blockCount (p₀ :: prest) U c d l r = if d = c ∧ r = l ∧ allow c = true then 1 else 0)
+    (q₀ qₙ : Bool) (xr : List Bool) (hxr : xr.length = rest.length) :
+    (allBoolLists prest.length).countP (fun y =>
+      selectedSum (q₀ :: qₙ :: (xr ++ y)) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
+        == insertTarget g (prest.length + 1) U T) =
+      if qₙ = q₀ ∧ (selectedSum (q₀ :: xr) (((a, b) :: rest).map edgeWeight) == T &&
+        allow (gapCarry g ((a, b) :: rest) (q₀ :: xr))) = true then 1 else 0 := by
+  have hTL : T % 2 ^ g < 2 ^ g := Nat.mod_lt _ (Nat.pow_pos (by decide))
+  have hT := Nat.mod_add_div T (2 ^ g)
+  rw [lowTotal_cons, lowTotal_eq] at hlow
+  have hcongr : (allBoolLists prest.length).countP (fun y =>
+      selectedSum (q₀ :: qₙ :: (xr ++ y)) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
+        == insertTarget g (prest.length + 1) U T) =
+      (allBoolLists prest.length).countP (fun y =>
+        (selectedSum xr (rest.map (lowWeight g)) + q₀.toNat * lowPart g a +
+            qₙ.toNat * lowPart g b) +
+          2 ^ g * (portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) +
+            2 ^ (prest.length + 1) * (selectedSum xr (rest.map (highWeight g)) +
+              q₀.toNat * highPart g a + qₙ.toNat * highPart g b)) ==
+        T % 2 ^ g + 2 ^ g * (U + 2 ^ (prest.length + 1) * (T / 2 ^ g))) := by
+    apply List.countP_congr
+    intro y hy
+    rw [mem_allBoolLists] at hy
+    rw [insert_sum g p₀ prest a b rest q₀ qₙ xr y hxr hy]
+    rfl
+  have hA : selectedSum xr (rest.map (lowWeight g)) + q₀.toNat * lowPart g a +
+      qₙ.toNat * lowPart g b < 2 ^ (g + 1) := by
+    have h1 := selectedSum_le xr (rest.map (lowWeight g))
+    have h2 : q₀.toNat * lowPart g a ≤ lowPart g a := by cases q₀ <;> simp
+    have h3 : qₙ.toNat * lowPart g b ≤ lowPart g b := by cases qₙ <;> simp
+    simp only [lowWeight] at hlow
+    omega
+  have hP : ∀ y ∈ allBoolLists prest.length,
+      portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) + 1 < 2 ^ (prest.length + 1 + 1) :=
+    fun y _ => portSum_lt (p₀ :: prest) hp _
+  have hblock' : ∀ c d : Bool, (allBoolLists prest.length).countP (fun y =>
+      c.toNat + portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) ==
+        U + 2 ^ (prest.length + 1) * d.toNat) =
+      if d = c ∧ qₙ = q₀ ∧ allow c = true then 1 else 0 := by
+    intro c d
+    have := hblock c d q₀ qₙ
+    unfold blockCount blockAccepts at this
+    simp only [List.length_cons, Nat.add_sub_cancel] at this
+    exact this
+  rw [hcongr, core_count g (prest.length + 1) _ _ _ _ U q₀ qₙ allow _ _ hA hTL hU hP hblock']
+  apply ite_cond_congr
+  apply propext
+  constructor
+  · rintro ⟨hq, h1, h2⟩
+    subst hq
+    refine ⟨rfl, ?_⟩
+    rw [Bool.and_eq_true, beq_iff_eq, old_sum g, gapCarry, old_low]
+    refine ⟨?_, h2⟩
+    omega
+  · rintro ⟨hq, h⟩
+    subst hq
+    rw [Bool.and_eq_true, beq_iff_eq, old_sum g, gapCarry, old_low] at h
+    obtain ⟨h1, h2⟩ := h
+    refine ⟨rfl, ?_, h2⟩
+    omega
+
 /-- **Inserting a block.** If the block accepts exactly the boundary settings `(c, l, c, l)`
 with an allowed carry `c`, each with one completion, the inserted instance has as many
 solutions as the old instance has solutions with an allowed carry across the gap. -/
@@ -392,93 +488,12 @@ theorem insert_count (g : Nat) (p : List Nat) (U : Nat) (allow : Bool → Bool) 
     cases p with
     | nil => exact absurd rfl hne
     | cons p₀ prest => exact ⟨p₀, prest, rfl⟩
-  have hTL : T % 2 ^ g < 2 ^ g := Nat.mod_lt _ (Nat.pow_pos (by decide))
-  have hT := Nat.mod_add_div T (2 ^ g)
-  rw [lowTotal_cons, lowTotal_eq] at hlow
-  have key : ∀ q₀ qₙ : Bool, ∀ xr ∈ allBoolLists rest.length,
-      (allBoolLists prest.length).countP (fun y =>
-        selectedSum (q₀ :: qₙ :: (xr ++ y)) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
-          == insertTarget g (prest.length + 1) U T) =
-        if qₙ = q₀ ∧ (selectedSum (q₀ :: xr) (((a, b) :: rest).map edgeWeight) == T &&
-          allow (gapCarry g ((a, b) :: rest) (q₀ :: xr))) = true then 1 else 0 := by
-    intro q₀ qₙ xr hxr
-    rw [mem_allBoolLists] at hxr
-    have hcongr : (allBoolLists prest.length).countP (fun y =>
-        selectedSum (q₀ :: qₙ :: (xr ++ y)) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
-          == insertTarget g (prest.length + 1) U T) =
-        (allBoolLists prest.length).countP (fun y =>
-          (selectedSum xr (rest.map (lowWeight g)) + q₀.toNat * lowPart g a +
-              qₙ.toNat * lowPart g b) +
-            2 ^ g * (portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) +
-              2 ^ (prest.length + 1) * (selectedSum xr (rest.map (highWeight g)) +
-                q₀.toNat * highPart g a + qₙ.toNat * highPart g b)) ==
-          T % 2 ^ g + 2 ^ g * (U + 2 ^ (prest.length + 1) * (T / 2 ^ g))) := by
-      apply List.countP_congr
-      intro y hy
-      rw [mem_allBoolLists] at hy
-      rw [insert_sum g p₀ prest a b rest q₀ qₙ xr y hxr hy]
-      rfl
-    have hA : selectedSum xr (rest.map (lowWeight g)) + q₀.toNat * lowPart g a +
-        qₙ.toNat * lowPart g b < 2 ^ (g + 1) := by
-      have h1 := selectedSum_le xr (rest.map (lowWeight g))
-      have h2 : q₀.toNat * lowPart g a ≤ lowPart g a := by cases q₀ <;> simp
-      have h3 : qₙ.toNat * lowPart g b ≤ lowPart g b := by cases qₙ <;> simp
-      simp only [lowWeight] at hlow
-      omega
-    have hP : ∀ y ∈ allBoolLists prest.length,
-        portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) + 1 < 2 ^ (prest.length + 1 + 1) :=
-      fun y _ => portSum_lt (p₀ :: prest) hp _
-    have hblock' : ∀ c d : Bool, (allBoolLists prest.length).countP (fun y =>
-        c.toNat + portSum (p₀ :: prest) (q₀ :: (y ++ [qₙ])) ==
-          U + 2 ^ (prest.length + 1) * d.toNat) =
-        if d = c ∧ qₙ = q₀ ∧ allow c = true then 1 else 0 := by
-      intro c d
-      have := hblock c d q₀ qₙ
-      unfold blockCount blockAccepts at this
-      simp only [List.length_cons, Nat.add_sub_cancel] at this
-      exact this
-    rw [hcongr, core_count g (prest.length + 1) _ _ _ _ U q₀ qₙ allow _ _ hA hTL hU hP hblock']
-    apply ite_cond_congr
-    apply propext
-    constructor
-    · rintro ⟨hq, h1, h2⟩
-      subst hq
-      refine ⟨rfl, ?_⟩
-      rw [Bool.and_eq_true, beq_iff_eq, old_sum g, gapCarry, old_low]
-      refine ⟨?_, h2⟩
-      omega
-    · rintro ⟨hq, h⟩
-      subst hq
-      rw [Bool.and_eq_true, beq_iff_eq, old_sum g, gapCarry, old_low] at h
-      obtain ⟨h1, h2⟩ := h
-      refine ⟨rfl, ?_, h2⟩
-      omega
-  have hnew : ∀ q₀ qₙ : Bool,
-      (allBoolLists (rest.length + prest.length)).countP (fun x =>
-        selectedSum (q₀ :: qₙ :: x) ((insertEdges g (p₀ :: prest) a b rest).map edgeWeight)
-          == insertTarget g (prest.length + 1) U T) =
-        if qₙ = q₀ then (allBoolLists rest.length).countP (fun xr =>
-          selectedSum (q₀ :: xr) (((a, b) :: rest).map edgeWeight) == T &&
-            allow (gapCarry g ((a, b) :: rest) (q₀ :: xr))) else 0 := by
-    intro q₀ qₙ
-    rw [countP_allBoolLists_add, List.map_congr_left (key q₀ qₙ)]
-    by_cases hq : qₙ = q₀
-    · simp only [hq, true_and, ↓reduceIte]
-      exact sum_ite_eq_countP _ _
-    · simp only [hq, false_and, ↓reduceIte]
-      exact sum_map_zero _
-  have hlen : (insertEdges g (p₀ :: prest) a b rest).length =
-      rest.length + prest.length + 1 + 1 := by
-    simp only [insertEdges, List.length_cons, List.length_append, List.length_map,
-      length_internalEdges]
-    omega
   unfold solutionCount carryCount
-  rw [hlen, countP_allBoolLists_succ (rest.length + prest.length + 1),
-    countP_allBoolLists_succ (rest.length + prest.length),
-    countP_allBoolLists_succ (rest.length + prest.length),
-    show ((a, b) :: rest).length = rest.length + 1 from rfl, countP_allBoolLists_succ rest.length]
-  rw [show (p₀ :: prest).length = prest.length + 1 from rfl, hnew, hnew, hnew, hnew]
-  simp
+  rw [length_insertEdges, show ((a, b) :: rest).length = rest.length + 1 from rfl,
+    show (p₀ :: prest).length = prest.length + 1 from rfl]
+  exact collapse rest.length prest.length _ _ (fun q₀ qₙ xr hxr =>
+    insert_point g p₀ prest U allow a b rest T hp hU hlow hblock q₀ qₙ xr
+      ((mem_allBoolLists _ _).mp hxr))
 
 /-- **Transparent insertion preserves the count.** -/
 theorem transparent_insert (g : Nat) (p : List Nat) (s : Bool) (a b : Nat)
