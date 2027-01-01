@@ -58,6 +58,7 @@ import OpenNotebook.SharpFamily
 import OpenNotebook.CycleIntervals
 import OpenNotebook.CircuitExactOne
 import OpenNotebook.CircuitCycle
+import OpenNotebook.SparseCNF
 import Lean
 
 set_option autoImplicit false
@@ -585,7 +586,18 @@ run_cmd do
     ``OpenNotebook.CircuitCompile.witness_bijection,
     ``OpenNotebook.CircuitCompile.circuit_parsimonious,
     ``OpenNotebook.CircuitCompile.circuit_layout,
-    ``OpenNotebook.CircuitCompile.closing_block
+    ``OpenNotebook.CircuitCompile.closing_block,
+    ``OpenNotebook.SparseCNF.clause_exclude,
+    ``OpenNotebook.SparseCNF.localClauses_iff,
+    ``OpenNotebook.SparseCNF.cnf_iff,
+    ``OpenNotebook.SparseCNF.segment_iff,
+    ``OpenNotebook.SparseCNF.columns_iff_segment,
+    ``OpenNotebook.SparseCNF.cycleSum_iff_segment,
+    ``OpenNotebook.SparseCNF.extend_spec,
+    ``OpenNotebook.SparseCNF.sparse_parsimonious,
+    ``OpenNotebook.SparseCNF.internal_clauses,
+    ``OpenNotebook.SparseCNF.colClauses_le,
+    ``OpenNotebook.SparseCNF.cnf_size
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1110,3 +1122,14 @@ run_cmd do
 #print axioms OpenNotebook.CircuitCompile.circuit_parsimonious
 #print axioms OpenNotebook.CircuitCompile.circuit_layout
 #print axioms OpenNotebook.CircuitCompile.closing_block
+#print axioms OpenNotebook.SparseCNF.clause_exclude
+#print axioms OpenNotebook.SparseCNF.localClauses_iff
+#print axioms OpenNotebook.SparseCNF.cnf_iff
+#print axioms OpenNotebook.SparseCNF.segment_iff
+#print axioms OpenNotebook.SparseCNF.columns_iff_segment
+#print axioms OpenNotebook.SparseCNF.cycleSum_iff_segment
+#print axioms OpenNotebook.SparseCNF.extend_spec
+#print axioms OpenNotebook.SparseCNF.sparse_parsimonious
+#print axioms OpenNotebook.SparseCNF.internal_clauses
+#print axioms OpenNotebook.SparseCNF.colClauses_le
+#print axioms OpenNotebook.SparseCNF.cnf_size
