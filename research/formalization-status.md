@@ -37,6 +37,9 @@ Some Lean statements state a hypothesis that the text leaves implicit. None of t
 - Note 12, `solutions_le_pow`: the cycle has at least two columns.
 - Notes 09–12: the block tables are checked in the path model of `CrossoverBlocks`, where terminal edges contribute only their endpoint inside the block, as in Note 10.
 - Notes 09–11, `insert_count`: the block path is a permutation of the block columns (checked for every template by `templates_perm`), the local target is below $2^n$, and the old endpoints below the gap weigh less than $2^{g+1}$. The last condition holds whenever every column is an endpoint of at most two selection edges (`lowTotal_le`), as on the selection cycles of the notes, and `insert_degree` shows that insertions keep this property.
+- Note 12, `substitute_count`: the replaced column is an endpoint of exactly two selection edges and of no other edge, as every column of a selection cycle is; the same low-weight condition holds, and `substitute_degree` shows that replacements keep degrees at most two.
+- Note 10, `two_count`: the two swap paths together are a permutation of the block columns (`swap_perm`), and the two cut edges are distinct entries of the edge list. `note10_swap_top` assumes that every old column lies below the block and that the old target is below $2^N$, as for a block appended at the high numerical end.
+- Note 07, `binaryTree_linearWidth`: the order is any list containing every vertex; repetitions are allowed, which only strengthens the bound.
 
 ## Roadmap
 
