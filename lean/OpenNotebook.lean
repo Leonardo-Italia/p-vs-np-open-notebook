@@ -26,6 +26,8 @@ import OpenNotebook.IsolatedTriples
 import OpenNotebook.CarryCycles
 import OpenNotebook.CarryCounting
 import OpenNotebook.WitnessCapacity
+import OpenNotebook.ThresholdModel
+import OpenNotebook.ThresholdPairs
 import Lean
 
 set_option autoImplicit false
@@ -276,7 +278,11 @@ run_cmd do
     ``OpenNotebook.witness_capacity,
     ``OpenNotebook.paddingCompletions_true,
     ``OpenNotebook.paddingCompletions_false,
-    ``OpenNotebook.padded_count_ge
+    ``OpenNotebook.padded_count_ge,
+    ``OpenNotebook.step_unisolating,
+    ``OpenNotebook.one_fixed_endpoint,
+    ``OpenNotebook.threshold_no_interior_tuple,
+    ``OpenNotebook.ThresholdPairs.pairs_need_cycles
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -524,3 +530,7 @@ run_cmd do
 #print axioms OpenNotebook.paddingCompletions_true
 #print axioms OpenNotebook.paddingCompletions_false
 #print axioms OpenNotebook.padded_count_ge
+#print axioms OpenNotebook.step_unisolating
+#print axioms OpenNotebook.one_fixed_endpoint
+#print axioms OpenNotebook.threshold_no_interior_tuple
+#print axioms OpenNotebook.ThresholdPairs.pairs_need_cycles

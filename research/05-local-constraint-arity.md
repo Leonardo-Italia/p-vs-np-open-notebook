@@ -1,6 +1,6 @@
 # Isolated forbidden tuples in unary-degree cycles
 
-**Proofs verified in Lean, with executable finite checks.** Lemma 1, Theorems 2 and 4 and Corollary 3 are formally verified; see [Lean coverage](#lean-coverage) for the one remark that remains in prose. This note extends the [obstruction for threshold checks](technical-drafts.md#linear-exponent-bound-for-multiple-cycles). It gives sharp bounds on the number of choices in a single forbidden tuple and the number of columns needed for the three-choice case. The last result allows degrees depending on multiple choices.
+**Proofs verified in Lean, with executable finite checks.** Lemma 1, Theorems 2 and 4, Corollary 3 and the remark on the threshold model are formally verified; see [Lean coverage](#lean-coverage). This note extends the [obstruction for threshold checks](technical-drafts.md#linear-exponent-bound-for-multiple-cycles). It gives sharp bounds on the number of choices in a single forbidden tuple and the number of columns needed for the three-choice case. The last result allows degrees depending on multiple choices.
 
 ## Model
 
@@ -62,7 +62,7 @@ Both bounds are attained. In the two-choice path or the six-column cycle, replac
 
 ## Lean coverage
 
-All four numbered results are verified in Lean for arbitrary index types and arbitrary domains. The only remaining prose is the remark on the threshold model of the appendix, marked as open below. The Lean statements are slightly more general than the text. A degree function may take any natural value: a degree above two cannot be met, and the proofs exclude that case explicitly. A cycle may have length one or two, with a loop or a double edge.
+All four numbered results and the remark on the threshold model are verified in Lean for arbitrary index types and arbitrary domains. The Lean statements are slightly more general than the text. A degree function may take any natural value: a degree above two cannot be met, and the proofs exclude that case explicitly. A cycle may have length one or two, with a loop or a double edge.
 
 - [Model](../lean/OpenNotebook/IsolatedModel.lean). `PathSelection` and `CycleSelection` state the existence of binary edge bits meeting every required degree. `pathSelection_iff_edges` and `pathEdges_unique` show that the entering bit determines the whole edge vector. `cycleSelection_rotate` moves the start of a cycle, and `cycleSelection_ones_iff` characterizes all-ones cycles by even length.
 - [Degree on the cube](../lean/OpenNotebook/CubeDegree.lean). `LowDegree d` is the class of sums of functions reading at most $d$ coordinates each. It is closed under sums, differences and products with additive degrees (`LowDegree.mul`). Its mixed differences over more than $d$ distinct coordinates vanish. `LowDegree.top_eq_zero` and `LowDegree.top_even` replace the uniqueness of the multilinear representation in the proofs of Theorems 2 and 4: a function of degree below $m$ that vanishes, or is even, at every other point of an $m$-dimensional subcube also vanishes, or is even, at its top point.
@@ -70,8 +70,9 @@ All four numbered results are verified in Lean for arbitrary index types and arb
 - [Constructions](../lean/OpenNotebook/IsolatedGadgets.lean). `transferProduct_entry` and `trace_transferProduct` show that the transfer matrices $M_s$ count selections. `sixCycle_transfers` checks the two products named in the text. `three_choice_sixCycle` and `two_choice_path` give the sharp cases of Theorem 2 and Lemma 1 on arbitrary domains. `grouped_sixCycle` and `grouped_twoChoicePath` give the attainment in Theorem 4 with groups of $p$ choices. Every accepted assignment of the six-column cycle has exactly one selection vector (`sixCycleColumns_unique`).
 - [Minimality](../lean/OpenNotebook/IsolatedMinimality.lean). `sixCycle_minimal` proves that a cycle of unary columns rejecting exactly one tuple on three choices has at least six columns.
 - [Corollary 3](../lean/OpenNotebook/IsolatedTriples.lean). `triples_need_cycles` proves necessity through the pinning descent, and `tripleCycles_realize` proves sufficiency with one parsimonious six-column cycle per triple.
+- [Threshold model](../lean/OpenNotebook/ThresholdModel.lean). `Unisolating g v` is the appendix's condition on a degree function: if `g` takes at most two consecutive values, its value at `v` also occurs elsewhere. The Lean statements take this condition at the designated values as their hypothesis. `step_unisolating` shows that forward and reverse thresholds satisfy it at interior positions. `one_fixed_endpoint` is the appendix's fixed-end lemma. `threshold_no_interior_tuple` is the remark above: in this model no disjoint union of cycles rejects exactly one tuple on three or more choices. The proof pins a column by the parity argument of Theorem 2 and applies the fixed-end lemma to two of the remaining choices. [ThresholdPairs](../lean/OpenNotebook/ThresholdPairs.lean) proves the appendix's cycle-count proposition, `ThresholdPairs.pairs_need_cycles`, by the descent of Corollary 3.
 
-**Open here.** The claim above about an isolated interior triple in the threshold model of the appendix is not formalized. It depends on the appendix's fixed-end lemma for ordered domains, which has a separate model.
+**Open here.** These results do not address the one-cycle ETH gap of [Note 02](02-counting-and-parameters.md#several-cycles-and-the-eth-gap).
 
 ## Reproduction
 
