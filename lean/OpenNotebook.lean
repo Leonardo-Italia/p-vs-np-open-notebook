@@ -55,6 +55,7 @@ import OpenNotebook.SignedWindowZero
 import OpenNotebook.FlowNetworks
 import OpenNotebook.FlowProjection
 import OpenNotebook.SharpFamily
+import OpenNotebook.CycleIntervals
 import Lean
 
 set_option autoImplicit false
@@ -558,7 +559,12 @@ run_cmd do
     ``OpenNotebook.LocalMinima.cycleSum_append,
     ``OpenNotebook.LocalMinima.sharpSel_sum,
     ``OpenNotebook.LocalMinima.sharp_count,
-    ``OpenNotebook.LocalMinima.sharp_weights
+    ``OpenNotebook.LocalMinima.sharp_weights,
+    ``OpenNotebook.CycleIntervals.size_eq,
+    ``OpenNotebook.CycleIntervals.monotone_threshold,
+    ``OpenNotebook.CycleIntervals.arc_iff_ends,
+    ``OpenNotebook.CycleIntervals.arc_iff,
+    ``OpenNotebook.CycleIntervals.interval_iff
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1059,3 +1065,8 @@ run_cmd do
 #print axioms OpenNotebook.LocalMinima.sharpSel_sum
 #print axioms OpenNotebook.LocalMinima.sharp_count
 #print axioms OpenNotebook.LocalMinima.sharp_weights
+#print axioms OpenNotebook.CycleIntervals.size_eq
+#print axioms OpenNotebook.CycleIntervals.monotone_threshold
+#print axioms OpenNotebook.CycleIntervals.arc_iff_ends
+#print axioms OpenNotebook.CycleIntervals.arc_iff
+#print axioms OpenNotebook.CycleIntervals.interval_iff
