@@ -33,6 +33,7 @@ import OpenNotebook.RunTrees
 import OpenNotebook.PaddingCount
 import OpenNotebook.AppendixArithmetic
 import OpenNotebook.BipartiteBlocks
+import OpenNotebook.CrossoverBlocks
 import Lean
 
 set_option autoImplicit false
@@ -316,7 +317,26 @@ run_cmd do
     ``OpenNotebook.output_width,
     ``OpenNotebook.contractionMap_grid,
     ``OpenNotebook.contractionMap_mod,
-    ``OpenNotebook.cancellation_flip
+    ``OpenNotebook.cancellation_flip,
+    ``OpenNotebook.portSum_eq,
+    ``OpenNotebook.subsetCount_eq,
+    ``OpenNotebook.blockCount_eq_fast,
+    ``OpenNotebook.alternatingTarget_twelve,
+    ``OpenNotebook.alternatingTarget_eighteen,
+    ``OpenNotebook.evenTransparent_table,
+    ``OpenNotebook.oddTransparent_table,
+    ``OpenNotebook.planarCrossing_table,
+    ``OpenNotebook.oddAlignedPin_table,
+    ``OpenNotebook.oddOpposedPin_table,
+    ``OpenNotebook.evenAlignedPin_table,
+    ``OpenNotebook.evenOpposedPin_table,
+    ``OpenNotebook.planarCrossing_words,
+    ``OpenNotebook.bipartite_alternate,
+    ``OpenNotebook.bipartiteCrossing_table,
+    ``OpenNotebook.bipartiteZeroPin_table,
+    ``OpenNotebook.bipartiteOnePin_table,
+    ``OpenNotebook.bipartiteCrossing_words,
+    ``OpenNotebook.suffixes_top_not_adjacent
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -597,3 +617,22 @@ run_cmd do
 #print axioms OpenNotebook.contractionMap_grid
 #print axioms OpenNotebook.contractionMap_mod
 #print axioms OpenNotebook.cancellation_flip
+#print axioms OpenNotebook.portSum_eq
+#print axioms OpenNotebook.subsetCount_eq
+#print axioms OpenNotebook.blockCount_eq_fast
+#print axioms OpenNotebook.alternatingTarget_twelve
+#print axioms OpenNotebook.alternatingTarget_eighteen
+#print axioms OpenNotebook.evenTransparent_table
+#print axioms OpenNotebook.oddTransparent_table
+#print axioms OpenNotebook.planarCrossing_table
+#print axioms OpenNotebook.oddAlignedPin_table
+#print axioms OpenNotebook.oddOpposedPin_table
+#print axioms OpenNotebook.evenAlignedPin_table
+#print axioms OpenNotebook.evenOpposedPin_table
+#print axioms OpenNotebook.planarCrossing_words
+#print axioms OpenNotebook.bipartite_alternate
+#print axioms OpenNotebook.bipartiteCrossing_table
+#print axioms OpenNotebook.bipartiteZeroPin_table
+#print axioms OpenNotebook.bipartiteOnePin_table
+#print axioms OpenNotebook.bipartiteCrossing_words
+#print axioms OpenNotebook.suffixes_top_not_adjacent

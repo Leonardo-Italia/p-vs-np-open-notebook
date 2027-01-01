@@ -1,6 +1,6 @@
 # Alternating Subset Sum with a planar column graph
 
-The alternating single-cycle problem of [Note 01](01-alternating-target.md) remains NP-complete for decision and #P-complete under parsimonious reductions for counting when the **union of the numerical path and the selection cycle is planar**. The construction below replaces a crossing between a carry and a selection edge by a twelve-column block. It uses quadratic, rather than linear, column overhead. It is an executable proof draft, not an independently reviewed or fully formalized theorem.
+The alternating single-cycle problem of [Note 01](01-alternating-target.md) remains NP-complete for decision and #P-complete under parsimonious reductions for counting when the **union of the numerical path and the selection cycle is planar**. The construction below replaces a crossing between a carry and a selection edge by a twelve-column block. It uses quadratic, rather than linear, column overhead. It is an executable proof draft, not an independently reviewed or fully formalized theorem. The seven local tables are [verified in Lean](#lean-coverage).
 
 ## The local crossover
 
@@ -46,6 +46,16 @@ Every old selection bit and every old carry is transmitted undisturbed through i
  M\le N+12(N-1)^2+11(N-1)+22 .
 \]
 Its explicit integers have polynomial total bit length. In particular, composing with Note 01 proves both hardness statements, including the usual membership bounds. This result is consistent with the separator upper bounds for planar instances: quadratic expansion does not turn a \(2^{O(\sqrt M)}\) bound into a subexponential bound in the original \(N\). Unlike [the treewidth-preserving construction](06-run-cutwidth.md#alternating-compilation-with-controlled-treewidth), the planar construction does not preserve the old graph as a minor in general.
+
+## Lean coverage
+
+[CrossoverBlocks](../lean/OpenNotebook/CrossoverBlocks.lean) states the block equation literally: `portSum p q` is $\sum_j(q_j+q_{j+1})2^{p_j}$, `alternatingTarget s n` is the alternating target with least significant bit $s$, and `blockCount p U c d l r` counts the internal words $q_1\ldots q_{n-1}$ accepted with terminals $q_0=l$, $q_n=r$. `portSum_eq` rewrites the sum as terminal and internal edge weights, and `subsetCount_eq` proves that the pruned recursion used for evaluation equals the exhaustive count.
+
+- `evenTransparent_table`, `oddTransparent_table` and `planarCrossing_table` prove that in both phases exactly the settings $(c,b,c,b)$ are accepted, each with one completion.
+- The four pin theorems prove the same with the additional condition that the carry is the listed value in phase $0$ and its complement in phase $1$.
+- `planarCrossing_words` checks the four displayed selection words of the crossing, and `suffixes_top_not_adjacent` checks that the two highest columns of either suffix are not consecutive in its selection order. The bound $2^{M-1}+2^{M-3}<2(2^M-1)/3$ for even $M\ge6$ is `top_weight_lt_target` of [Note 10](10-bipartite-alternating.md#lean-coverage).
+
+Not formalized: the disk embeddings and the wheel criterion, the planarization of the input cycle, the composition argument and bijection, the width bound, the minimality search, and the size lower bound for crossing bundles.
 
 ## Verification
 
