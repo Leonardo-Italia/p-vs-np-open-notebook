@@ -792,7 +792,8 @@ run_cmd do
     ``OpenNotebook.TemplateOverlap.tedge_lt,
     ``OpenNotebook.TemplateOverlap.conflict_sound,
     ``OpenNotebook.TemplateOverlap.no_overlap_le,
-    ``OpenNotebook.TemplateOverlap.no_overlap
+    ``OpenNotebook.TemplateOverlap.no_overlap,
+    ``OpenNotebook.TemplateOverlap.pinned_case_count
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1511,3 +1512,4 @@ run_cmd do
 #print axioms OpenNotebook.TemplateOverlap.conflict_sound
 #print axioms OpenNotebook.TemplateOverlap.no_overlap_le
 #print axioms OpenNotebook.TemplateOverlap.no_overlap
+#print axioms OpenNotebook.TemplateOverlap.pinned_case_count

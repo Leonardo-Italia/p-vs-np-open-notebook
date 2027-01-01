@@ -640,7 +640,13 @@ edge that one induced test forbids. `conflict_sound` turns such a
 conflict into a contradiction, and `no_overlap` concludes: in a
 selector graph in which every column has at most two distinct
 neighbors, two occurrences of templates of one group with overlapping
-intervals are the same template at the same start.
+intervals are the same template at the same start. The same holds
+for the five patterns of the pinned decoder in
+[Optional numerical pins on matched core carries](#optional-numerical-pins-on-matched-core-carries):
+the pin and swap of Note 10, the crossing and the two straight pins of
+Note 11, a fifth group in `no_overlap`. `pinned_case_count` confirms
+the 630 cases of that checker, whose offsets \(k\) of the second pattern
+run over \(1-m\le k<n\); `no_overlap` covers them in either order.
 
-Not formalized: the decoding procedure, the round trips, the pinned
-extensions and the later sections.
+Not formalized: the decoding procedure, the round trips, the other
+parts of the pinned extensions and the later sections.

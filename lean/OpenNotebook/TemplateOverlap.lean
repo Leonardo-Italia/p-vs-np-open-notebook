@@ -14,7 +14,8 @@ templates are the 16- and 22-column blocks of Note 12, the crossover `X` and the
 
 * `case_count`: in the four groups `{16, 22}`, `{X, F}`, `{X, P, S}`, `{P, S}`, the ordered pairs
   of templates with overlapping intervals starting at `0` and `s`, omitting the same template at
-  the same start, are `301` cases;
+  the same start, are `301` cases; `pinned_case_count` counts the `630` two-sided cases of the
+  five patterns `P, S, X, F` and the one pin of the pinned decoder, also checked below;
 * `all_conflict`: in each case the combined edges either give a column three distinct neighbors
   or contain an edge that one of the two induced tests forbids;
 * `no_overlap`: hence in a selector graph of maximum degree two, two distinct occurrences of
@@ -40,10 +41,17 @@ def crossX : Template := ⟨18, [bipartiteCrossing]⟩
 def pinF : Template := ⟨12, [bipartiteZeroPin]⟩
 def pinP : Template := ⟨12, [pinPath]⟩
 def swapS : Template := ⟨12, [swapP, swapQ]⟩
+def pinOne : Template := ⟨12, [bipartiteOnePin]⟩
 
 /-- The four groups of the checker. -/
-def groups : List (List Template) :=
+def noteGroups : List (List Template) :=
   [[short, long], [crossX, pinF], [crossX, pinP, swapS], [pinP, swapS]]
+
+/-- The five patterns of the pinned decoder: pin and swap, the crossing and the two straight
+pins. -/
+def pinnedGroup : List Template := [pinP, swapS, crossX, pinF, pinOne]
+
+def groups : List (List Template) := noteGroups ++ [pinnedGroup]
 
 /-- The edges of the template paths. -/
 def tEdges (T : Template) : List (Nat × Nat) := T.paths.flatMap (fun p => p.zip p.tail)
@@ -81,14 +89,28 @@ def conflict (T₁ T₂ : Template) (s : Nat) : Bool :=
       decide (s ≤ e.2) && decide (e.2 < s + T₂.width) && !TEdge T₂ (e.1 - s) (e.2 - s)) ||
   (List.range (T₁.width + s + T₂.width)).any (fun x => decide (3 ≤ (nbrs T₁ T₂ s x).length))
 
-/-- The cases of the checker: both template orders, every start `s` with overlapping intervals,
-omitting the same template at the same start. -/
-def cases : List (Template × Template × Nat) :=
-  groups.flatMap (fun g => g.flatMap (fun T₁ => g.flatMap (fun T₂ =>
+/-- The cases of a list of groups: both template orders, every start `s ≥ 0` of the second
+template with overlapping intervals, omitting the same template at the same start. -/
+def casesOf (gs : List (List Template)) : List (Template × Template × Nat) :=
+  gs.flatMap (fun g => g.flatMap (fun T₁ => g.flatMap (fun T₂ =>
     ((List.range T₁.width).filter (fun s => T₁ != T₂ || s != 0)).map (fun s => (T₁, T₂, s)))))
 
+def cases : List (Template × Template × Nat) := casesOf groups
+
 set_option maxRecDepth 100000 in
-theorem case_count : cases.length = 301 := by decide +kernel
+/-- The 301 cases of the four groups. -/
+theorem case_count : (casesOf noteGroups).length = 301 := by decide +kernel
+
+/-- The pinned checker instead lets the offset `k` of the second template run over
+`1 - m ≤ k < n`, omitting the same template at `k = 0`; here `i = k + m - 1`. -/
+def twoSided (g : List Template) : List (Template × Template × Nat) :=
+  g.flatMap (fun T₁ => g.flatMap (fun T₂ =>
+    ((List.range (T₁.width + T₂.width - 1)).filter
+      (fun i => T₁ != T₂ || i + 1 != T₂.width)).map (fun i => (T₁, T₂, i))))
+
+set_option maxRecDepth 100000 in
+/-- The 630 cases of the pinned checker; by symmetry they are covered by the one-sided cases. -/
+theorem pinned_case_count : (twoSided pinnedGroup).length = 630 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- **All 301 cases conflict.** -/
@@ -98,7 +120,7 @@ theorem all_conflict : ∀ c ∈ cases, conflict c.1 c.2.1 c.2.2 = true := by
 theorem mem_cases (g : List Template) (hg : g ∈ groups) (T₁ T₂ : Template) (h₁ : T₁ ∈ g)
     (h₂ : T₂ ∈ g) (s : Nat) (hs : s < T₁.width) (hne : T₁ ≠ T₂ ∨ s ≠ 0) :
     (T₁, T₂, s) ∈ cases := by
-  simp only [cases, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_range]
+  simp only [cases, casesOf, List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_range]
   refine ⟨g, hg, T₁, h₁, T₂, h₂, s, ⟨hs, ?_⟩, rfl⟩
   rcases hne with h | h
   · simp [h]
