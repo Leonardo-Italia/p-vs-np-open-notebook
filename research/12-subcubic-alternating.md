@@ -27,6 +27,12 @@ For planarity, take a plane drawing of the input union and regard coincident num
 
 Compose with [Note 11](11-planar-bipartite-alternating.md) for the stated decision and counting hardness. The bit lengths remain polynomial, membership is unchanged, and the linear blowup preserves the conditional ETH lower bound in the width exponent. The separator upper bound still applies. Maximum simple degree two does not give a nontrivial neighboring case under the strict weight convention: the selection cycle would exhaust the graph, and would have to contain the forbidden highest pair along with the numerical path.
 
+## Lean coverage
+
+[SubcubicBlock](../lean/OpenNotebook/SubcubicBlock.lean) proves that the equation \(c+l+3W+64r=U_t+128d\) has a solution \(W<64\) exactly when \(c+l+r=t+2d\), and then exactly one (`sevenBlock_signature`), with the words \(14,56,35\) of the text (`sevenBlock_words`). `sevenBlock_blockCount` proves the same signature in the path model of [Note 09](09-planar-alternating.md#lean-coverage), where `sevenBlock_weights` gives the link weights \(3\cdot2^j\) and `sevenTarget_eq` the targets \(42,85\). `subcubic_width` is the count \(7N-6\), and `top_pair_exceeds_target` proves that the two highest columns of an even-width alternating target weigh more than the target.
+
+Not formalized: the composition and its bijection, the degree, planarity and bipartiteness arguments, the conditional running-time consequence, and all later sections of this note.
+
 ## Checks
 
 The independent arithmetic checker enumerates both phases, all sixteen boundary settings, and all sixty-four choices each. It checks all six cyclic orders with four labeled ports, the structural restrictions on 252 valid random inputs (121 bipartite, up to 1,240 output columns), 317,760 old subsets, and all 176 exact integer lifts. On seven small outputs a separate, unrestricted meet-in-the-middle count agrees with the old count, including four positive cases. The disk argument, not the numerical tests, establishes planarity.

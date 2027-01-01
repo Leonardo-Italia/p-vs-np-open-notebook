@@ -34,6 +34,7 @@ import OpenNotebook.PaddingCount
 import OpenNotebook.AppendixArithmetic
 import OpenNotebook.BipartiteBlocks
 import OpenNotebook.CrossoverBlocks
+import OpenNotebook.SubcubicBlock
 import Lean
 
 set_option autoImplicit false
@@ -336,7 +337,14 @@ run_cmd do
     ``OpenNotebook.bipartiteZeroPin_table,
     ``OpenNotebook.bipartiteOnePin_table,
     ``OpenNotebook.bipartiteCrossing_words,
-    ``OpenNotebook.suffixes_top_not_adjacent
+    ``OpenNotebook.suffixes_top_not_adjacent,
+    ``OpenNotebook.sevenTarget_eq,
+    ``OpenNotebook.sevenBlock_weights,
+    ``OpenNotebook.sevenBlock_signature,
+    ``OpenNotebook.sevenBlock_words,
+    ``OpenNotebook.sevenBlock_blockCount,
+    ``OpenNotebook.subcubic_width,
+    ``OpenNotebook.top_pair_exceeds_target
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -636,3 +644,10 @@ run_cmd do
 #print axioms OpenNotebook.bipartiteOnePin_table
 #print axioms OpenNotebook.bipartiteCrossing_words
 #print axioms OpenNotebook.suffixes_top_not_adjacent
+#print axioms OpenNotebook.sevenTarget_eq
+#print axioms OpenNotebook.sevenBlock_weights
+#print axioms OpenNotebook.sevenBlock_signature
+#print axioms OpenNotebook.sevenBlock_words
+#print axioms OpenNotebook.sevenBlock_blockCount
+#print axioms OpenNotebook.subcubic_width
+#print axioms OpenNotebook.top_pair_exceeds_target
