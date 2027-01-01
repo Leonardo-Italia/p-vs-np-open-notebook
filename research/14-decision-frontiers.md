@@ -558,6 +558,47 @@ instances and measure whether every balanced cut still has many
 distinguishable states. Saturating one chosen cut does not settle
 that question.
 
+## Lean coverage
+
+[CutResidues](../lean/OpenNotebook/CutResidues.lean) verifies the
+following parts in Lean 4, without `sorry` or new axioms.
+
+* On the four rows \(acbd=0011,0100,1000,1101\) of a pair
+  (`GuardedRows.Row`), `row_output` proves that the output depends only
+  on the ordinary sum \(a+c\), `row_le` that \(b\le d\), and `row_flow`
+  the integer identity \(b+d-a-c=3b-1\). `row_of_carries` proves that
+  the two carries determine the row by \(a=[c=d]\), \(b=(1-c)d\).
+* For Theorem 1, `path_count` and `cycle_count` count independent sets,
+  with \(F_0=0,F_1=1\): \(F_{l+2}\) for a path on \(l\ge0\) vertices and
+  \(F_{l-1}+F_{l+1}\) for a cycle on \(l\ge2\) vertices. The component
+  structure of \(H\), the product over components, the tables and the
+  bound \(O^*(C)\) are not formalized.
+* For the local estimate of Theorem 2, `selWord_eq_iff` proves that two
+  carry sequences of the same length \(t+1\ge1\) give the same selector
+  word exactly when they are equal or both constant, and
+  `selWords_count` that there are exactly \(2^{t+1}-1\) selector words.
+  The automata, the sweep and the planar family are not formalized.
+* For part 1 of Theorem 3, nodes and directed wires with bits model the
+  instance. `cut_flow` proves that over any set of nodes the outgoing
+  minus incoming bits add up to the bits leaving the set minus those
+  entering it. `residue_counts` proves that for \(W\) signed bits the
+  three residue classes of the signed sum modulo three have sizes adding
+  up to \(2^W\) and differing pairwise by at most one, so `cnt_le` bounds
+  each by \(\lceil 2^W/3\rceil\). `viable_bound` assumes a left side made
+  of a bottom node whose outgoing minus incoming bits are \(\equiv0\)
+  and \(j\) pair nodes with \(\equiv-1\) modulo three, in every solution.
+  Then every list of distinct viable words at the cut has at most
+  \(\lceil 2^W/3\rceil\) entries, where \(W\) is the number of crossing
+  wires. `viable_bound_odd` gives \(M_k=(2\cdot4^k+1)/3\) for
+  \(W=2k+1\). `pair_balanced` derives the residue of a pair whose
+  incoming bits are \(a,c\) and outgoing bits \(b,d\) on one of the
+  rows, and `bottom_balanced` that of a bottom singleton sending
+  \(\beta\) on three outgoing wires and receiving nothing.
+
+Not formalized: parts 2 and 3 of Theorem 3, with the attaining
+instances, the lifting through the compilers and the lower bound for
+Boolean joins, the example at \(N=18\), and the later sections.
+
 ## Reproduction and scope of the evidence
 
 Run from the checkout root after applying the patch, with Python
@@ -613,7 +654,8 @@ pinned bank settings at widths 228 and 372. The bank check uses raw
 column addition, without the local signature tables or the generated
 witnesses. It tests exclusion as well as existence before planarization;
 the inverse disk argument supplies exclusion after the two compilers.
-The results are not formalized in Lean.
+Apart from the parts listed under [Lean coverage](#lean-coverage), the
+results are not formalized in Lean.
 
 ## The sharp family also forces wide decompositions
 

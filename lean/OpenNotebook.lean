@@ -69,6 +69,7 @@ import OpenNotebook.PinBlocks
 import OpenNotebook.OddFibers
 import OpenNotebook.TripleObstruction
 import OpenNotebook.PinFamily
+import OpenNotebook.CutResidues
 import Lean
 
 set_option autoImplicit false
@@ -733,7 +734,43 @@ run_cmd do
     ``OpenNotebook.PinFamily.pos_B_lt,
     ``OpenNotebook.PinFamily.famPages,
     ``OpenNotebook.PinFamily.family_pages,
-    ``OpenNotebook.PinFamily.chords_not_common
+    ``OpenNotebook.PinFamily.chords_not_common,
+    ``OpenNotebook.CutResidues.row_output,
+    ``OpenNotebook.CutResidues.row_le,
+    ``OpenNotebook.CutResidues.row_flow,
+    ``OpenNotebook.CutResidues.row_of_carries,
+    ``OpenNotebook.CutResidues.selWord_cons_cons,
+    ``OpenNotebook.CutResidues.head_eq,
+    ``OpenNotebook.CutResidues.isConst_replicate,
+    ``OpenNotebook.CutResidues.isConst_eq_replicate,
+    ``OpenNotebook.CutResidues.const_eq,
+    ``OpenNotebook.CutResidues.selWord_const,
+    ``OpenNotebook.CutResidues.isConst_bool,
+    ``OpenNotebook.CutResidues.selWord_eq_iff,
+    ``OpenNotebook.CutResidues.nodup_map_on,
+    ``OpenNotebook.CutResidues.selWords_count,
+    ``OpenNotebook.CutResidues.sum_map_add_int,
+    ``OpenNotebook.CutResidues.sum_map_sub_int,
+    ``OpenNotebook.CutResidues.sum_indicator,
+    ``OpenNotebook.CutResidues.sum_keySum,
+    ``OpenNotebook.CutResidues.cut_flow,
+    ``OpenNotebook.CutResidues.cnt_step,
+    ``OpenNotebook.CutResidues.residue_counts,
+    ``OpenNotebook.CutResidues.cnt_ge,
+    ``OpenNotebook.CutResidues.cnt_le,
+    ``OpenNotebook.CutResidues.ceil_odd,
+    ``OpenNotebook.CutResidues.cutWord_spec,
+    ``OpenNotebook.CutResidues.pair_balanced,
+    ``OpenNotebook.CutResidues.bottom_balanced,
+    ``OpenNotebook.CutResidues.cut_residue,
+    ``OpenNotebook.CutResidues.viable_bound,
+    ``OpenNotebook.CutResidues.viable_bound_odd,
+    ``OpenNotebook.CutResidues.noAdj_false,
+    ``OpenNotebook.CutResidues.noAdj_true_false,
+    ``OpenNotebook.CutResidues.noAdj_snoc_false,
+    ``OpenNotebook.CutResidues.count_true_aux,
+    ``OpenNotebook.CutResidues.path_count,
+    ``OpenNotebook.CutResidues.cycle_count
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1395,3 +1432,39 @@ run_cmd do
 #print axioms OpenNotebook.PinFamily.famPages
 #print axioms OpenNotebook.PinFamily.family_pages
 #print axioms OpenNotebook.PinFamily.chords_not_common
+#print axioms OpenNotebook.CutResidues.row_output
+#print axioms OpenNotebook.CutResidues.row_le
+#print axioms OpenNotebook.CutResidues.row_flow
+#print axioms OpenNotebook.CutResidues.row_of_carries
+#print axioms OpenNotebook.CutResidues.selWord_cons_cons
+#print axioms OpenNotebook.CutResidues.head_eq
+#print axioms OpenNotebook.CutResidues.isConst_replicate
+#print axioms OpenNotebook.CutResidues.isConst_eq_replicate
+#print axioms OpenNotebook.CutResidues.const_eq
+#print axioms OpenNotebook.CutResidues.selWord_const
+#print axioms OpenNotebook.CutResidues.isConst_bool
+#print axioms OpenNotebook.CutResidues.selWord_eq_iff
+#print axioms OpenNotebook.CutResidues.nodup_map_on
+#print axioms OpenNotebook.CutResidues.selWords_count
+#print axioms OpenNotebook.CutResidues.sum_map_add_int
+#print axioms OpenNotebook.CutResidues.sum_map_sub_int
+#print axioms OpenNotebook.CutResidues.sum_indicator
+#print axioms OpenNotebook.CutResidues.sum_keySum
+#print axioms OpenNotebook.CutResidues.cut_flow
+#print axioms OpenNotebook.CutResidues.cnt_step
+#print axioms OpenNotebook.CutResidues.residue_counts
+#print axioms OpenNotebook.CutResidues.cnt_ge
+#print axioms OpenNotebook.CutResidues.cnt_le
+#print axioms OpenNotebook.CutResidues.ceil_odd
+#print axioms OpenNotebook.CutResidues.cutWord_spec
+#print axioms OpenNotebook.CutResidues.pair_balanced
+#print axioms OpenNotebook.CutResidues.bottom_balanced
+#print axioms OpenNotebook.CutResidues.cut_residue
+#print axioms OpenNotebook.CutResidues.viable_bound
+#print axioms OpenNotebook.CutResidues.viable_bound_odd
+#print axioms OpenNotebook.CutResidues.noAdj_false
+#print axioms OpenNotebook.CutResidues.noAdj_true_false
+#print axioms OpenNotebook.CutResidues.noAdj_snoc_false
+#print axioms OpenNotebook.CutResidues.count_true_aux
+#print axioms OpenNotebook.CutResidues.path_count
+#print axioms OpenNotebook.CutResidues.cycle_count
