@@ -603,9 +603,35 @@ following parts in Lean 4, without `sorry` or new axioms.
   label is carried by at least \(\lceil M/s\rceil\) of them, as used
   for the at most six singleton settings.
 
-Not formalized: part 2 of Theorem 3 and the test sides of part 3, with
-the attaining instances and the lifting through the compilers, the
-example at \(N=18\), and the later sections.
+* For part 2 of Theorem 3, [SharpCut](../lean/OpenNotebook/SharpCut.lean)
+  checks the finite arithmetic certificates. A block is a list of
+  paths in local indices, and `supports` is the criterion of the note:
+  some set of internal edges has sum
+  \(T_l+2^ld-c-\sum_p(2^{\mathrm{first}(p)}u_p+2^{\mathrm{last}(p)}v_p)\).
+  `blocks_wellFormed` proves that the paths of every block partition
+  its columns, have even length and alternate in parity from an even
+  column. `plus_rows`, `zero_rows`, `minus_rows`, `free_rows`,
+  `filterZero_rows`, `filterOne_rows`, `leftCap_rows`, `rightCap_rows`,
+  `spacer_rows` and `swap_rows` prove the ten rows of the table, each
+  under its stated carry conditions. `register_iff` proves that the
+  program \(+_{01},+_{02},0_{01},-_{02},-_{01}\) allows exactly the pairs
+  of triples of equal weight modulo three, `register_count` that there
+  are 22, and `register_outputs` lists the three output sets. For a
+  nonempty sequence of stages, each the register program with its data
+  bit on channel 0, `chain_iff` proves that the stages join the
+  register states \(s\) and \(e\) exactly when
+  \(|s|+\sum\text{inputs}\equiv|e|+\sum\text{outputs}\pmod 3\).
+  Hence `left_side`, with the register from \(00\) to \(z0\), and
+  `right_side`, from \(z0\) to \(00\) with outputs
+  \(x_{i+1\bmod k}\), both allow exactly (1), for every \(k\ge1\).
+  `residue_counts_pairs` proves the counts \((4^k+2)/3\) for \(z=0\) and
+  \((4^k-1)/3\) for \(z=1\), which sum to \(M_k\).
+
+Not formalized: in part 2 of Theorem 3, the closing of the registers
+by caps, filters and swap insertions, the numerical placement and the
+forced zero carries, the width \(144k+84\), planarity, connectedness
+and the separating curve; the test sides of part 3, with the lifting
+through the compilers; the example at \(N=18\); and the later sections.
 
 ## Reproduction and scope of the evidence
 

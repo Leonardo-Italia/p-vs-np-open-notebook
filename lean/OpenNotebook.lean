@@ -76,6 +76,7 @@ import OpenNotebook.PaddingConnected
 import OpenNotebook.CapacityBounds
 import OpenNotebook.SubcubicCycle
 import OpenNotebook.SignedWindowStructure
+import OpenNotebook.SharpCut
 import Lean
 
 set_option autoImplicit false
@@ -858,7 +859,27 @@ run_cmd do
     ``OpenNotebook.SignedWindowStructure.circuits_connected,
     ``OpenNotebook.SignedWindowStructure.meet_twice,
     ``OpenNotebook.SignedWindowStructure.live_sub,
-    ``OpenNotebook.SignedWindowStructure.frontier_width
+    ``OpenNotebook.SignedWindowStructure.frontier_width,
+    ``OpenNotebook.SharpCut.blocks_wellFormed,
+    ``OpenNotebook.SharpCut.widths,
+    ``OpenNotebook.SharpCut.plus_rows,
+    ``OpenNotebook.SharpCut.zero_rows,
+    ``OpenNotebook.SharpCut.minus_rows,
+    ``OpenNotebook.SharpCut.free_rows,
+    ``OpenNotebook.SharpCut.filterZero_rows,
+    ``OpenNotebook.SharpCut.filterOne_rows,
+    ``OpenNotebook.SharpCut.leftCap_rows,
+    ``OpenNotebook.SharpCut.rightCap_rows,
+    ``OpenNotebook.SharpCut.spacer_rows,
+    ``OpenNotebook.SharpCut.swap_rows,
+    ``OpenNotebook.SharpCut.register_iff,
+    ``OpenNotebook.SharpCut.register_count,
+    ``OpenNotebook.SharpCut.register_outputs,
+    ``OpenNotebook.SharpCut.chain_iff,
+    ``OpenNotebook.SharpCut.left_side,
+    ``OpenNotebook.SharpCut.right_side,
+    ``OpenNotebook.SharpCut.pcount_succ,
+    ``OpenNotebook.SharpCut.residue_counts_pairs
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1638,3 +1659,23 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindowStructure.meet_twice
 #print axioms OpenNotebook.SignedWindowStructure.live_sub
 #print axioms OpenNotebook.SignedWindowStructure.frontier_width
+#print axioms OpenNotebook.SharpCut.blocks_wellFormed
+#print axioms OpenNotebook.SharpCut.widths
+#print axioms OpenNotebook.SharpCut.plus_rows
+#print axioms OpenNotebook.SharpCut.zero_rows
+#print axioms OpenNotebook.SharpCut.minus_rows
+#print axioms OpenNotebook.SharpCut.free_rows
+#print axioms OpenNotebook.SharpCut.filterZero_rows
+#print axioms OpenNotebook.SharpCut.filterOne_rows
+#print axioms OpenNotebook.SharpCut.leftCap_rows
+#print axioms OpenNotebook.SharpCut.rightCap_rows
+#print axioms OpenNotebook.SharpCut.spacer_rows
+#print axioms OpenNotebook.SharpCut.swap_rows
+#print axioms OpenNotebook.SharpCut.register_iff
+#print axioms OpenNotebook.SharpCut.register_count
+#print axioms OpenNotebook.SharpCut.register_outputs
+#print axioms OpenNotebook.SharpCut.chain_iff
+#print axioms OpenNotebook.SharpCut.left_side
+#print axioms OpenNotebook.SharpCut.right_side
+#print axioms OpenNotebook.SharpCut.pcount_succ
+#print axioms OpenNotebook.SharpCut.residue_counts_pairs
