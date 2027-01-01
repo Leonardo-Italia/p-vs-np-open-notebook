@@ -748,9 +748,20 @@ and every boundary to 00, with the masks 390 or 1560 in every \(B\)
 and 24984 or 99864 in \(H\). `family_choice` and `choice_labels`
 give one independent binary choice per block, with retained labels
 \(0101\) or \(1010\), so the witnesses correspond to the \(2^r\)
-choices and \(f=(|0101\rangle+|1010\rangle)^{\otimes r}\). The
-promises of the family, the rank bounds of Theorem 2 and the Pfaffian
-identities of Theorem 3 are not formalized.
+choices and \(f=(|0101\rangle+|1010\rangle)^{\otimes r}\).
+`family_weights` proves that the cycle visits every column once and
+that its weights are distinct and smaller than \(T_N\).
+`family_union` proves that the columns alternate in parity along the
+cycle, so the parity coloring is proper on the simple union, and that
+the edges of the cycle between consecutive columns are exactly the
+designated pairs \((2i+1,2i+2)\) with \(2i+2\le N-2\). These form a
+matching that covers every column except \(0\) and \(N-1\).
+`family_pages` and `chords_not_common` prove that the nonshared
+numerical edges \((2i,2i+1)\) are chords of the cycle and that two
+chords on the same page \(i\bmod 2\) never interlace along it. The
+planar drawing obtained from the two pages, the degree count of the
+simple union, the rank bounds of Theorem 2 and the Pfaffian identities
+of Theorem 3 are not formalized.
 
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of

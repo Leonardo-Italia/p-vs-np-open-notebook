@@ -20,7 +20,13 @@ the block; the last such edge is the closing edge.
   in every `B` and `24984` or `99864` in `H`;
 * `family_choice`, `choice_labels`: each block makes an independent binary choice, and its retained
   labels are `0101` or `1010` accordingly; so the witnesses are in bijection with the `2^r`
-  choices and `f = (|0101⟩ + |1010⟩)^{⊗ r}`.
+  choices and `f = (|0101⟩ + |1010⟩)^{⊗ r}`;
+* `family_weights`: the cycle visits every column `0, …, N - 1` once, and its edge weights are
+  distinct and smaller than `T_N`;
+* `family_union`: the columns alternate in parity along the cycle, and the edges of the cycle
+  between consecutive columns are exactly the designated pairs `(2i+1, 2i+2)`, `2i + 2 ≤ N - 2`;
+* `family_pages`, `chords_not_common`: the numerical edges `(2i, 2i+1)` are chords of the cycle,
+  and two chords on the same page `i mod 2` never interlace along the cycle.
 -/
 
 namespace OpenNotebook.PinFamily
@@ -334,5 +340,472 @@ theorem choice_labels (b : Bool) :
       (if b then [true, false, true, false] else [false, true, false, true]) ∧
     choiceB true ≠ choiceB false ∧ choiceH true ≠ choiceH false := by
   cases b <;> decide
+
+/-! ## Part of the promises: one simple cycle with distinct weights below the target -/
+
+theorem famOrder_perm (m : Nat) : ∀ o, (famOrder m o).Perm ((List.range (12 * m + 18)).map (· + o)) := by
+  induction m with
+  | zero =>
+    intro o
+    have hH : pathH.Perm (List.range 18) := by decide
+    exact hH.map _
+  | succ m ih =>
+    intro o
+    simp only [famOrder]
+    rw [show 12 * (m + 1) + 18 = 12 + (12 * m + 18) by omega, List.range_add, List.map_append,
+      List.map_map]
+    refine List.Perm.append ?_ ?_
+    · have hB : pathB.Perm (List.range 12) := by decide
+      exact hB.map _
+    · have := ih (o + 12)
+      rw [show ((· + o) ∘ fun x => 12 + x) = (· + (o + 12)) from
+        funext fun x => by simp only [Function.comp]; omega]
+      exact this
+
+theorem length_famOrder (m o : Nat) : (famOrder m o).length = 12 * m + 18 := by
+  rw [(famOrder_perm m o).length_eq]
+  simp
+
+theorem pathWeightsTo_shift (p : List Nat) (q o : Nat) :
+    pathWeightsTo (p.map (· + o)) (q + o) = (pathWeightsTo p q).map (2 ^ o * ·) := by
+  induction p with
+  | nil => rfl
+  | cons x rest ih =>
+    cases rest with
+    | nil =>
+      simp only [pathWeightsTo, List.map_cons, List.map_nil, List.tail_cons, List.nil_append,
+        List.zipWith_cons_cons, List.zipWith_nil_left, Nat.pow_add]
+      simp only [List.cons.injEq, and_true]
+      grind
+    | cons y rest' =>
+      have e1 : pathWeightsTo ((x :: y :: rest').map (· + o)) (q + o) =
+          (2 ^ (x + o) + 2 ^ (y + o)) :: pathWeightsTo ((y :: rest').map (· + o)) (q + o) := rfl
+      have e2 : pathWeightsTo (x :: y :: rest') q =
+          (2 ^ x + 2 ^ y) :: pathWeightsTo (y :: rest') q := rfl
+      rw [e1, e2, ih, List.map_cons, Nat.pow_add, Nat.pow_add]
+      simp only [List.cons.injEq, and_true]
+      grind
+
+/-- Every weight of the blocks from the offset `o` is at most `163840 · 2^{o + 12m}`, except the
+last one, which leads to `nx`. -/
+theorem famWeights_le (m : Nat) : ∀ (o nx w : Nat), w ∈ pathWeightsTo (famOrder m o) nx →
+    w ≤ 163840 * 2 ^ (o + 12 * m) ∨ w = 2 ^ (o + 12 * m + 17) + 2 ^ nx := by
+  induction m with
+  | zero =>
+    intro o nx w hw
+    have hinit : pathH = [0, 5, 6, 3, 4, 1, 2, 15, 16, 13, 14, 11, 12, 9, 10, 7, 8] ++ [17] := rfl
+    have hsplit : pathWeightsTo (famOrder 0 o) nx =
+        pathWeightsTo ([0, 5, 6, 3, 4, 1, 2, 15, 16, 13, 14, 11, 12, 9, 10, 7, 8].map (· + o))
+          (17 + o) ++ [2 ^ (17 + o) + 2 ^ nx] := by
+      simp only [famOrder]
+      rw [hinit, List.map_append, pathWeightsTo_append _ _ (17 + o) [] (by simp) (by simp) nx]
+      rfl
+    rw [hsplit, pathWeightsTo_shift] at hw
+    rcases List.mem_append.1 hw with h | h
+    · obtain ⟨v, hv, rfl⟩ := List.mem_map.1 h
+      left
+      have hv' : v ≤ 163840 := by
+        have : ∀ v ∈ pathWeightsTo [0, 5, 6, 3, 4, 1, 2, 15, 16, 13, 14, 11, 12, 9, 10, 7, 8] 17,
+            v ≤ 163840 := by decide
+        exact this v hv
+      simp only [Nat.mul_zero, Nat.add_zero]
+      rw [Nat.mul_comm 163840]
+      exact Nat.mul_le_mul_left _ hv'
+    · right
+      rw [List.mem_singleton.1 h]
+      simp only [Nat.mul_zero, Nat.add_zero, Nat.add_comm 17 o]
+  | succ m ih =>
+    intro o nx w hw
+    obtain ⟨rest, hr⟩ := famOrder_cons m (o + 12)
+    simp only [famOrder] at hw
+    rw [pathWeightsTo_append _ _ _ _ hr (by simp [pathB]) nx] at hw
+    rcases List.mem_append.1 hw with h | h
+    · rw [show o + 12 = 12 + o by omega, pathWeightsTo_shift] at h
+      obtain ⟨v, hv, rfl⟩ := List.mem_map.1 h
+      left
+      have hv' : v ≤ 6144 := by
+        have : ∀ v ∈ pathWeightsTo pathB 12, v ≤ 6144 := by decide
+        exact this v hv
+      have hp : 2 ^ o ≤ 2 ^ (o + 12 * (m + 1)) := Nat.pow_le_pow_right (by decide) (by omega)
+      calc 2 ^ o * v ≤ 2 ^ (o + 12 * (m + 1)) * 6144 := Nat.mul_le_mul hp hv'
+        _ ≤ 163840 * 2 ^ (o + 12 * (m + 1)) := by omega
+    · rcases ih (o + 12) nx w h with h' | h'
+      · left
+        rw [show o + 12 + 12 * m = o + 12 * (m + 1) by omega] at h'
+        exact h'
+      · right
+        rw [h', show o + 12 + 12 * m + 17 = o + 12 * (m + 1) + 17 by omega]
+
+theorem TT_ge (m : Nat) : 174762 * 2 ^ (12 * m) ≤ TT m := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    simp only [TT]
+    rw [show 12 * (m + 1) = 12 * m + 12 by omega, Nat.pow_add]
+    have : target 12 = 2730 := by decide
+    simp only [Nat.reducePow] at ih ⊢
+    omega
+
+/-- **A simple cycle with distinct weights below the target.** The family visits every column
+`0, …, 12r + 5` once, and its cyclic edge weights are distinct and smaller than `T_N`. -/
+theorem family_weights (m : Nat) :
+    (famOrder m 0).Perm (List.range (12 * m + 18)) ∧
+    (cyclicWeights (famOrder m 0)).Nodup ∧
+    ∀ w ∈ cyclicWeights (famOrder m 0), w < target (12 * m + 18) := by
+  have hp' : (famOrder m 0).Perm (List.range (12 * m + 18)) := by
+    simpa using famOrder_perm m 0
+  refine ⟨hp', cyclicWeights_nodup _ (hp'.nodup_iff.2 List.nodup_range)
+    (by rw [length_famOrder]; omega), ?_⟩
+  intro w hw
+  obtain ⟨rest, hr⟩ := famOrder_cons m 0
+  have hw' : w ∈ pathWeightsTo (famOrder m 0) 0 := by
+    rw [hr] at hw ⊢
+    rw [cyclicWeights_cons] at hw
+    exact hw
+  have hT := TT_ge m
+  rw [TT_eq] at hT
+  have hX : 0 < 2 ^ (12 * m) := Nat.pow_pos (by decide)
+  rcases famWeights_le m 0 0 w hw' with h | h
+  · simp only [Nat.zero_add] at h
+    omega
+  · rw [h, Nat.zero_add, Nat.pow_add] at *
+    simp only [Nat.reducePow] at *
+    omega
+
+/-! ## Part of the promises: parity and the common edges -/
+
+/-- The edges along the path `P`, the last one leading to the column `nx`. -/
+def pathEdgesTo (P : List Nat) (nx : Nat) : List (List Nat) :=
+  List.zipWith (fun a b => [a, b]) P (P.tail ++ [nx])
+
+theorem pathEdgesTo_append (P Q : List Nat) (q : Nat) (Q' : List Nat) (hQ : Q = q :: Q')
+    (hP : P ≠ []) (nx : Nat) :
+    pathEdgesTo (P ++ Q) nx = pathEdgesTo P q ++ pathEdgesTo Q nx := by
+  subst hQ
+  obtain ⟨p, P', rfl⟩ : ∃ p P', P = p :: P' := by
+    cases P with
+    | nil => exact absurd rfl hP
+    | cons p P' => exact ⟨p, P', rfl⟩
+  unfold pathEdgesTo
+  rw [show (p :: P' ++ q :: Q').tail ++ [nx] = (P' ++ [q]) ++ (Q' ++ [nx]) by simp,
+    show p :: P' ++ q :: Q' = (p :: P') ++ (q :: Q') from rfl,
+    List.zipWith_append (by simp)]
+  rfl
+
+theorem pathEdgesTo_shift (p : List Nat) (q o : Nat) :
+    pathEdgesTo (p.map (· + o)) (q + o) = (pathEdgesTo p q).map (·.map (· + o)) := by
+  induction p with
+  | nil => rfl
+  | cons x rest ih =>
+    cases rest with
+    | nil => rfl
+    | cons y rest' =>
+      have e1 : pathEdgesTo ((x :: y :: rest').map (· + o)) (q + o) =
+          [x + o, y + o] :: pathEdgesTo ((y :: rest').map (· + o)) (q + o) := rfl
+      have e2 : pathEdgesTo (x :: y :: rest') q = [x, y] :: pathEdgesTo (y :: rest') q := rfl
+      rw [e1, e2, ih]
+      rfl
+
+theorem mem_shift {L : List (List Nat)} {o a b : Nat} (h : [a, b] ∈ L.map (·.map (· + o))) :
+    ∃ x y, [x, y] ∈ L ∧ a = x + o ∧ b = y + o := by
+  obtain ⟨e, he, hab⟩ := List.mem_map.1 h
+  match e, he, hab with
+  | [x, y], he, hab =>
+    simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hab
+    exact ⟨x, y, he, hab.1.symm, hab.2.symm⟩
+
+theorem shift_mem {L : List (List Nat)} {o x y : Nat} (h : [x, y] ∈ L) :
+    [x + o, y + o] ∈ L.map (·.map (· + o)) :=
+  List.mem_map_of_mem (f := (·.map (· + o))) h
+
+/-- The local property of an edge: opposite parities, and an edge between consecutive columns
+starts at an odd column. -/
+def EdgeOk (a b : Nat) : Prop :=
+  a % 2 ≠ b % 2 ∧ (a + 1 = b → a % 2 = 1) ∧ (b + 1 = a → b % 2 = 1)
+
+theorem edgeOk_shift (x y o : Nat) (ho : o % 2 = 0) (h : EdgeOk x y) : EdgeOk (x + o) (y + o) := by
+  unfold EdgeOk at *
+  omega
+
+/-- `EdgeOk` as a Boolean check on a two-element list. -/
+def edgeCheck : List Nat → Bool
+  | [x, y] => x % 2 != y % 2 && (x + 1 != y || x % 2 == 1) && (y + 1 != x || y % 2 == 1)
+  | _ => false
+
+def pathHInit : List Nat := [0, 5, 6, 3, 4, 1, 2, 15, 16, 13, 14, 11, 12, 9, 10, 7, 8]
+
+theorem pathH_eq : pathH = pathHInit ++ [17] := rfl
+
+theorem pathEdgesTo_H (o nx : Nat) :
+    pathEdgesTo (famOrder 0 o) nx =
+      (pathEdgesTo pathHInit 17).map (·.map (· + o)) ++ [[17 + o, nx]] := by
+  simp only [famOrder]
+  rw [pathH_eq, List.map_append, pathEdgesTo_append _ _ (17 + o) [] (by simp) (by simp [pathHInit]) nx,
+    pathEdgesTo_shift]
+  rfl
+
+theorem pathEdgesTo_succ (m o nx : Nat) :
+    pathEdgesTo (famOrder (m + 1) o) nx =
+      (pathEdgesTo pathB 12).map (·.map (· + o)) ++ pathEdgesTo (famOrder m (o + 12)) nx := by
+  obtain ⟨rest, hr⟩ := famOrder_cons m (o + 12)
+  simp only [famOrder]
+  rw [pathEdgesTo_append _ _ _ _ hr (by simp [pathB]) nx, show o + 12 = 12 + o by omega,
+    pathEdgesTo_shift]
+
+/-- Every edge of the blocks from the even offset `o` to the even column `nx` is `EdgeOk`. -/
+theorem famEdges_ok (m : Nat) : ∀ (o nx : Nat), o % 2 = 0 → nx % 2 = 0 →
+    nx + 1 ≠ o + 12 * m + 17 → ∀ a b, [a, b] ∈ pathEdgesTo (famOrder m o) nx → EdgeOk a b := by
+  induction m with
+  | zero =>
+    intro o nx ho hnx hne a b hab
+    rw [pathEdgesTo_H] at hab
+    rcases List.mem_append.1 hab with h | h
+    · obtain ⟨x, y, hxy, rfl, rfl⟩ := mem_shift h
+      have : ∀ x y, [x, y] ∈ pathEdgesTo pathHInit 17 → EdgeOk x y := by
+        intro x y hxy
+        have hall : ∀ e ∈ pathEdgesTo pathHInit 17, edgeCheck e = true := by decide
+        have := hall _ hxy
+        simp only [edgeCheck] at this
+        simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
+        unfold EdgeOk
+        omega
+      exact edgeOk_shift x y o ho (this x y hxy)
+    · simp only [List.mem_singleton, List.cons.injEq, and_true] at h
+      obtain ⟨rfl, rfl⟩ := h
+      unfold EdgeOk
+      omega
+  | succ m ih =>
+    intro o nx ho hnx hne a b hab
+    rw [pathEdgesTo_succ] at hab
+    rcases List.mem_append.1 hab with h | h
+    · obtain ⟨x, y, hxy, rfl, rfl⟩ := mem_shift h
+      have : ∀ x y, [x, y] ∈ pathEdgesTo pathB 12 → EdgeOk x y := by
+        intro x y hxy
+        have hall : ∀ e ∈ pathEdgesTo pathB 12, edgeCheck e = true := by decide
+        have := hall _ hxy
+        simp only [edgeCheck] at this
+        simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at this
+        unfold EdgeOk
+        omega
+      exact edgeOk_shift x y o ho (this x y hxy)
+    · exact ih (o + 12) nx (by omega) hnx (by omega) a b h
+
+/-- Every designated pair `(2i+1, 2i+2)` inside the columns of the blocks is an edge. -/
+theorem famEdges_cover (m : Nat) : ∀ (o nx i : Nat), o % 2 = 0 → o ≤ 2 * i →
+    2 * i + 2 ≤ o + 12 * m + 16 →
+    [2 * i + 1, 2 * i + 2] ∈ pathEdgesTo (famOrder m o) nx ∨
+      [2 * i + 2, 2 * i + 1] ∈ pathEdgesTo (famOrder m o) nx := by
+  induction m with
+  | zero =>
+    intro o nx i ho hlo hhi
+    rw [pathEdgesTo_H]
+    have hall : ∀ j, j < 8 → ([2 * j + 1, 2 * j + 2] ∈ pathEdgesTo pathHInit 17 ∨
+        [2 * j + 2, 2 * j + 1] ∈ pathEdgesTo pathHInit 17) := by decide
+    obtain ⟨j, rfl⟩ : ∃ j, i = j + o / 2 := ⟨i - o / 2, by omega⟩
+    have e1 : 2 * (j + o / 2) + 1 = 2 * j + 1 + o := by omega
+    have e2 : 2 * (j + o / 2) + 2 = 2 * j + 2 + o := by omega
+    rw [e1, e2]
+    rcases hall j (by omega) with h | h
+    · exact Or.inl (List.mem_append_left _ (shift_mem h))
+    · exact Or.inr (List.mem_append_left _ (shift_mem h))
+  | succ m ih =>
+    intro o nx i ho hlo hhi
+    rw [pathEdgesTo_succ]
+    by_cases hB : 2 * i + 2 ≤ o + 12
+    · have hall : ∀ j, j < 6 → ([2 * j + 1, 2 * j + 2] ∈ pathEdgesTo pathB 12 ∨
+          [2 * j + 2, 2 * j + 1] ∈ pathEdgesTo pathB 12) := by decide
+      obtain ⟨j, rfl⟩ : ∃ j, i = j + o / 2 := ⟨i - o / 2, by omega⟩
+      have e1 : 2 * (j + o / 2) + 1 = 2 * j + 1 + o := by omega
+      have e2 : 2 * (j + o / 2) + 2 = 2 * j + 2 + o := by omega
+      rw [e1, e2]
+      rcases hall j (by omega) with h | h
+      · exact Or.inl (List.mem_append_left _ (shift_mem h))
+      · exact Or.inr (List.mem_append_left _ (shift_mem h))
+    · rcases ih (o + 12) nx i (by omega) (by omega) (by omega) with h | h
+      · exact Or.inl (List.mem_append_right _ h)
+      · exact Or.inr (List.mem_append_right _ h)
+
+theorem cyclicEdges_famOrder (m : Nat) :
+    cyclicEdges (famOrder m 0) = pathEdgesTo (famOrder m 0) 0 := by
+  obtain ⟨rest, hr⟩ := famOrder_cons m 0
+  rw [hr]
+  rfl
+
+/-- **Parity and common edges.** Along the cycle the columns alternate in parity, so the parity
+coloring is proper on the simple union with the numerical path. An edge of the cycle between
+consecutive columns starts at an odd column, and every pair `(2i+1, 2i+2)` with `2i+2 ≤ N-2` is an
+edge of the cycle: the common edges are exactly these designated pairs, a matching that covers
+every column except `0` and `N - 1`. The closing edge `(N-1, 0)` is selector-only. -/
+theorem family_union (m : Nat) :
+    (∀ a b, [a, b] ∈ cyclicEdges (famOrder m 0) → a % 2 ≠ b % 2) ∧
+    (∀ a b, [a, b] ∈ cyclicEdges (famOrder m 0) → (a + 1 = b ∨ b + 1 = a) → min a b % 2 = 1) ∧
+    (∀ i, 2 * i + 2 ≤ 12 * m + 16 →
+      [2 * i + 1, 2 * i + 2] ∈ cyclicEdges (famOrder m 0) ∨
+        [2 * i + 2, 2 * i + 1] ∈ cyclicEdges (famOrder m 0)) := by
+  rw [cyclicEdges_famOrder]
+  have hok := famEdges_ok m 0 0 rfl rfl (by omega)
+  refine ⟨fun a b h => (hok a b h).1, fun a b h hc => ?_, fun i hi => famEdges_cover m 0 0 i rfl
+    (by omega) (by omega)⟩
+  have := hok a b h
+  unfold EdgeOk at this
+  rcases hc with hc | hc
+  · rw [Nat.min_eq_left (by omega)]
+    exact this.2.1 hc
+  · rw [Nat.min_eq_right (by omega)]
+    exact this.2.2 hc
+
+/-! ## Part of the promises: the two pages of the numerical chords -/
+
+/-- `x` lies strictly between the positions `p` and `q`. -/
+def Between (p q x : Nat) : Prop := min p q < x ∧ x < max p q
+
+instance (p q x : Nat) : Decidable (Between p q x) := by unfold Between; infer_instance
+
+/-- The chords with endpoint positions `{p, q}` and `{r, s}` interlace. -/
+def Crosses (p q r s : Nat) : Prop := ¬ (Between p q r ↔ Between p q s)
+
+instance (p q r s : Nat) : Decidable (Crosses p q r s) := by unfold Crosses; infer_instance
+
+theorem crosses_shift (p q r s c : Nat) :
+    Crosses (p + c) (q + c) (r + c) (s + c) ↔ Crosses p q r s := by
+  unfold Crosses Between
+  simp only [Nat.min_def, Nat.max_def]
+  split <;> split <;> omega
+
+theorem not_crosses_of_low (p q r s c : Nat) (hp : p < c) (hq : q < c) (hr : c ≤ r) (hs : c ≤ s) :
+    ¬ Crosses p q r s := by
+  unfold Crosses Between
+  simp only [Nat.min_def, Nat.max_def]
+  split <;> omega
+
+theorem not_crosses_of_high (p q r s c : Nat) (hp : c ≤ p) (hq : c ≤ q) (hr : r < c) (hs : s < c) :
+    ¬ Crosses p q r s := by
+  unfold Crosses Between
+  simp only [Nat.min_def, Nat.max_def]
+  split <;> omega
+
+theorem idxOf_shift (l : List Nat) (u o : Nat) : (l.map (· + o)).idxOf (u + o) = l.idxOf u := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    simp only [List.map_cons, List.idxOf_cons, ih]
+    by_cases h : x = u
+    · subst h
+      simp
+    · have h' : ¬ x + o = u + o := by omega
+      simp only [beq_iff_eq, h, h', ↓reduceIte]
+
+theorem mem_B_shift (v o : Nat) : v ∈ pathB.map (· + o) ↔ o ≤ v ∧ v < o + 12 := by
+  have hB : ∀ x, x ∈ pathB ↔ x < 12 := fun x => by
+    rw [(show pathB.Perm (List.range 12) by decide).mem_iff, List.mem_range]
+  constructor
+  · intro h
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
+    have := (hB x).1 hx
+    omega
+  · intro h
+    exact List.mem_map.2 ⟨v - o, (hB _).2 (by omega), by omega⟩
+
+theorem pos_H (o u : Nat) : (famOrder 0 o).idxOf (u + o) = pathH.idxOf u := by
+  simp only [famOrder]
+  exact idxOf_shift pathH u o
+
+theorem pos_B (m o u : Nat) (hu : u < 12) : (famOrder (m + 1) o).idxOf (u + o) = pathB.idxOf u := by
+  simp only [famOrder]
+  have hm : u + o ∈ pathB.map (· + o) := (mem_B_shift _ _).2 (by omega)
+  simp only [List.idxOf_append, hm, ↓reduceIte, idxOf_shift]
+
+theorem pos_rest (m o v : Nat) (hv : o + 12 ≤ v) :
+    (famOrder (m + 1) o).idxOf v = (famOrder m (o + 12)).idxOf v + 12 := by
+  simp only [famOrder]
+  have hm : v ∉ pathB.map (· + o) := fun h => by have := (mem_B_shift _ _).1 h; omega
+  rw [List.idxOf_append]
+  simp only [hm, ↓reduceIte, List.length_map]
+  rfl
+
+theorem pos_rest_ge (m o v : Nat) (hv : o + 12 ≤ v) : 12 ≤ (famOrder (m + 1) o).idxOf v := by
+  rw [pos_rest m o v hv]
+  omega
+
+theorem pos_B_lt (m o u : Nat) (hu : u < 12) : (famOrder (m + 1) o).idxOf (u + o) < 12 := by
+  rw [pos_B m o u hu]
+  have hB : u ∈ pathB := by
+    rw [(show pathB.Perm (List.range 12) by decide).mem_iff, List.mem_range]
+    exact hu
+  exact List.idxOf_lt_length_of_mem hB
+
+/-- Two numerical chords `(2i, 2i+1)` and `(2j, 2j+1)` of the blocks from the offset `o` on the
+same page `i mod 2` do not interlace in the order of the cycle. -/
+theorem famPages (m : Nat) : ∀ (o : Nat), o % 4 = 0 → ∀ i j, o ≤ 2 * i → o ≤ 2 * j →
+    2 * i + 1 < o + 12 * m + 18 → 2 * j + 1 < o + 12 * m + 18 → i ≠ j → i % 2 = j % 2 →
+    ¬ Crosses ((famOrder m o).idxOf (2 * i)) ((famOrder m o).idxOf (2 * i + 1))
+      ((famOrder m o).idxOf (2 * j)) ((famOrder m o).idxOf (2 * j + 1)) := by
+  induction m with
+  | zero =>
+    intro o ho i j hi hj hi' hj' hij hp
+    have hall : ∀ a, a < 9 → ∀ b, b < 9 → a ≠ b → a % 2 = b % 2 →
+        ¬ Crosses (pathH.idxOf (2 * a)) (pathH.idxOf (2 * a + 1)) (pathH.idxOf (2 * b))
+          (pathH.idxOf (2 * b + 1)) := by decide
+    obtain ⟨a, rfl⟩ : ∃ a, i = a + o / 2 := ⟨i - o / 2, by omega⟩
+    obtain ⟨b, rfl⟩ : ∃ b, j = b + o / 2 := ⟨j - o / 2, by omega⟩
+    rw [show 2 * (a + o / 2) + 1 = 2 * a + 1 + o by omega, show 2 * (a + o / 2) = 2 * a + o by omega,
+      show 2 * (b + o / 2) + 1 = 2 * b + 1 + o by omega, show 2 * (b + o / 2) = 2 * b + o by omega,
+      pos_H, pos_H, pos_H, pos_H]
+    exact hall a (by omega) b (by omega) (by omega) (by omega)
+  | succ m ih =>
+    intro o ho i j hi hj hi' hj' hij hp
+    have hall : ∀ a, a < 6 → ∀ b, b < 6 → a ≠ b → a % 2 = b % 2 →
+        ¬ Crosses (pathB.idxOf (2 * a)) (pathB.idxOf (2 * a + 1)) (pathB.idxOf (2 * b))
+          (pathB.idxOf (2 * b + 1)) := by decide
+    by_cases hiB : 2 * i + 1 < o + 12 <;> by_cases hjB : 2 * j + 1 < o + 12
+    · obtain ⟨a, rfl⟩ : ∃ a, i = a + o / 2 := ⟨i - o / 2, by omega⟩
+      obtain ⟨b, rfl⟩ : ∃ b, j = b + o / 2 := ⟨j - o / 2, by omega⟩
+      rw [show 2 * (a + o / 2) + 1 = 2 * a + 1 + o by omega,
+        show 2 * (a + o / 2) = 2 * a + o by omega,
+        show 2 * (b + o / 2) + 1 = 2 * b + 1 + o by omega,
+        show 2 * (b + o / 2) = 2 * b + o by omega,
+        pos_B m o _ (by omega), pos_B m o _ (by omega), pos_B m o _ (by omega),
+        pos_B m o _ (by omega)]
+      exact hall a (by omega) b (by omega) (by omega) (by omega)
+    · apply not_crosses_of_low _ _ _ _ 12
+      · rw [show 2 * i = (2 * i - o) + o by omega]
+        exact pos_B_lt m o _ (by omega)
+      · rw [show 2 * i + 1 = (2 * i + 1 - o) + o by omega]
+        exact pos_B_lt m o _ (by omega)
+      · exact pos_rest_ge m o _ (by omega)
+      · exact pos_rest_ge m o _ (by omega)
+    · apply not_crosses_of_high _ _ _ _ 12
+      · exact pos_rest_ge m o _ (by omega)
+      · exact pos_rest_ge m o _ (by omega)
+      · rw [show 2 * j = (2 * j - o) + o by omega]
+        exact pos_B_lt m o _ (by omega)
+      · rw [show 2 * j + 1 = (2 * j + 1 - o) + o by omega]
+        exact pos_B_lt m o _ (by omega)
+    · rw [pos_rest m o _ (by omega), pos_rest m o _ (by omega), pos_rest m o _ (by omega),
+        pos_rest m o _ (by omega), crosses_shift]
+      exact ih (o + 12) (by omega) i j (by omega) (by omega) (by omega) (by omega) hij hp
+
+/-- **Two pages for the numerical chords.** Number the positions of the cycle from column `0`.
+The numerical edges `(2i, 2i+1)`, `i < N/2`, are not edges of the cycle (`family_union`), and two
+of them on the same page `i mod 2` never interlace. So the cycle together with the numerical path
+is a Hamiltonian cycle with two classes of pairwise non-interlacing chords. -/
+theorem family_pages (m : Nat) : ∀ i j, i < 6 * m + 9 → j < 6 * m + 9 → i ≠ j → i % 2 = j % 2 →
+    ¬ Crosses ((famOrder m 0).idxOf (2 * i)) ((famOrder m 0).idxOf (2 * i + 1))
+      ((famOrder m 0).idxOf (2 * j)) ((famOrder m 0).idxOf (2 * j + 1)) := by
+  intro i j hi hj hij hp
+  exact famPages m 0 rfl i j (by omega) (by omega) (by omega) (by omega) hij hp
+
+theorem chords_not_common (m i : Nat) :
+    [2 * i, 2 * i + 1] ∉ cyclicEdges (famOrder m 0) ∧ [2 * i + 1, 2 * i] ∉ cyclicEdges (famOrder m 0) := by
+  have h := (family_union m).2.1
+  constructor
+  · intro hm
+    have := h _ _ hm (Or.inl rfl)
+    rw [Nat.min_eq_left (by omega)] at this
+    omega
+  · intro hm
+    have := h _ _ hm (Or.inr rfl)
+    rw [Nat.min_eq_right (by omega)] at this
+    omega
 
 end OpenNotebook.PinFamily

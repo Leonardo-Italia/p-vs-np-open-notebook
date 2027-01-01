@@ -703,7 +703,37 @@ run_cmd do
     ``OpenNotebook.PinFamily.LC_iff,
     ``OpenNotebook.PinFamily.family_witnesses,
     ``OpenNotebook.PinFamily.family_choice,
-    ``OpenNotebook.PinFamily.choice_labels
+    ``OpenNotebook.PinFamily.choice_labels,
+    ``OpenNotebook.PinFamily.famOrder_perm,
+    ``OpenNotebook.PinFamily.length_famOrder,
+    ``OpenNotebook.PinFamily.pathWeightsTo_shift,
+    ``OpenNotebook.PinFamily.famWeights_le,
+    ``OpenNotebook.PinFamily.TT_ge,
+    ``OpenNotebook.PinFamily.family_weights,
+    ``OpenNotebook.PinFamily.pathEdgesTo_append,
+    ``OpenNotebook.PinFamily.pathEdgesTo_shift,
+    ``OpenNotebook.PinFamily.mem_shift,
+    ``OpenNotebook.PinFamily.shift_mem,
+    ``OpenNotebook.PinFamily.edgeOk_shift,
+    ``OpenNotebook.PinFamily.pathEdgesTo_H,
+    ``OpenNotebook.PinFamily.pathEdgesTo_succ,
+    ``OpenNotebook.PinFamily.famEdges_ok,
+    ``OpenNotebook.PinFamily.famEdges_cover,
+    ``OpenNotebook.PinFamily.cyclicEdges_famOrder,
+    ``OpenNotebook.PinFamily.family_union,
+    ``OpenNotebook.PinFamily.crosses_shift,
+    ``OpenNotebook.PinFamily.not_crosses_of_low,
+    ``OpenNotebook.PinFamily.not_crosses_of_high,
+    ``OpenNotebook.PinFamily.idxOf_shift,
+    ``OpenNotebook.PinFamily.mem_B_shift,
+    ``OpenNotebook.PinFamily.pos_H,
+    ``OpenNotebook.PinFamily.pos_B,
+    ``OpenNotebook.PinFamily.pos_rest,
+    ``OpenNotebook.PinFamily.pos_rest_ge,
+    ``OpenNotebook.PinFamily.pos_B_lt,
+    ``OpenNotebook.PinFamily.famPages,
+    ``OpenNotebook.PinFamily.family_pages,
+    ``OpenNotebook.PinFamily.chords_not_common
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1335,3 +1365,33 @@ run_cmd do
 #print axioms OpenNotebook.PinFamily.family_witnesses
 #print axioms OpenNotebook.PinFamily.family_choice
 #print axioms OpenNotebook.PinFamily.choice_labels
+#print axioms OpenNotebook.PinFamily.famOrder_perm
+#print axioms OpenNotebook.PinFamily.length_famOrder
+#print axioms OpenNotebook.PinFamily.pathWeightsTo_shift
+#print axioms OpenNotebook.PinFamily.famWeights_le
+#print axioms OpenNotebook.PinFamily.TT_ge
+#print axioms OpenNotebook.PinFamily.family_weights
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_append
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_shift
+#print axioms OpenNotebook.PinFamily.mem_shift
+#print axioms OpenNotebook.PinFamily.shift_mem
+#print axioms OpenNotebook.PinFamily.edgeOk_shift
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_H
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_succ
+#print axioms OpenNotebook.PinFamily.famEdges_ok
+#print axioms OpenNotebook.PinFamily.famEdges_cover
+#print axioms OpenNotebook.PinFamily.cyclicEdges_famOrder
+#print axioms OpenNotebook.PinFamily.family_union
+#print axioms OpenNotebook.PinFamily.crosses_shift
+#print axioms OpenNotebook.PinFamily.not_crosses_of_low
+#print axioms OpenNotebook.PinFamily.not_crosses_of_high
+#print axioms OpenNotebook.PinFamily.idxOf_shift
+#print axioms OpenNotebook.PinFamily.mem_B_shift
+#print axioms OpenNotebook.PinFamily.pos_H
+#print axioms OpenNotebook.PinFamily.pos_B
+#print axioms OpenNotebook.PinFamily.pos_rest
+#print axioms OpenNotebook.PinFamily.pos_rest_ge
+#print axioms OpenNotebook.PinFamily.pos_B_lt
+#print axioms OpenNotebook.PinFamily.famPages
+#print axioms OpenNotebook.PinFamily.family_pages
+#print axioms OpenNotebook.PinFamily.chords_not_common
