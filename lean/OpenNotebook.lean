@@ -77,6 +77,7 @@ import OpenNotebook.CapacityBounds
 import OpenNotebook.SubcubicCycle
 import OpenNotebook.SignedWindowStructure
 import OpenNotebook.SharpCut
+import OpenNotebook.OccurrenceNormalization
 import Lean
 
 set_option autoImplicit false
@@ -879,7 +880,25 @@ run_cmd do
     ``OpenNotebook.SharpCut.left_side,
     ``OpenNotebook.SharpCut.right_side,
     ``OpenNotebook.SharpCut.pcount_succ,
-    ``OpenNotebook.SharpCut.residue_counts_pairs
+    ``OpenNotebook.SharpCut.residue_counts_pairs,
+    ``OpenNotebook.OccurrenceNormalization.pin_iff,
+    ``OpenNotebook.OccurrenceNormalization.link_iff,
+    ``OpenNotebook.OccurrenceNormalization.link_iff_local,
+    ``OpenNotebook.OccurrenceNormalization.link_extension_counts,
+    ``OpenNotebook.OccurrenceNormalization.occurs_iff,
+    ``OpenNotebook.OccurrenceNormalization.copies_eq,
+    ``OpenNotebook.OccurrenceNormalization.normalize_sound,
+    ``OpenNotebook.OccurrenceNormalization.normalize_complete,
+    ``OpenNotebook.OccurrenceNormalization.restrict_ext,
+    ``OpenNotebook.OccurrenceNormalization.ext_restrict,
+    ``OpenNotebook.OccurrenceNormalization.normalize_parsimonious,
+    ``OpenNotebook.OccurrenceNormalization.normalize_distinct,
+    ``OpenNotebook.OccurrenceNormalization.normalize_length,
+    ``OpenNotebook.OccurrenceNormalization.links_length_le,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize_le,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize_pos,
+    ``OpenNotebook.OccurrenceNormalization.normalize_range
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1679,3 +1698,21 @@ run_cmd do
 #print axioms OpenNotebook.SharpCut.right_side
 #print axioms OpenNotebook.SharpCut.pcount_succ
 #print axioms OpenNotebook.SharpCut.residue_counts_pairs
+#print axioms OpenNotebook.OccurrenceNormalization.pin_iff
+#print axioms OpenNotebook.OccurrenceNormalization.link_iff
+#print axioms OpenNotebook.OccurrenceNormalization.link_iff_local
+#print axioms OpenNotebook.OccurrenceNormalization.link_extension_counts
+#print axioms OpenNotebook.OccurrenceNormalization.occurs_iff
+#print axioms OpenNotebook.OccurrenceNormalization.copies_eq
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_sound
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_complete
+#print axioms OpenNotebook.OccurrenceNormalization.restrict_ext
+#print axioms OpenNotebook.OccurrenceNormalization.ext_restrict
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_parsimonious
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_distinct
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_length
+#print axioms OpenNotebook.OccurrenceNormalization.links_length_le
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_le
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_pos
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_range
