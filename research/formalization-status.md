@@ -1,0 +1,33 @@
+# Formalization status
+
+This page records, note by note, which statements are verified in Lean and which are still proofs in prose, finite checks, conjectures or open questions. It is updated with every change to the Lean library. A statement counts as **verified** only if its Lean theorem builds with `lake build` in [`lean/`](../lean) and passes the axiom audit in [`OpenNotebook.lean`](../lean/OpenNotebook.lean), which allows only `propext`, `Classical.choice` and `Quot.sound`. No verified theorem uses `sorry`, `admit`, `native_decide` or an added axiom.
+
+Status labels:
+
+- **Verified**: every numbered statement of the note has a Lean theorem with the same content.
+- **Partial**: some statements are verified; the rest are listed.
+- **Prose**: proofs and finite checks exist in the note, but none of its statements is formalized yet.
+- **Open**: the note itself states that the question is unresolved. Lean cannot verify these.
+
+| Note | Status | Verified in Lean | Not yet formalized |
+|---|---|---|---|
+| [01](01-alternating-target.md) | Partial | Parsimonious Exact-One compiler: assignment/solution bijection, emitted cycle, connectors, encoding-size and lookup-cost bounds ([coverage](01-alternating-target.md#lean-coverage)) | Compiler running time; sparse 4-CNF encoding; sections on source incidence, decision frontiers, deficiency slack and matching signatures |
+| [02](02-counting-and-parameters.md) | Prose | — | Carry enumeration, witness-capacity trade-off, interval contraction, W[1] and #W[1] classifications, ETH bounds |
+| [03](03-matchgate-representations.md) | Prose | — | Matchgate identities and rank certificates |
+| [04](04-fixed-weights-and-proofs.md) | Partial | Tseitin refutation ⇔ partition tree at each fixed budget (with the published tree-or-tangle dichotomy as a hypothesis), cut-function properties, carry window identities, local moment, shifted-square and deficit lemmas ([coverage](04-fixed-weights-and-proofs.md#lean-coverage)) | Assembly of the weighted instance and of the pseudoexpectations, Boolean duality, end-to-end degree bounds, cutting planes |
+| [05](05-local-constraint-arity.md) | Verified | Lemma 1, Theorem 2 (upper bound, sharp six-column cycle, minimality of six), Corollary 3 (necessity and sufficiency), Theorem 4 (bounds $2p$ and $3p$ and their attainment) ([coverage](05-local-constraint-arity.md#lean-coverage)) | The remark on interior triples in the appendix's threshold model |
+| [06](06-run-cutwidth.md)–[39](39-parity-sketches.md) | Prose | — | All statements |
+| [Appendix](technical-appendix.tex) | Prose | — | All sections, including the threshold-model lemma and cycle-count proposition |
+
+## Corrections found during formalization
+
+None so far. The Lean statements of Note 05 are slightly more general than the text: degree functions may take any natural value and cycles may have length one or two. The text's model already restricts degrees to $\{0,1,2\}$, so no argument in the note needs to change.
+
+## Reproducing the checks
+
+```sh
+cd lean
+lake build
+```
+
+The build prints `#print axioms` for every audited theorem and fails on any other axiom. The finite checks run separately with `python verify.py` from the repository root.

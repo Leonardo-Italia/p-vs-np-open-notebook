@@ -17,6 +17,12 @@ import OpenNotebook.MomentLemmas
 import OpenNotebook.TangleXor
 import OpenNotebook.TseitinCuts
 import OpenNotebook.TseitinIdentity
+import OpenNotebook.IsolatedModel
+import OpenNotebook.CubeDegree
+import OpenNotebook.IsolatedBounds
+import OpenNotebook.IsolatedGadgets
+import OpenNotebook.IsolatedMinimality
+import OpenNotebook.IsolatedTriples
 import Lean
 
 set_option autoImplicit false
@@ -212,7 +218,43 @@ run_cmd do
     ``OpenNotebook.otherOccurrenceTrace_cost,
     ``OpenNotebook.otherOccurrenceTrace_all_variables,
     ``OpenNotebook.firstReadCells_find,
-    ``OpenNotebook.firstOccurrence_readCells_exact
+    ``OpenNotebook.firstOccurrence_readCells_exact,
+    ``OpenNotebook.pathSelection_iff_edges,
+    ``OpenNotebook.pathEdges_unique,
+    ``OpenNotebook.cycleSelection_rotate,
+    ``OpenNotebook.cycleSelection_ones_iff,
+    ``OpenNotebook.pathCheck_iff,
+    ``OpenNotebook.cycleEdges_existsUnique,
+    ``OpenNotebook.LowDegree.mul,
+    ``OpenNotebook.LowDegree.mixedDiff_eq_zero,
+    ``OpenNotebook.mixedDiff_eq_top,
+    ``OpenNotebook.LowDegree.top_eq_zero,
+    ``OpenNotebook.LowDegree.top_even,
+    ``OpenNotebook.pathPenalty_eq_zero_iff,
+    ``OpenNotebook.pathPenalty_lowDegree,
+    ``OpenNotebook.totalDegree_lowDegree,
+    ``OpenNotebook.path_isolation_cube,
+    ``OpenNotebook.cycle_isolation_cube,
+    ``OpenNotebook.cycles_isolation_cube,
+    ``OpenNotebook.path_forbidden_tuple_le,
+    ``OpenNotebook.cycles_forbidden_tuple_le,
+    ``OpenNotebook.path_forbidden_tuple_le_two,
+    ``OpenNotebook.cycles_forbidden_tuple_le_three,
+    ``OpenNotebook.transferProduct_entry,
+    ``OpenNotebook.trace_transferProduct,
+    ``OpenNotebook.twoChoicePath_table,
+    ``OpenNotebook.sixCycle_table,
+    ``OpenNotebook.sixCycle_transfers,
+    ``OpenNotebook.sixCycleColumns_unique,
+    ``OpenNotebook.groupCoordinates_complete,
+    ``OpenNotebook.grouped_sixCycle,
+    ``OpenNotebook.grouped_twoChoicePath,
+    ``OpenNotebook.three_choice_sixCycle,
+    ``OpenNotebook.two_choice_path,
+    ``OpenNotebook.sixCycle_minimal,
+    ``OpenNotebook.triples_final,
+    ``OpenNotebook.triples_need_cycles,
+    ``OpenNotebook.tripleCycles_realize
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -405,3 +447,39 @@ run_cmd do
 #print axioms OpenNotebook.otherOccurrenceTrace_all_variables
 #print axioms OpenNotebook.firstReadCells_find
 #print axioms OpenNotebook.firstOccurrence_readCells_exact
+#print axioms OpenNotebook.pathSelection_iff_edges
+#print axioms OpenNotebook.pathEdges_unique
+#print axioms OpenNotebook.cycleSelection_rotate
+#print axioms OpenNotebook.cycleSelection_ones_iff
+#print axioms OpenNotebook.pathCheck_iff
+#print axioms OpenNotebook.cycleEdges_existsUnique
+#print axioms OpenNotebook.LowDegree.mul
+#print axioms OpenNotebook.LowDegree.mixedDiff_eq_zero
+#print axioms OpenNotebook.mixedDiff_eq_top
+#print axioms OpenNotebook.LowDegree.top_eq_zero
+#print axioms OpenNotebook.LowDegree.top_even
+#print axioms OpenNotebook.pathPenalty_eq_zero_iff
+#print axioms OpenNotebook.pathPenalty_lowDegree
+#print axioms OpenNotebook.totalDegree_lowDegree
+#print axioms OpenNotebook.path_isolation_cube
+#print axioms OpenNotebook.cycle_isolation_cube
+#print axioms OpenNotebook.cycles_isolation_cube
+#print axioms OpenNotebook.path_forbidden_tuple_le
+#print axioms OpenNotebook.cycles_forbidden_tuple_le
+#print axioms OpenNotebook.path_forbidden_tuple_le_two
+#print axioms OpenNotebook.cycles_forbidden_tuple_le_three
+#print axioms OpenNotebook.transferProduct_entry
+#print axioms OpenNotebook.trace_transferProduct
+#print axioms OpenNotebook.twoChoicePath_table
+#print axioms OpenNotebook.sixCycle_table
+#print axioms OpenNotebook.sixCycle_transfers
+#print axioms OpenNotebook.sixCycleColumns_unique
+#print axioms OpenNotebook.groupCoordinates_complete
+#print axioms OpenNotebook.grouped_sixCycle
+#print axioms OpenNotebook.grouped_twoChoicePath
+#print axioms OpenNotebook.three_choice_sixCycle
+#print axioms OpenNotebook.two_choice_path
+#print axioms OpenNotebook.sixCycle_minimal
+#print axioms OpenNotebook.triples_final
+#print axioms OpenNotebook.triples_need_cycles
+#print axioms OpenNotebook.tripleCycles_realize
