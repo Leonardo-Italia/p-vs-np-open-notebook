@@ -36,6 +36,8 @@ import OpenNotebook.BipartiteBlocks
 import OpenNotebook.CrossoverBlocks
 import OpenNotebook.SubcubicBlock
 import OpenNotebook.LocalMinima
+import OpenNotebook.RunCutwidth
+import OpenNotebook.DegreeBalance
 import Lean
 
 set_option autoImplicit false
@@ -351,7 +353,14 @@ run_cmd do
     ``OpenNotebook.LocalMinima.countP_le_of_inj,
     ``OpenNotebook.LocalMinima.countP_cycleSum_eq,
     ``OpenNotebook.LocalMinima.sharp_family,
-    ``OpenNotebook.LocalMinima.sharp_block_weights
+    ``OpenNotebook.LocalMinima.sharp_block_weights,
+    ``OpenNotebook.RunCutwidth.family_cut,
+    ``OpenNotebook.RunCutwidth.family_width,
+    ``OpenNotebook.DegreeBalance.degree_balance,
+    ``OpenNotebook.DegreeBalance.zero_run_monotone,
+    ``OpenNotebook.DegreeBalance.one_run_monotone,
+    ``OpenNotebook.DegreeBalance.feasible_last,
+    ``OpenNotebook.DegreeBalance.feasible_required_le
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -664,3 +673,10 @@ run_cmd do
 #print axioms OpenNotebook.LocalMinima.countP_cycleSum_eq
 #print axioms OpenNotebook.LocalMinima.sharp_family
 #print axioms OpenNotebook.LocalMinima.sharp_block_weights
+#print axioms OpenNotebook.RunCutwidth.family_cut
+#print axioms OpenNotebook.RunCutwidth.family_width
+#print axioms OpenNotebook.DegreeBalance.degree_balance
+#print axioms OpenNotebook.DegreeBalance.zero_run_monotone
+#print axioms OpenNotebook.DegreeBalance.one_run_monotone
+#print axioms OpenNotebook.DegreeBalance.feasible_last
+#print axioms OpenNotebook.DegreeBalance.feasible_required_le
