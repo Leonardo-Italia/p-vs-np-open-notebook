@@ -726,9 +726,20 @@ pins with odd fibers are closed under \(x_1+x_2+x_3\). Hence
 `three_point`: no such system has odd fibers exactly at
 \(01,10,00\). With `pinCount_B`, which counts the witnesses of
 \(B\) closed alone by their bits at the columns \(2,4\),
-`no_linear_B` excludes a linear description of \(B\). The concatenation of the
-blocks into one cycle, the formula for \(f\) and the rank bounds are
-not formalized.
+`no_linear_B` excludes a linear description of \(B\).
+[TripleObstruction](../lean/OpenNotebook/TripleObstruction.lean)
+verifies the finite parts of Theorem 3. `accepted_count` counts the
+157 accepted inputs of the prescribed table, with 64 forbidden among
+the 220 triples (`forbidden_count`). `G_count` shows that
+\(G_{i,j}\) tests for at least \(j\) ones and `accept_eq` that
+the acceptance gate computes the table. `no_directions` proves the
+final count: directions at the centers that differ on every permitted
+triple cannot agree at some center of every forbidden triple, since
+each center covers at most four of the 64. The directions take values
+in an arbitrary type. The reduction from the Pfaffian to these
+directions is not formalized. The concatenation of the
+blocks into one cycle, the formula for \(f\), the rank bounds of
+Theorem 2 and the Pfaffian identities of Theorem 3 are not formalized.
 
 Not formalized: the unrolling of a polynomial-time predicate into a
 circuit, which needs a model of computation, the cited source steps of

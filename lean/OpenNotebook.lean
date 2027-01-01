@@ -67,6 +67,7 @@ import OpenNotebook.CircuitCnf
 import OpenNotebook.GuardedRows
 import OpenNotebook.PinBlocks
 import OpenNotebook.OddFibers
+import OpenNotebook.TripleObstruction
 import Lean
 
 set_option autoImplicit false
@@ -688,7 +689,12 @@ run_cmd do
     ``OpenNotebook.OddFibers.kernel_pow_two,
     ``OpenNotebook.OddFibers.three_point,
     ``OpenNotebook.OddFibers.pinCount_B,
-    ``OpenNotebook.OddFibers.no_linear_B
+    ``OpenNotebook.OddFibers.no_linear_B,
+    ``OpenNotebook.TripleObstruction.accepted_count,
+    ``OpenNotebook.TripleObstruction.forbidden_count,
+    ``OpenNotebook.TripleObstruction.G_count,
+    ``OpenNotebook.TripleObstruction.accept_eq,
+    ``OpenNotebook.TripleObstruction.no_directions
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1307,3 +1313,8 @@ run_cmd do
 #print axioms OpenNotebook.OddFibers.three_point
 #print axioms OpenNotebook.OddFibers.pinCount_B
 #print axioms OpenNotebook.OddFibers.no_linear_B
+#print axioms OpenNotebook.TripleObstruction.accepted_count
+#print axioms OpenNotebook.TripleObstruction.forbidden_count
+#print axioms OpenNotebook.TripleObstruction.G_count
+#print axioms OpenNotebook.TripleObstruction.accept_eq
+#print axioms OpenNotebook.TripleObstruction.no_directions
