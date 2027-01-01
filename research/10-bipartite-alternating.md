@@ -53,7 +53,9 @@ If both bits are to be independently transmitted or inverted, this forces both t
 - `block_congruence` proves the displayed congruence for any path alternating in parity, with $2^j\bmod3$ in place of $(-1)^j$. `transmission_forced` proves that if every carry and every terminal bit is transmitted with a fixed inversion pattern, both are preserved at even length and both are inverted at odd length. `preserved_length` proves $n\equiv0\pmod6$ for an even block accepting the all-zero boundary setting.
 - `localTarget_even` proves $T_M=2(2^M-1)/3$ for even $M$, `top_weight_lt_target` proves $2^{M-1}+2^{M-3}<T_M$ for even $M\ge6$, and `output_width` checks the width formula and the bound $26m-12$ when the number of residual cycles satisfies $1\le k\le m$.
 
-Not formalized: the bipartite core and its perfect matching, the insertion of pins and swaps into the selection cycles, the composition of block tables into the bijection, the simplicity and distinctness of the output weights, and the hardness and membership claims.
+- `note10_pin_insert` ([InsertionChains](../lean/OpenNotebook/InsertionChains.lean)) applies the insertion theorem of [Note 09](09-planar-alternating.md#lean-coverage) to the pin: inserting it at a numerical gap and into one selection edge keeps exactly the old solutions with zero carry across that gap. `pinPath_block` restates the pin table in the block model of that theorem.
+
+Not formalized: the bipartite core and its perfect matching; the swap insertions and the joining of the residual cycles; the combination of several pins and swaps; the assembly of the block tables into the bijection; the simplicity and distinctness of the output weights; and the hardness and membership claims.
 
 ## Checks
 

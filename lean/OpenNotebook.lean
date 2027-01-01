@@ -40,6 +40,9 @@ import OpenNotebook.RunCutwidth
 import OpenNotebook.DegreeBalance
 import OpenNotebook.MatchgateColumn
 import OpenNotebook.IntervalExample
+import OpenNotebook.Instances
+import OpenNotebook.BlockInsertion
+import OpenNotebook.InsertionChains
 import Lean
 
 set_option autoImplicit false
@@ -370,7 +373,32 @@ run_cmd do
     ``OpenNotebook.MatchgateColumn.table_eq,
     ``OpenNotebook.MatchgateColumn.identity_total,
     ``OpenNotebook.IntervalExample.zigzag_cut,
-    ``OpenNotebook.IntervalExample.zigzag_prefix
+    ``OpenNotebook.IntervalExample.zigzag_prefix,
+    ``OpenNotebook.Instances.numSubsets_perm,
+    ``OpenNotebook.Instances.solutionCount_perm,
+    ``OpenNotebook.Instances.binaryValue_append,
+    ``OpenNotebook.Instances.split_gap,
+    ``OpenNotebook.Instances.gap_carry_unique,
+    ``OpenNotebook.Instances.lowTotal_le,
+    ``OpenNotebook.Instances.core_count,
+    ``OpenNotebook.Instances.portSum_lt,
+    ``OpenNotebook.Instances.alternatingTarget_lt,
+    ``OpenNotebook.Instances.insert_count,
+    ``OpenNotebook.Instances.transparent_insert,
+    ``OpenNotebook.Instances.pin_insert,
+    ``OpenNotebook.Instances.path_ends_count,
+    ``OpenNotebook.Instances.insert_degree,
+    ``OpenNotebook.Instances.lowTotal_lt,
+    ``OpenNotebook.Instances.chain_count,
+    ``OpenNotebook.Instances.templates_perm,
+    ``OpenNotebook.Instances.transparent_templates,
+    ``OpenNotebook.Instances.pin_templates,
+    ``OpenNotebook.Instances.insertTarget_bits,
+    ``OpenNotebook.Instances.alternatingTarget_eq,
+    ``OpenNotebook.Instances.insert_alternating,
+    ``OpenNotebook.Instances.triangle_insert_check,
+    ``OpenNotebook.Instances.pinPath_block,
+    ``OpenNotebook.Instances.note10_pin_insert
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -698,3 +726,28 @@ run_cmd do
 #print axioms OpenNotebook.MatchgateColumn.identity_total
 #print axioms OpenNotebook.IntervalExample.zigzag_cut
 #print axioms OpenNotebook.IntervalExample.zigzag_prefix
+#print axioms OpenNotebook.Instances.numSubsets_perm
+#print axioms OpenNotebook.Instances.solutionCount_perm
+#print axioms OpenNotebook.Instances.binaryValue_append
+#print axioms OpenNotebook.Instances.split_gap
+#print axioms OpenNotebook.Instances.gap_carry_unique
+#print axioms OpenNotebook.Instances.lowTotal_le
+#print axioms OpenNotebook.Instances.core_count
+#print axioms OpenNotebook.Instances.portSum_lt
+#print axioms OpenNotebook.Instances.alternatingTarget_lt
+#print axioms OpenNotebook.Instances.insert_count
+#print axioms OpenNotebook.Instances.transparent_insert
+#print axioms OpenNotebook.Instances.pin_insert
+#print axioms OpenNotebook.Instances.path_ends_count
+#print axioms OpenNotebook.Instances.insert_degree
+#print axioms OpenNotebook.Instances.lowTotal_lt
+#print axioms OpenNotebook.Instances.chain_count
+#print axioms OpenNotebook.Instances.templates_perm
+#print axioms OpenNotebook.Instances.transparent_templates
+#print axioms OpenNotebook.Instances.pin_templates
+#print axioms OpenNotebook.Instances.insertTarget_bits
+#print axioms OpenNotebook.Instances.alternatingTarget_eq
+#print axioms OpenNotebook.Instances.insert_alternating
+#print axioms OpenNotebook.Instances.triangle_insert_check
+#print axioms OpenNotebook.Instances.pinPath_block
+#print axioms OpenNotebook.Instances.note10_pin_insert

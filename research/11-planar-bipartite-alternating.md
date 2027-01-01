@@ -46,7 +46,9 @@ Every old carry and selection value travels unchanged through its sequence of re
 
 [CrossoverBlocks](../lean/OpenNotebook/CrossoverBlocks.lean), with the block model described in [Note 09](09-planar-alternating.md#lean-coverage), proves that the eighteen-column crossing accepts in both phases exactly the settings with $c=d$ and $q_0=q_n$, each with one completion (`bipartiteCrossing_table`), and that the two straight pins do the same with carry $0$ and $1$ in phase $0$, complemented in phase $1$ (`bipartiteZeroPin_table`, `bipartiteOnePin_table`). `alternatingTarget_eighteen` gives $U=174762$, `bipartiteCrossing_words` checks the four displayed words, `bipartite_alternate` checks that the three paths alternate in index parity, and `suffixes_top_not_adjacent` checks that relative indices $10$ and $11$ are not adjacent in the final zero pin.
 
-Not formalized: the disk embeddings, the two-layer drawing and its composition with the bipartite compiler, the width formula, the bijection, and the conditional running-time boundary.
+By `transparent_templates` and `pin_templates` ([InsertionChains](../lean/OpenNotebook/InsertionChains.lean)), the insertion theorems of [Note 09](09-planar-alternating.md#lean-coverage) apply to these three blocks. Inserting the crossing preserves the count (`transparent_insert`, and `chain_count` for any sequence of crossings). Inserting a pin keeps exactly the solutions whose carry across its gap is the pinned value (`pin_insert`).
+
+Not formalized: the disk embeddings, the two-layer drawing and its composition with the bipartite compiler, the combination of pins at several gaps, the width formula, the bijection, and the conditional running-time boundary.
 
 ## Checks
 
