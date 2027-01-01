@@ -51,6 +51,7 @@ import OpenNotebook.SeparationFamily
 import OpenNotebook.SignedWindows
 import OpenNotebook.SignedWindowCounts
 import OpenNotebook.SignedWindowDeletions
+import OpenNotebook.SignedWindowZero
 import Lean
 
 set_option autoImplicit false
@@ -507,7 +508,18 @@ run_cmd do
     ``OpenNotebook.SignedWindows.deletion_feasible,
     ``OpenNotebook.SignedWindows.witness_diag,
     ``OpenNotebook.SignedWindows.deletion_table,
-    ``OpenNotebook.SignedWindows.return_paths
+    ``OpenNotebook.SignedWindows.return_paths,
+    ``OpenNotebook.SignedWindows.allowed_zero,
+    ``OpenNotebook.SignedWindows.sol_zeros,
+    ``OpenNotebook.SignedWindows.sol_ones,
+    ``OpenNotebook.SignedWindows.sol_oneZero,
+    ``OpenNotebook.SignedWindows.zero_table,
+    ``OpenNotebook.SignedWindows.zero_projection,
+    ``OpenNotebook.SignedWindows.solCount_trace,
+    ``OpenNotebook.SignedWindows.walks_three,
+    ``OpenNotebook.SignedWindows.zero_count,
+    ``OpenNotebook.SignedWindows.change_point,
+    ``OpenNotebook.SignedWindows.not_product
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -961,3 +973,14 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindows.witness_diag
 #print axioms OpenNotebook.SignedWindows.deletion_table
 #print axioms OpenNotebook.SignedWindows.return_paths
+#print axioms OpenNotebook.SignedWindows.allowed_zero
+#print axioms OpenNotebook.SignedWindows.sol_zeros
+#print axioms OpenNotebook.SignedWindows.sol_ones
+#print axioms OpenNotebook.SignedWindows.sol_oneZero
+#print axioms OpenNotebook.SignedWindows.zero_table
+#print axioms OpenNotebook.SignedWindows.zero_projection
+#print axioms OpenNotebook.SignedWindows.solCount_trace
+#print axioms OpenNotebook.SignedWindows.walks_three
+#print axioms OpenNotebook.SignedWindows.zero_count
+#print axioms OpenNotebook.SignedWindows.change_point
+#print axioms OpenNotebook.SignedWindows.not_product
