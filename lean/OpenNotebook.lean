@@ -47,6 +47,7 @@ import OpenNotebook.CarryTracking
 import OpenNotebook.ColumnReplacement
 import OpenNotebook.TwoPathInsertion
 import OpenNotebook.TreeCutwidth
+import OpenNotebook.SeparationFamily
 import Lean
 
 set_option autoImplicit false
@@ -453,7 +454,17 @@ run_cmd do
     ``OpenNotebook.RunTrees.binaryTree_linearWidth,
     ``OpenNotebook.RunTrees.cut_replicate,
     ``OpenNotebook.RunTrees.separation_linearWidth,
-    ``OpenNotebook.RunTrees.height_nine
+    ``OpenNotebook.RunTrees.height_nine,
+    ``OpenNotebook.RunTrees.subVerts_nodup,
+    ``OpenNotebook.RunTrees.snd_nodup,
+    ``OpenNotebook.RunTrees.cross_full,
+    ``OpenNotebook.RunTrees.cross_half,
+    ``OpenNotebook.RunTrees.cross_single,
+    ``OpenNotebook.RunTrees.cut_path_infix,
+    ``OpenNotebook.RunTrees.subtrees_group,
+    ``OpenNotebook.RunTrees.group_width,
+    ``OpenNotebook.RunTrees.singleton_cut,
+    ``OpenNotebook.RunTrees.separation
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -857,3 +868,13 @@ run_cmd do
 #print axioms OpenNotebook.RunTrees.cut_replicate
 #print axioms OpenNotebook.RunTrees.separation_linearWidth
 #print axioms OpenNotebook.RunTrees.height_nine
+#print axioms OpenNotebook.RunTrees.subVerts_nodup
+#print axioms OpenNotebook.RunTrees.snd_nodup
+#print axioms OpenNotebook.RunTrees.cross_full
+#print axioms OpenNotebook.RunTrees.cross_half
+#print axioms OpenNotebook.RunTrees.cross_single
+#print axioms OpenNotebook.RunTrees.cut_path_infix
+#print axioms OpenNotebook.RunTrees.subtrees_group
+#print axioms OpenNotebook.RunTrees.group_width
+#print axioms OpenNotebook.RunTrees.singleton_cut
+#print axioms OpenNotebook.RunTrees.separation
