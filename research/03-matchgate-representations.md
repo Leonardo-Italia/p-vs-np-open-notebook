@@ -1,6 +1,6 @@
 # Matchgate representations of the carry network
 
-**Working arguments.** This note defines the representation being studied and records its limits. The [technical drafts](technical-drafts.md) contain the expanded proofs and basis-change calculations. The executable checker verifies the explicit open-chain transformation and the rank inputs for the transformed triangle. Independent proof review is pending.
+**Working arguments.** This note defines the representation being studied and records its limits. The [technical drafts](technical-drafts.md) contain the expanded proofs and basis-change calculations. The executable checker verifies the explicit open-chain transformation and the rank inputs for the transformed triangle. The local transformation and the open-chain identities through three columns are also [verified in Lean](#lean-coverage). Independent proof review is pending.
 
 ## What is being represented
 
@@ -80,6 +80,12 @@ The family has an immediate subset solution selecting the weight three in each t
 ## Executable checks
 
 The [checker](../verify.py) verifies all 32 entries of the local transformation, the matchgate identities for both parity components through three columns, and the modular rank calculation for the transformed triangle. The rank-growth argument and the uniform single-port lower bound are proof arguments rather than conclusions of a finite search.
+
+## Lean coverage
+
+[MatchgateColumn](../lean/OpenNotebook/MatchgateColumn.lean) verifies the two finite statements of [Joint changes within a column](#joint-changes-within-a-column). It defines the exterior algebra on the four generators $a,x,y,d$ with the usual reordering signs. `exp_expansion` proves $(ax+xd)^2=0$, so $e^{ax+xd}=1+ax+xd$, and `product_expansion` computes $(1+y)(1+ax+xd)=1+y+ax+xd+axy-xyd$. `column_transform` proves that all $32$ entries of the column transformed by $A_t$ are the coefficients of $2(1+y)e^{ax+xd}$, with the outgoing carry flipped for $t=0$ and the incoming carry flipped for $t=1$. `open_chain_identities` checks the four-term matchgate identities for both parity components of the open chain, for every target word of one to three columns; `identity_total` counts these $67{,}648$ identities.
+
+Not formalized: the characterization of planar matchgates by these identities, the product formula for all lengths, the Majorana-span and Gaussian-rank bounds, the cut-rank arguments, the transformed equality signature and its modular rank certificate, and the later sections of this note.
 
 ## A single column in any planar port order
 

@@ -38,6 +38,7 @@ import OpenNotebook.SubcubicBlock
 import OpenNotebook.LocalMinima
 import OpenNotebook.RunCutwidth
 import OpenNotebook.DegreeBalance
+import OpenNotebook.MatchgateColumn
 import Lean
 
 set_option autoImplicit false
@@ -360,7 +361,13 @@ run_cmd do
     ``OpenNotebook.DegreeBalance.zero_run_monotone,
     ``OpenNotebook.DegreeBalance.one_run_monotone,
     ``OpenNotebook.DegreeBalance.feasible_last,
-    ``OpenNotebook.DegreeBalance.feasible_required_le
+    ``OpenNotebook.DegreeBalance.feasible_required_le,
+    ``OpenNotebook.MatchgateColumn.exp_expansion,
+    ``OpenNotebook.MatchgateColumn.product_expansion,
+    ``OpenNotebook.MatchgateColumn.column_transform,
+    ``OpenNotebook.MatchgateColumn.open_chain_identities,
+    ``OpenNotebook.MatchgateColumn.table_eq,
+    ``OpenNotebook.MatchgateColumn.identity_total
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -680,3 +687,9 @@ run_cmd do
 #print axioms OpenNotebook.DegreeBalance.one_run_monotone
 #print axioms OpenNotebook.DegreeBalance.feasible_last
 #print axioms OpenNotebook.DegreeBalance.feasible_required_le
+#print axioms OpenNotebook.MatchgateColumn.exp_expansion
+#print axioms OpenNotebook.MatchgateColumn.product_expansion
+#print axioms OpenNotebook.MatchgateColumn.column_transform
+#print axioms OpenNotebook.MatchgateColumn.open_chain_identities
+#print axioms OpenNotebook.MatchgateColumn.table_eq
+#print axioms OpenNotebook.MatchgateColumn.identity_total
