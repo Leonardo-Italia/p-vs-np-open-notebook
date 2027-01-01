@@ -218,6 +218,14 @@ algorithms. In particular a local transition graph can still be used
 for decision. No representation lower bound is claimed for the empty
 relation on the negative side.
 
+## Lean coverage
+
+[SignedWindows](../lean/OpenNotebook/SignedWindows.lean) verifies Section 3 and the last step of Section 4. A row `bm` is stored as its charge and its mask, with the bits of the mask read in the descending order of (1). The row matrix allows \(ab\to bc\) exactly when some binary \(z\) solves (1) with those three bits. `prod_iff` proves that an entry of a product of row matrices is true exactly when a bit sequence from the first pair state to the second satisfies every row in between, and `prefix_iff` specializes it to cyclic solutions with prescribed \(x_0,x_1,x_2\).
+
+`prod_AA`, `prod_AB` and `prod_DAC` check the products \(A^2=A\), \(AB=B\) and \(DAC=DC\), and `diag_B` the zero diagonal of \(B\). `negative_infeasible` proves that the negative control \(A^qB\) has no cyclic solution, for every \(q\). `positive_projection` proves that for every \(q\ge1\) the projection of the solutions of the positive control \(A^qC\) onto \((x_0,x_1,x_2,z_0)\) is exactly \(R=\{0000,0111,1011,1101,1110\}\), and `positive_feasible` that the positive control is feasible. `four_triples` checks all \(3^6=729\) digraphs on four vertices without loops or opposite pairs: at most two of the four triples are cyclic, which is the contradiction that ends Section 4.
+
+Not formalized: Sections 1 and 2 (the binary frontier, its width bound and the physical realization); the 30 deletion checks and the claim that the solution set is not a Cartesian product; the reduction from integral flows with hidden arcs to the digraph on the four designated arcs; the packet-lift counts and their closed form; and the physical controls.
+
 ## 5. Reproduction
 
 Run the checks from a clean checkout of the notebook with Python 3.10 or later and assertions enabled.
@@ -273,8 +281,9 @@ equal to \(R\) up to bit complements, including packet indices
 weights and passes exact packed integer addition. The layout test
 also checks the matching and recomputes two-page nesting directly
 on the final cycle. These counts describe finite checks, not a
-general witness-counting result. No Lean verification or resolution
-of P versus NP is claimed.
+general witness-counting result. Section 3 and the last step of
+Section 4 are [verified in Lean](#lean-coverage); the physical
+controls are not. No resolution of P versus NP is claimed.
 
 ### Counting packet lifts instead of only observable choices
 

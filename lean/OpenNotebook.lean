@@ -48,6 +48,7 @@ import OpenNotebook.ColumnReplacement
 import OpenNotebook.TwoPathInsertion
 import OpenNotebook.TreeCutwidth
 import OpenNotebook.SeparationFamily
+import OpenNotebook.SignedWindows
 import Lean
 
 set_option autoImplicit false
@@ -464,7 +465,19 @@ run_cmd do
     ``OpenNotebook.RunTrees.subtrees_group,
     ``OpenNotebook.RunTrees.group_width,
     ``OpenNotebook.RunTrees.singleton_cut,
-    ``OpenNotebook.RunTrees.separation
+    ``OpenNotebook.RunTrees.separation,
+    ``OpenNotebook.SignedWindows.prod_iff,
+    ``OpenNotebook.SignedWindows.prefix_iff,
+    ``OpenNotebook.SignedWindows.solution_diag,
+    ``OpenNotebook.SignedWindows.prod_AA,
+    ``OpenNotebook.SignedWindows.prod_AB,
+    ``OpenNotebook.SignedWindows.prod_DAC,
+    ``OpenNotebook.SignedWindows.diag_B,
+    ``OpenNotebook.SignedWindows.negative_infeasible,
+    ``OpenNotebook.SignedWindows.projR_table,
+    ``OpenNotebook.SignedWindows.positive_projection,
+    ``OpenNotebook.SignedWindows.positive_feasible,
+    ``OpenNotebook.SignedWindows.four_triples
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -878,3 +891,15 @@ run_cmd do
 #print axioms OpenNotebook.RunTrees.group_width
 #print axioms OpenNotebook.RunTrees.singleton_cut
 #print axioms OpenNotebook.RunTrees.separation
+#print axioms OpenNotebook.SignedWindows.prod_iff
+#print axioms OpenNotebook.SignedWindows.prefix_iff
+#print axioms OpenNotebook.SignedWindows.solution_diag
+#print axioms OpenNotebook.SignedWindows.prod_AA
+#print axioms OpenNotebook.SignedWindows.prod_AB
+#print axioms OpenNotebook.SignedWindows.prod_DAC
+#print axioms OpenNotebook.SignedWindows.diag_B
+#print axioms OpenNotebook.SignedWindows.negative_infeasible
+#print axioms OpenNotebook.SignedWindows.projR_table
+#print axioms OpenNotebook.SignedWindows.positive_projection
+#print axioms OpenNotebook.SignedWindows.positive_feasible
+#print axioms OpenNotebook.SignedWindows.four_triples
