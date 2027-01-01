@@ -91,14 +91,19 @@ def nid : NMat := fun s t => if s = t then 1 else 0
 
 def trace (M : NMat) : Nat := (states.map fun s => M s s).sum
 
-/-- A local weight of a row and three consecutive bits. -/
-abbrev Weight := Row → Bool → Bool → Bool → Nat
+instance : Inhabited Row := ⟨⟨0, 0⟩⟩
+
+/-- A local weight of a row and three consecutive bits. Rows are of any type `R`: the rows of the
+note, or rows that may be deleted. -/
+abbrev Weight (R : Type) := R → Bool → Bool → Bool → Nat
+
+variable {R : Type}
 
 /-- The weighted matrix of a row: the entry from `ab` to `bc` is the local weight. -/
-def wMat (w : Weight) (ρ : Row) : NMat := fun s t => if s.2 = t.1 then w ρ s.1 s.2 t.2 else 0
+def wMat (w : Weight R) (ρ : R) : NMat := fun s t => if s.2 = t.1 then w ρ s.1 s.2 t.2 else 0
 
 /-- The product of the weighted matrices, in row order. -/
-def wprod (w : Weight) : List Row → NMat
+def wprod (w : Weight R) : List R → NMat
   | [] => nid
   | ρ :: rest => nmul (wMat w ρ) (wprod w rest)
 
@@ -118,20 +123,20 @@ theorem nid_nmul (N : NMat) : nmul nid N = N := by
   obtain ⟨a, b⟩ := s
   cases a <;> cases b <;> simp [nmul, nid, states]
 
-theorem wprod_append (w : Weight) (l₁ l₂ : List Row) :
+theorem wprod_append (w : Weight R) (l₁ l₂ : List R) :
     wprod w (l₁ ++ l₂) = nmul (wprod w l₁) (wprod w l₂) := by
   induction l₁ with
   | nil => simp only [List.nil_append, wprod, nid_nmul]
   | cons ρ l ih => simp only [List.cons_append, wprod, ih, nmul_assoc]
 
-theorem nmul_wMat (w : Weight) (ρ : Row) (N : NMat) (a b : Bool) (t : State) :
+theorem nmul_wMat (w : Weight R) (ρ : R) (N : NMat) (a b : Bool) (t : State) :
     nmul (wMat w ρ) N (a, b) t = w ρ a b false * N (b, false) t + w ρ a b true * N (b, true) t := by
   cases b <;> simp [nmul, wMat, states]
 
 /-! ## Path semantics -/
 
 /-- The product of the local weights along an open word: row `i` reads the bits `i, i+1, i+2`. -/
-def openW (w : Weight) : List Row → List Bool → Nat
+def openW (w : Weight R) : List R → List Bool → Nat
   | [], _ => 1
   | ρ :: rest, a :: b :: c :: v => w ρ a b c * openW w rest (b :: c :: v)
   | _ :: _, _ => 0
@@ -146,7 +151,7 @@ theorem mul_ite_zero (k x : Nat) (p : Prop) [Decidable p] :
   split <;> simp
 
 /-- An entry of the weighted product is the total weight of the words joining its two states. -/
-theorem wprod_open (w : Weight) (rows : List Row) : ∀ (a b : Bool) (t : State),
+theorem wprod_open (w : Weight R) (rows : List R) : ∀ (a b : Bool) (t : State),
     wprod w rows (a, b) t = ((allBoolLists rows.length).map fun v =>
       if fin2 a b v = t then openW w rows (a :: b :: v) else 0).sum := by
   induction rows with
@@ -170,7 +175,7 @@ theorem allBoolLists_two :
     allBoolLists 2 = [[false, false], [true, false], [false, true], [true, true]] := rfl
 
 /-- The closed words through `ab` are the words `y ++ [a, b]`. -/
-theorem closed_sum (w : Weight) (rows : List Row) (k : Nat) (a b : Bool) :
+theorem closed_sum (w : Weight R) (rows : List R) (k : Nat) (a b : Bool) :
     ((allBoolLists (k + 2)).map fun v =>
       if fin2 a b v = (a, b) then openW w rows (a :: b :: v) else 0).sum =
     ((allBoolLists k).map fun y => openW w rows (a :: b :: (y ++ [a, b]))).sum := by
@@ -183,9 +188,9 @@ theorem closed_sum (w : Weight) (rows : List Row) (k : Nat) (a b : Bool) :
   cases a <;> cases b <;> simp
 
 /-- The index form of `openW`. -/
-theorem openW_eq (w : Weight) (rows : List Row) : ∀ v : List Bool, rows.length + 2 ≤ v.length →
+theorem openW_eq [Inhabited R] (w : Weight R) (rows : List R) : ∀ v : List Bool, rows.length + 2 ≤ v.length →
     openW w rows v = ((List.range rows.length).map fun i =>
-      w (rows.getD i ⟨0, 0⟩) (v.getD i false) (v.getD (i + 1) false) (v.getD (i + 2) false)).prod := by
+      w (rows.getD i default) (v.getD i false) (v.getD (i + 1) false) (v.getD (i + 2) false)).prod := by
   induction rows with
   | nil => intro v _; rfl
   | cons ρ rest ih =>
@@ -202,12 +207,12 @@ theorem openW_eq (w : Weight) (rows : List Row) : ∀ v : List Bool, rows.length
 
 /-- **The weight of a cyclic word**: the product over the windows `i` of the local weight of row
 `i` at the bits `i, i+1, i+2`, indices modulo the number of rows. -/
-def cycWeight (w : Weight) (rows : List Row) (x : List Bool) : Nat :=
+def cycWeight [Inhabited R] (w : Weight R) (rows : List R) (x : List Bool) : Nat :=
   ((List.range rows.length).map fun i =>
-    w (rows.getD i ⟨0, 0⟩) (x.getD (i % rows.length) false) (x.getD ((i + 1) % rows.length) false)
+    w (rows.getD i default) (x.getD (i % rows.length) false) (x.getD ((i + 1) % rows.length) false)
       (x.getD ((i + 2) % rows.length) false)).prod
 
-theorem cyc_open (w : Weight) (rows : List Row) (a b : Bool) (y : List Bool)
+theorem cyc_open [Inhabited R] (w : Weight R) (rows : List R) (a b : Bool) (y : List Bool)
     (h : rows.length = y.length + 2) :
     cycWeight w rows (a :: b :: y) = openW w rows (a :: b :: (y ++ [a, b])) := by
   have hlen : rows.length + 2 ≤ (a :: b :: (y ++ [a, b])).length := by
@@ -241,9 +246,22 @@ theorem cyc_open (w : Weight) (rows : List Row) (a b : Bool) (y : List Bool)
         rfl
   rw [hv i (by omega), hv (i + 1) (by omega), hv (i + 2) (by omega)]
 
+/-- **A diagonal entry and cyclic words.** The diagonal entry at `ab` is the sum, over the cyclic
+words starting with `a b`, of the product of the local weights of the windows. -/
+theorem diag_cyclic [Inhabited R] (w : Weight R) (rows : List R) (k : Nat)
+    (hk : rows.length = k + 2) (a b : Bool) :
+    wprod w rows (a, b) (a, b) =
+      ((allBoolLists k).map fun y => cycWeight w rows (a :: b :: y)).sum := by
+  rw [wprod_open, hk, closed_sum]
+  congr 1
+  apply List.map_congr_left
+  intro y hy
+  have hyl : y.length = k := (mem_allBoolLists k y).mp hy
+  rw [cyc_open w rows a b y (by omega)]
+
 /-- **Trace and cyclic words.** The trace of the weighted product is the sum, over all cyclic bit
 words, of the product of the local weights of the windows. -/
-theorem trace_cyclic (w : Weight) (rows : List Row) (h : 2 ≤ rows.length) :
+theorem trace_cyclic [Inhabited R] (w : Weight R) (rows : List R) (h : 2 ≤ rows.length) :
     trace (wprod w rows) = ((allBoolLists rows.length).map (cycWeight w rows)).sum := by
   obtain ⟨k, hk⟩ : ∃ k, rows.length = k + 2 := ⟨rows.length - 2, by omega⟩
   have hL : trace (wprod w rows) = ((allBoolLists k).map fun y =>
@@ -265,9 +283,25 @@ theorem trace_cyclic (w : Weight) (rows : List Row) (h : 2 ≤ rows.length) :
 
 /-! ## Positive entries and the Boolean transfer -/
 
-theorem wMat_pos (w : Weight) (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ a b c = true)
-    (ρ : Row) (s u : State) : 0 < wMat w ρ s u ↔ rowMat ρ s u = true := by
-  unfold wMat rowMat
+/-- The Boolean matrix of a local predicate: `ab → bc` when the predicate holds. -/
+def bMat (ok : R → Bool → Bool → Bool → Bool) (ρ : R) : Mat :=
+  fun s t => decide (s.2 = t.1) && ok ρ s.1 s.2 t.2
+
+/-- The product of the Boolean matrices, in row order. -/
+def bprod (ok : R → Bool → Bool → Bool → Bool) : List R → Mat
+  | [] => one
+  | ρ :: rest => mul (bMat ok ρ) (bprod ok rest)
+
+/-- The product of Section 3 is the Boolean product of the predicate `allowed`. -/
+theorem prod_eq_bprod (rows : List Row) : prod rows = bprod allowed rows := by
+  induction rows with
+  | nil => rfl
+  | cons ρ rest ih => exact congrArg (mul (rowMat ρ)) ih
+
+theorem wMat_pos (ok : R → Bool → Bool → Bool → Bool) (w : Weight R)
+    (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ ok ρ a b c = true) (ρ : R) (s u : State) :
+    0 < wMat w ρ s u ↔ bMat ok ρ s u = true := by
+  unfold wMat bMat
   by_cases h : s.2 = u.1
   · rw [ite_eq_left_of_eq_true _ _ (eq_true h), hw]
     simp [h]
@@ -275,17 +309,18 @@ theorem wMat_pos (w : Weight) (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ 
     simp [h]
 
 /-- **A weighted entry is positive exactly when the Boolean entry is true**, for a weight that is
-positive exactly on allowed windows. -/
-theorem wprod_pos (w : Weight) (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ a b c = true)
-    (rows : List Row) : ∀ s t, 0 < wprod w rows s t ↔ prod rows s t = true := by
+positive exactly where the local predicate holds. -/
+theorem wprod_pos (ok : R → Bool → Bool → Bool → Bool) (w : Weight R)
+    (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ ok ρ a b c = true)
+    (rows : List R) : ∀ s t, 0 < wprod w rows s t ↔ bprod ok rows s t = true := by
   induction rows with
   | nil =>
     intro s t
-    simp only [wprod, nid, prod, one]
+    simp only [wprod, nid, bprod, one]
     by_cases h : s = t <;> simp [h]
   | cons ρ rest ih =>
     intro s t
-    simp only [wprod, prod]
+    simp only [wprod, bprod]
     rw [mul_iff]
     unfold nmul
     rw [sum_pos_iff]
@@ -293,18 +328,19 @@ theorem wprod_pos (w : Weight) (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ
     · rintro ⟨u, _, hu⟩
       have h1 : 0 < wMat w ρ s u := Nat.pos_of_ne_zero (fun h => by simp [h] at hu)
       have h2 : 0 < wprod w rest u t := Nat.pos_of_ne_zero (fun h => by simp [h] at hu)
-      exact ⟨u, (wMat_pos w hw ρ s u).mp h1, (ih u t).mp h2⟩
+      exact ⟨u, (wMat_pos ok w hw ρ s u).mp h1, (ih u t).mp h2⟩
     · rintro ⟨u, h1, h2⟩
-      exact ⟨u, mem_states u, Nat.mul_pos ((wMat_pos w hw ρ s u).mpr h1) ((ih u t).mpr h2)⟩
+      exact ⟨u, mem_states u, Nat.mul_pos ((wMat_pos ok w hw ρ s u).mpr h1) ((ih u t).mpr h2)⟩
 
 /-- **The negative control has zero weighted trace**, for every `q` and every weight positive
 exactly on allowed windows: the Boolean transfer already excludes a closed path. -/
-theorem negative_trace (w : Weight) (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ a b c = true)
+theorem negative_trace (w : Weight Row)
+    (hw : ∀ ρ a b c, 0 < w ρ a b c ↔ allowed ρ a b c = true)
     (q : Nat) : trace (wprod w (reps q ++ blockB)) = 0 := by
   have hz : ∀ s, wprod w (reps q ++ blockB) s s = 0 := by
     intro s
     have : ¬ 0 < wprod w (reps q ++ blockB) s s := by
-      rw [wprod_pos w hw, prod_negative]
+      rw [wprod_pos allowed w hw, ← prod_eq_bprod, prod_negative]
       obtain ⟨a, b⟩ := s
       rw [diag_B]
       decide
@@ -318,13 +354,13 @@ def sgn (m x : Bool) : Nat := if m then (if x then 2 else 0) else x.toNat
 
 /-- **The packet weight**: zero when no binary pivot exists, two auxiliary codes when the first two
 signed terms vanish modulo three, one otherwise. -/
-def packetW : Weight := fun ρ a b c =>
+def packetW : Weight Row := fun ρ a b c =>
   if allowed ρ a b c = true then
     (if (sgn (maskBit ρ.mask 2) a + sgn (maskBit ρ.mask 1) b) % 3 = 0 then 2 else 1)
   else 0
 
 /-- The indicator of an allowed window. -/
-def boolW : Weight := fun ρ a b c => if allowed ρ a b c = true then 1 else 0
+def boolW : Weight Row := fun ρ a b c => if allowed ρ a b c = true then 1 else 0
 
 theorem packetW_pos (ρ : Row) (a b c : Bool) : 0 < packetW ρ a b c ↔ allowed ρ a b c = true := by
   unfold packetW

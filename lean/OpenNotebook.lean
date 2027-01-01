@@ -50,6 +50,7 @@ import OpenNotebook.TreeCutwidth
 import OpenNotebook.SeparationFamily
 import OpenNotebook.SignedWindows
 import OpenNotebook.SignedWindowCounts
+import OpenNotebook.SignedWindowDeletions
 import Lean
 
 set_option autoImplicit false
@@ -491,7 +492,22 @@ run_cmd do
     ``OpenNotebook.SignedWindows.posTrace_base,
     ``OpenNotebook.SignedWindows.positive_trace_add,
     ``OpenNotebook.SignedWindows.positive_trace,
-    ``OpenNotebook.SignedWindows.seven_windows
+    ``OpenNotebook.SignedWindows.seven_windows,
+    ``OpenNotebook.SignedWindows.diag_cyclic,
+    ``OpenNotebook.SignedWindows.prod_eq_bprod,
+    ``OpenNotebook.SignedWindows.solution_of_diag,
+    ``OpenNotebook.SignedWindows.trace_pos_of_solution,
+    ``OpenNotebook.SignedWindows.negative_words,
+    ``OpenNotebook.SignedWindows.prod_reps,
+    ``OpenNotebook.SignedWindows.deleted_A_one,
+    ``OpenNotebook.SignedWindows.deleted_A_A,
+    ``OpenNotebook.SignedWindows.deleted_B_one,
+    ``OpenNotebook.SignedWindows.deleted_B_A,
+    ``OpenNotebook.SignedWindows.deletion_diag,
+    ``OpenNotebook.SignedWindows.deletion_feasible,
+    ``OpenNotebook.SignedWindows.witness_diag,
+    ``OpenNotebook.SignedWindows.deletion_table,
+    ``OpenNotebook.SignedWindows.return_paths
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -930,3 +946,18 @@ run_cmd do
 #print axioms OpenNotebook.SignedWindows.positive_trace_add
 #print axioms OpenNotebook.SignedWindows.positive_trace
 #print axioms OpenNotebook.SignedWindows.seven_windows
+#print axioms OpenNotebook.SignedWindows.diag_cyclic
+#print axioms OpenNotebook.SignedWindows.prod_eq_bprod
+#print axioms OpenNotebook.SignedWindows.solution_of_diag
+#print axioms OpenNotebook.SignedWindows.trace_pos_of_solution
+#print axioms OpenNotebook.SignedWindows.negative_words
+#print axioms OpenNotebook.SignedWindows.prod_reps
+#print axioms OpenNotebook.SignedWindows.deleted_A_one
+#print axioms OpenNotebook.SignedWindows.deleted_A_A
+#print axioms OpenNotebook.SignedWindows.deleted_B_one
+#print axioms OpenNotebook.SignedWindows.deleted_B_A
+#print axioms OpenNotebook.SignedWindows.deletion_diag
+#print axioms OpenNotebook.SignedWindows.deletion_feasible
+#print axioms OpenNotebook.SignedWindows.witness_diag
+#print axioms OpenNotebook.SignedWindows.deletion_table
+#print axioms OpenNotebook.SignedWindows.return_paths
