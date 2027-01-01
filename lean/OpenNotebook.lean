@@ -78,6 +78,7 @@ import OpenNotebook.SubcubicCycle
 import OpenNotebook.SignedWindowStructure
 import OpenNotebook.SharpCut
 import OpenNotebook.OccurrenceNormalization
+import OpenNotebook.NormalizationRecovery
 import Lean
 
 set_option autoImplicit false
@@ -898,7 +899,21 @@ run_cmd do
     ``OpenNotebook.OccurrenceNormalization.occ_normalize,
     ``OpenNotebook.OccurrenceNormalization.occ_normalize_le,
     ``OpenNotebook.OccurrenceNormalization.occ_normalize_pos,
-    ``OpenNotebook.OccurrenceNormalization.normalize_range
+    ``OpenNotebook.OccurrenceNormalization.normalize_range,
+    ``OpenNotebook.NormalizationRecovery.normalize_pairwise,
+    ``OpenNotebook.NormalizationRecovery.shared_pin,
+    ``OpenNotebook.NormalizationRecovery.normalize_nodup,
+    ``OpenNotebook.NormalizationRecovery.normalize_shared_le,
+    ``OpenNotebook.NormalizationRecovery.normalize_share_two,
+    ``OpenNotebook.NormalizationRecovery.triangle_is_pin,
+    ``OpenNotebook.NormalizationRecovery.pin_triangle,
+    ``OpenNotebook.NormalizationRecovery.outside_counts,
+    ``OpenNotebook.NormalizationRecovery.external_rows,
+    ``OpenNotebook.NormalizationRecovery.rebuilt_iff,
+    ``OpenNotebook.NormalizationRecovery.linked_iff,
+    ``OpenNotebook.NormalizationRecovery.rep_least,
+    ``OpenNotebook.NormalizationRecovery.decode_rebuilt,
+    ``OpenNotebook.NormalizationRecovery.firstSlot_inj
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1716,3 +1731,17 @@ run_cmd do
 #print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_le
 #print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_pos
 #print axioms OpenNotebook.OccurrenceNormalization.normalize_range
+#print axioms OpenNotebook.NormalizationRecovery.normalize_pairwise
+#print axioms OpenNotebook.NormalizationRecovery.shared_pin
+#print axioms OpenNotebook.NormalizationRecovery.normalize_nodup
+#print axioms OpenNotebook.NormalizationRecovery.normalize_shared_le
+#print axioms OpenNotebook.NormalizationRecovery.normalize_share_two
+#print axioms OpenNotebook.NormalizationRecovery.triangle_is_pin
+#print axioms OpenNotebook.NormalizationRecovery.pin_triangle
+#print axioms OpenNotebook.NormalizationRecovery.outside_counts
+#print axioms OpenNotebook.NormalizationRecovery.external_rows
+#print axioms OpenNotebook.NormalizationRecovery.rebuilt_iff
+#print axioms OpenNotebook.NormalizationRecovery.linked_iff
+#print axioms OpenNotebook.NormalizationRecovery.rep_least
+#print axioms OpenNotebook.NormalizationRecovery.decode_rebuilt
+#print axioms OpenNotebook.NormalizationRecovery.firstSlot_inj
