@@ -14,8 +14,9 @@ column is smaller than both selector neighbours. `solutions_le_pow` proves that 
 local minima: two solutions that agree on the edge leaving each local minimum agree everywhere,
 because scanning columns in increasing order determines every other bit and carry.
 
-`sharp_family_count` checks the sharp family of the note for `r = 2, 3, 4` blocks. The running
-time and space of the scan are not modelled.
+`sharp_family` checks the sharp family of the note for `r = 2, 3` blocks by evaluation; the
+module `SharpFamily` proves its properties for every `r`. The running time and space of the scan
+are not modelled.
 -/
 
 namespace OpenNotebook.LocalMinima

@@ -54,6 +54,35 @@ import OpenNotebook.SignedWindowCounts
 import OpenNotebook.SignedWindowDeletions
 import OpenNotebook.SignedWindowZero
 import OpenNotebook.FlowNetworks
+import OpenNotebook.FlowProjection
+import OpenNotebook.SharpFamily
+import OpenNotebook.CycleIntervals
+import OpenNotebook.CircuitExactOne
+import OpenNotebook.CircuitCycle
+import OpenNotebook.SparseCNF
+import OpenNotebook.CubicSource
+import OpenNotebook.CubicDegree
+import OpenNotebook.CnfTriples
+import OpenNotebook.CircuitCnf
+import OpenNotebook.GuardedRows
+import OpenNotebook.PinBlocks
+import OpenNotebook.OddFibers
+import OpenNotebook.TripleObstruction
+import OpenNotebook.PinFamily
+import OpenNotebook.PinSelection
+import OpenNotebook.CutResidues
+import OpenNotebook.TemplateOverlap
+import OpenNotebook.PfaffianTriples
+import OpenNotebook.PaddingConnected
+import OpenNotebook.CapacityBounds
+import OpenNotebook.SubcubicCycle
+import OpenNotebook.SignedWindowStructure
+import OpenNotebook.SharpCut
+import OpenNotebook.OccurrenceNormalization
+import OpenNotebook.NormalizationRecovery
+import OpenNotebook.MatchingRun
+import OpenNotebook.ResidualExamples
+import OpenNotebook.SignatureBound
 import Lean
 
 set_option autoImplicit false
@@ -454,6 +483,7 @@ run_cmd do
     ``OpenNotebook.Instances.two_constrained,
     ``OpenNotebook.Instances.two_degree,
     ``OpenNotebook.Instances.swap_twoCount,
+    ``OpenNotebook.Instances.swap_perm,
     ``OpenNotebook.Instances.swapChain_count,
     ``OpenNotebook.Instances.top_carry_free,
     ``OpenNotebook.Instances.note10_swap_top,
@@ -546,7 +576,384 @@ run_cmd do
     ``OpenNotebook.Flows.short_walk,
     ``OpenNotebook.Flows.endpoints_lt,
     ``OpenNotebook.Flows.cut_zero,
-    ``OpenNotebook.Flows.conformal_reach
+    ``OpenNotebook.Flows.conformal_reach,
+    ``OpenNotebook.Flows.conformal_reach_step,
+    ``OpenNotebook.Flows.closed_through,
+    ``OpenNotebook.Flows.aug_single,
+    ``OpenNotebook.Flows.split_first,
+    ``OpenNotebook.Flows.not_inR_small,
+    ``OpenNotebook.Flows.inR_triple,
+    ``OpenNotebook.Flows.tournament,
+    ``OpenNotebook.Flows.cycle_word,
+    ``OpenNotebook.Flows.no_short_cycle,
+    ``OpenNotebook.Flows.no_pair,
+    ``OpenNotebook.Flows.triangle,
+    ``OpenNotebook.Flows.no_flow_realization,
+    ``OpenNotebook.Flows.no_flow_realization_R,
+    ``OpenNotebook.Flows.flip_net,
+    ``OpenNotebook.Flows.flip_feasible,
+    ``OpenNotebook.Flows.flip_realizes,
+    ``OpenNotebook.Flows.periodic_mod,
+    ``OpenNotebook.Flows.no_flow_control,
+    ``OpenNotebook.LocalMinima.sharpOrder_perm,
+    ``OpenNotebook.LocalMinima.sharp_minima,
+    ``OpenNotebook.LocalMinima.sharp_alternates,
+    ``OpenNotebook.LocalMinima.cycleSum_append,
+    ``OpenNotebook.LocalMinima.sharpSel_sum,
+    ``OpenNotebook.LocalMinima.sharp_count,
+    ``OpenNotebook.LocalMinima.sharp_weights,
+    ``OpenNotebook.CycleIntervals.size_eq,
+    ``OpenNotebook.CycleIntervals.monotone_threshold,
+    ``OpenNotebook.CycleIntervals.arc_iff_ends,
+    ``OpenNotebook.CycleIntervals.arc_iff,
+    ``OpenNotebook.CycleIntervals.interval_iff,
+    ``OpenNotebook.CircuitCompile.consts_forced,
+    ``OpenNotebook.CircuitCompile.and_gadget,
+    ``OpenNotebook.CircuitCompile.value_congr,
+    ``OpenNotebook.CircuitCompile.sat_value,
+    ``OpenNotebook.CircuitCompile.sat_canon,
+    ``OpenNotebook.CircuitCompile.sat_pins,
+    ``OpenNotebook.CircuitCompile.canon_sat,
+    ``OpenNotebook.CircuitCompile.sat_iff_canon,
+    ``OpenNotebook.CircuitCompile.canon_congr,
+    ``OpenNotebook.CircuitCompile.formula_vars,
+    ``OpenNotebook.CircuitCompile.formula_occurs,
+    ``OpenNotebook.CircuitCompile.length_formula,
+    ``OpenNotebook.CircuitCompile.exactOne_iff,
+    ``OpenNotebook.CircuitCompile.exactOne_used,
+    ``OpenNotebook.CircuitCompile.exactOne_ne_nil,
+    ``OpenNotebook.CircuitCompile.witness_bijection,
+    ``OpenNotebook.CircuitCompile.circuit_parsimonious,
+    ``OpenNotebook.CircuitCompile.circuit_layout,
+    ``OpenNotebook.CircuitCompile.closing_block,
+    ``OpenNotebook.SparseCNF.clause_exclude,
+    ``OpenNotebook.SparseCNF.localClauses_iff,
+    ``OpenNotebook.SparseCNF.cnf_iff,
+    ``OpenNotebook.SparseCNF.segment_iff,
+    ``OpenNotebook.SparseCNF.columns_iff_segment,
+    ``OpenNotebook.SparseCNF.cycleSum_iff_segment,
+    ``OpenNotebook.SparseCNF.extend_spec,
+    ``OpenNotebook.SparseCNF.sparse_parsimonious,
+    ``OpenNotebook.SparseCNF.internal_clauses,
+    ``OpenNotebook.SparseCNF.colClauses_le,
+    ``OpenNotebook.SparseCNF.cnf_size,
+    ``OpenNotebook.CubicSource.sat_iff,
+    ``OpenNotebook.CubicSource.cycle_const,
+    ``OpenNotebook.CubicSource.canon_sat,
+    ``OpenNotebook.CubicSource.sat_canon,
+    ``OpenNotebook.CubicSource.sat_first,
+    ``OpenNotebook.CubicSource.cubic_vars,
+    ``OpenNotebook.CubicSource.canon_congr,
+    ``OpenNotebook.CubicSource.cubic_parsimonious,
+    ``OpenNotebook.CubicSource.length_cubic,
+    ``OpenNotebook.CubicSource.cubic_distinct,
+    ``OpenNotebook.CubicSource.degree_cubic,
+    ``OpenNotebook.CubicSource.cnt_aff,
+    ``OpenNotebook.CubicSource.succ_inj,
+    ``OpenNotebook.CubicSource.succ_surj,
+    ``OpenNotebook.CubicSource.second_copy,
+    ``OpenNotebook.CubicSource.second_high,
+    ``OpenNotebook.CubicSource.cubic_degree,
+    ``OpenNotebook.CnfTriples.length_positive,
+    ``OpenNotebook.CnfTriples.pad_sat,
+    ``OpenNotebook.CnfTriples.gadget_core,
+    ``OpenNotebook.CnfTriples.gadget_holds,
+    ``OpenNotebook.CnfTriples.canon_sat,
+    ``OpenNotebook.CnfTriples.sat_T,
+    ``OpenNotebook.CnfTriples.clause_forced,
+    ``OpenNotebook.CnfTriples.sat_canon,
+    ``OpenNotebook.CnfTriples.sat_cnf,
+    ``OpenNotebook.CnfTriples.positive_parsimonious,
+    ``OpenNotebook.CnfTriples.positive_source,
+    ``OpenNotebook.CnfTriples.positive_var_lt,
+    ``OpenNotebook.CnfTriples.positive_used,
+    ``OpenNotebook.CnfTriples.cnf_cubic_parsimonious,
+    ``OpenNotebook.CnfTriples.cnf_cubic_degree,
+    ``OpenNotebook.CircuitCnf.gateCnf_iff,
+    ``OpenNotebook.CircuitCnf.cnf_iff,
+    ``OpenNotebook.CircuitCnf.tseitin_wf,
+    ``OpenNotebook.CircuitCnf.tseitin_length,
+    ``OpenNotebook.CircuitCnf.consistent_value,
+    ``OpenNotebook.CircuitCnf.value_fn,
+    ``OpenNotebook.CircuitCnf.tseitin_parsimonious,
+    ``OpenNotebook.CircuitCnf.circuit_cubic_parsimonious,
+    ``OpenNotebook.CircuitCnf.circuit_cubic_size,
+    ``OpenNotebook.CircuitCnf.empty_clause,
+    ``OpenNotebook.GuardedRows.guard_row,
+    ``OpenNotebook.GuardedRows.physical_row,
+    ``OpenNotebook.GuardedRows.top_row,
+    ``OpenNotebook.GuardedRows.guard_physical,
+    ``OpenNotebook.GuardedRows.guarded_chain_iff,
+    ``OpenNotebook.GuardedRows.physical_chain_iff,
+    ``OpenNotebook.GuardedRows.chain_correspondence,
+    ``OpenNotebook.PinBlocks.tableB,
+    ``OpenNotebook.PinBlocks.retained_B,
+    ``OpenNotebook.PinBlocks.closedB,
+    ``OpenNotebook.PinBlocks.closedB_pins,
+    ``OpenNotebook.PinBlocks.H_split,
+    ``OpenNotebook.PinBlocks.lowTable,
+    ``OpenNotebook.PinBlocks.highTable,
+    ``OpenNotebook.PinBlocks.combine,
+    ``OpenNotebook.PinBlocks.tableH,
+    ``OpenNotebook.PinBlocks.retained_H,
+    ``OpenNotebook.OddFibers.dot_vadd,
+    ``OpenNotebook.OddFibers.countP_translate,
+    ``OpenNotebook.OddFibers.fiber_eq_kernel,
+    ``OpenNotebook.OddFibers.feasible_affine,
+    ``OpenNotebook.OddFibers.odd_affine,
+    ``OpenNotebook.OddFibers.kernel_cons,
+    ``OpenNotebook.OddFibers.kernel_pow_two,
+    ``OpenNotebook.OddFibers.three_point,
+    ``OpenNotebook.OddFibers.pinCount_B,
+    ``OpenNotebook.OddFibers.no_linear_B,
+    ``OpenNotebook.TripleObstruction.accepted_count,
+    ``OpenNotebook.TripleObstruction.forbidden_count,
+    ``OpenNotebook.TripleObstruction.G_count,
+    ``OpenNotebook.TripleObstruction.accept_eq,
+    ``OpenNotebook.TripleObstruction.no_directions,
+    ``OpenNotebook.PinFamily.blockSum,
+    ``OpenNotebook.PinFamily.family_sum,
+    ``OpenNotebook.PinFamily.chain,
+    ``OpenNotebook.PinFamily.TT_eq,
+    ``OpenNotebook.PinFamily.LC_iff,
+    ``OpenNotebook.PinFamily.family_witnesses,
+    ``OpenNotebook.PinFamily.family_choice,
+    ``OpenNotebook.PinFamily.choice_labels,
+    ``OpenNotebook.PinFamily.famSel_surjective,
+    ``OpenNotebook.PinFamily.famSel_length,
+    ``OpenNotebook.PinFamily.famSel_eq_iff,
+    ``OpenNotebook.PinFamily.flatChoice_injective,
+    ``OpenNotebook.PinFamily.flat_witness_iff,
+    ``OpenNotebook.PinFamily.flat_count,
+    ``OpenNotebook.PinFamily.famOrder_perm,
+    ``OpenNotebook.PinFamily.length_famOrder,
+    ``OpenNotebook.PinFamily.pathWeightsTo_shift,
+    ``OpenNotebook.PinFamily.famWeights_le,
+    ``OpenNotebook.PinFamily.TT_ge,
+    ``OpenNotebook.PinFamily.family_weights,
+    ``OpenNotebook.PinFamily.pathEdgesTo_append,
+    ``OpenNotebook.PinFamily.pathEdgesTo_shift,
+    ``OpenNotebook.PinFamily.mem_shift,
+    ``OpenNotebook.PinFamily.shift_mem,
+    ``OpenNotebook.PinFamily.edgeOk_shift,
+    ``OpenNotebook.PinFamily.pathEdgesTo_H,
+    ``OpenNotebook.PinFamily.pathEdgesTo_succ,
+    ``OpenNotebook.PinFamily.famEdges_ok,
+    ``OpenNotebook.PinFamily.famEdges_cover,
+    ``OpenNotebook.PinFamily.cyclicEdges_famOrder,
+    ``OpenNotebook.PinFamily.family_union,
+    ``OpenNotebook.PinFamily.crosses_shift,
+    ``OpenNotebook.PinFamily.not_crosses_of_low,
+    ``OpenNotebook.PinFamily.not_crosses_of_high,
+    ``OpenNotebook.PinFamily.idxOf_shift,
+    ``OpenNotebook.PinFamily.mem_B_shift,
+    ``OpenNotebook.PinFamily.pos_H,
+    ``OpenNotebook.PinFamily.pos_B,
+    ``OpenNotebook.PinFamily.pos_rest,
+    ``OpenNotebook.PinFamily.pos_rest_ge,
+    ``OpenNotebook.PinFamily.pos_B_lt,
+    ``OpenNotebook.PinFamily.famPages,
+    ``OpenNotebook.PinFamily.family_pages,
+    ``OpenNotebook.PinFamily.chords_not_common,
+    ``OpenNotebook.CutResidues.row_output,
+    ``OpenNotebook.CutResidues.row_le,
+    ``OpenNotebook.CutResidues.row_flow,
+    ``OpenNotebook.CutResidues.row_of_carries,
+    ``OpenNotebook.CutResidues.selWord_cons_cons,
+    ``OpenNotebook.CutResidues.head_eq,
+    ``OpenNotebook.CutResidues.isConst_replicate,
+    ``OpenNotebook.CutResidues.isConst_eq_replicate,
+    ``OpenNotebook.CutResidues.const_eq,
+    ``OpenNotebook.CutResidues.selWord_const,
+    ``OpenNotebook.CutResidues.isConst_bool,
+    ``OpenNotebook.CutResidues.selWord_eq_iff,
+    ``OpenNotebook.CutResidues.nodup_map_on,
+    ``OpenNotebook.CutResidues.selWords_count,
+    ``OpenNotebook.CutResidues.sum_map_add_int,
+    ``OpenNotebook.CutResidues.sum_map_sub_int,
+    ``OpenNotebook.CutResidues.sum_indicator,
+    ``OpenNotebook.CutResidues.sum_keySum,
+    ``OpenNotebook.CutResidues.cut_flow,
+    ``OpenNotebook.CutResidues.cnt_step,
+    ``OpenNotebook.CutResidues.residue_counts,
+    ``OpenNotebook.CutResidues.cnt_ge,
+    ``OpenNotebook.CutResidues.cnt_le,
+    ``OpenNotebook.CutResidues.ceil_odd,
+    ``OpenNotebook.CutResidues.cutWord_spec,
+    ``OpenNotebook.CutResidues.pair_balanced,
+    ``OpenNotebook.CutResidues.bottom_balanced,
+    ``OpenNotebook.CutResidues.cut_residue,
+    ``OpenNotebook.CutResidues.viable_bound,
+    ``OpenNotebook.CutResidues.viable_bound_odd,
+    ``OpenNotebook.CutResidues.noAdj_false,
+    ``OpenNotebook.CutResidues.noAdj_true_false,
+    ``OpenNotebook.CutResidues.noAdj_snoc_false,
+    ``OpenNotebook.CutResidues.count_true_aux,
+    ``OpenNotebook.CutResidues.path_count,
+    ``OpenNotebook.CutResidues.cycle_count,
+    ``OpenNotebook.CutResidues.le_of_injOn,
+    ``OpenNotebook.CutResidues.join_lower_bound,
+    ``OpenNotebook.CutResidues.pigeonhole_labels,
+    ``OpenNotebook.PinFamily.cyclicNext_inj,
+    ``OpenNotebook.PinFamily.mem_cyclicEdges,
+    ``OpenNotebook.PinFamily.cyclic_out_unique,
+    ``OpenNotebook.PinFamily.cyclic_in_unique,
+    ``OpenNotebook.PinFamily.countP_or_le,
+    ``OpenNotebook.PinFamily.countP_unique_le_one,
+    ``OpenNotebook.PinFamily.degree_le_three,
+    ``OpenNotebook.PinFamily.family_degree,
+    ``OpenNotebook.TemplateOverlap.groups_wf,
+    ``OpenNotebook.TemplateOverlap.case_count,
+    ``OpenNotebook.TemplateOverlap.all_conflict,
+    ``OpenNotebook.TemplateOverlap.mem_cases,
+    ``OpenNotebook.TemplateOverlap.tedge_of_mem,
+    ``OpenNotebook.TemplateOverlap.mem_of_tedge,
+    ``OpenNotebook.TemplateOverlap.tedge_lt,
+    ``OpenNotebook.TemplateOverlap.conflict_sound,
+    ``OpenNotebook.TemplateOverlap.no_overlap_le,
+    ``OpenNotebook.TemplateOverlap.no_overlap,
+    ``OpenNotebook.TemplateOverlap.pinned_case_count,
+    ``OpenNotebook.PfaffianTriples.mul_eq_zero',
+    ``OpenNotebook.PfaffianTriples.factor2,
+    ``OpenNotebook.PfaffianTriples.triple_formula,
+    ``OpenNotebook.PfaffianTriples.det_zero_of_left,
+    ``OpenNotebook.PfaffianTriples.det_zero_of_right,
+    ``OpenNotebook.PfaffianTriples.det_zero_iff,
+    ``OpenNotebook.PfaffianTriples.exists_partner,
+    ``OpenNotebook.PfaffianTriples.no_pfaffian_table,
+    ``OpenNotebook.PaddingConnected.adj_symm,
+    ``OpenNotebook.PaddingConnected.reach_trans,
+    ``OpenNotebook.PaddingConnected.reach_symm,
+    ``OpenNotebook.PaddingConnected.reach_append,
+    ``OpenNotebook.PaddingConnected.isNode_append,
+    ``OpenNotebook.PaddingConnected.inc_snoc,
+    ``OpenNotebook.PaddingConnected.connected_snoc,
+    ``OpenNotebook.PaddingConnected.padded_connected,
+    ``OpenNotebook.PaddingConnected.exists_occurring,
+    ``OpenNotebook.PaddingConnected.padded_connected_satisfiable,
+    ``OpenNotebook.CapacityBounds.capacity_plain,
+    ``OpenNotebook.CapacityBounds.exponent_bound,
+    ``OpenNotebook.CapacityBounds.poly_budget,
+    ``OpenNotebook.CapacityBounds.ratio_step,
+    ``OpenNotebook.CapacityBounds.ratio_mono,
+    ``OpenNotebook.CapacityBounds.linear_budget,
+    ``OpenNotebook.CapacityBounds.padded_budgets,
+    ``OpenNotebook.SubcubicCycle.pairs_append,
+    ``OpenNotebook.SubcubicCycle.cyclic_flatMap,
+    ``OpenNotebook.SubcubicCycle.pairs_block_sub,
+    ``OpenNotebook.SubcubicCycle.expand_perm,
+    ``OpenNotebook.SubcubicCycle.expand_degree,
+    ``OpenNotebook.SubcubicCycle.expand_edges,
+    ``OpenNotebook.SubcubicCycle.expand_bipartite,
+    ``OpenNotebook.SubcubicCycle.expand_ne_ends,
+    ``OpenNotebook.SubcubicCycle.expand_top_pair,
+    ``OpenNotebook.SubcubicCycle.old_top_pair,
+    ``OpenNotebook.SubcubicCycle.weight_lt,
+    ``OpenNotebook.SubcubicCycle.expand_weights,
+    ``OpenNotebook.SubcubicCycle.enlarged_alternates,
+    ``OpenNotebook.SubcubicCycle.altTarget_bits,
+    ``OpenNotebook.SubcubicCycle.old_target,
+    ``OpenNotebook.SubcubicCycle.enlarged_target,
+    ``OpenNotebook.SubcubicCycle.subcubic_promises,
+    ``OpenNotebook.SubcubicCycle.six_cycle_hyps,
+    ``OpenNotebook.SubcubicCycle.six_cycle_promises,
+    ``OpenNotebook.SignedWindowStructure.row_linear_form,
+    ``OpenNotebook.SignedWindowStructure.realization,
+    ``OpenNotebook.SignedWindowStructure.field_solution,
+    ``OpenNotebook.SignedWindowStructure.inRow_iff,
+    ``OpenNotebook.SignedWindowStructure.occurrences,
+    ``OpenNotebook.SignedWindowStructure.coef_ne_zero_iff,
+    ``OpenNotebook.SignedWindowStructure.row_sum,
+    ``OpenNotebook.SignedWindowStructure.circuit_dependent,
+    ``OpenNotebook.SignedWindowStructure.circuit_minimal,
+    ``OpenNotebook.SignedWindowStructure.not_parallel_x,
+    ``OpenNotebook.SignedWindowStructure.not_parallel_z,
+    ``OpenNotebook.SignedWindowStructure.column_nonzero,
+    ``OpenNotebook.SignedWindowStructure.circuits_connected,
+    ``OpenNotebook.SignedWindowStructure.meet_twice,
+    ``OpenNotebook.SignedWindowStructure.live_sub,
+    ``OpenNotebook.SignedWindowStructure.frontier_width,
+    ``OpenNotebook.SharpCut.blocks_wellFormed,
+    ``OpenNotebook.SharpCut.widths,
+    ``OpenNotebook.SharpCut.plus_rows,
+    ``OpenNotebook.SharpCut.zero_rows,
+    ``OpenNotebook.SharpCut.minus_rows,
+    ``OpenNotebook.SharpCut.free_rows,
+    ``OpenNotebook.SharpCut.filterZero_rows,
+    ``OpenNotebook.SharpCut.filterOne_rows,
+    ``OpenNotebook.SharpCut.leftCap_rows,
+    ``OpenNotebook.SharpCut.rightCap_rows,
+    ``OpenNotebook.SharpCut.spacer_rows,
+    ``OpenNotebook.SharpCut.swap_rows,
+    ``OpenNotebook.SharpCut.register_iff,
+    ``OpenNotebook.SharpCut.register_count,
+    ``OpenNotebook.SharpCut.register_outputs,
+    ``OpenNotebook.SharpCut.chain_iff,
+    ``OpenNotebook.SharpCut.left_side,
+    ``OpenNotebook.SharpCut.right_side,
+    ``OpenNotebook.SharpCut.pcount_succ,
+    ``OpenNotebook.SharpCut.residue_counts_pairs,
+    ``OpenNotebook.OccurrenceNormalization.pin_iff,
+    ``OpenNotebook.OccurrenceNormalization.link_iff,
+    ``OpenNotebook.OccurrenceNormalization.link_iff_local,
+    ``OpenNotebook.OccurrenceNormalization.link_extension_counts,
+    ``OpenNotebook.OccurrenceNormalization.occurs_iff,
+    ``OpenNotebook.OccurrenceNormalization.copies_eq,
+    ``OpenNotebook.OccurrenceNormalization.normalize_sound,
+    ``OpenNotebook.OccurrenceNormalization.normalize_complete,
+    ``OpenNotebook.OccurrenceNormalization.restrict_ext,
+    ``OpenNotebook.OccurrenceNormalization.ext_restrict,
+    ``OpenNotebook.OccurrenceNormalization.normalize_parsimonious,
+    ``OpenNotebook.OccurrenceNormalization.normalize_distinct,
+    ``OpenNotebook.OccurrenceNormalization.normalize_length,
+    ``OpenNotebook.OccurrenceNormalization.links_length_le,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize_le,
+    ``OpenNotebook.OccurrenceNormalization.occ_normalize_pos,
+    ``OpenNotebook.OccurrenceNormalization.normalize_range,
+    ``OpenNotebook.NormalizationRecovery.normalize_pairwise,
+    ``OpenNotebook.NormalizationRecovery.shared_pin,
+    ``OpenNotebook.NormalizationRecovery.normalize_nodup,
+    ``OpenNotebook.NormalizationRecovery.normalize_shared_le,
+    ``OpenNotebook.NormalizationRecovery.normalize_share_two,
+    ``OpenNotebook.NormalizationRecovery.triangle_is_pin,
+    ``OpenNotebook.NormalizationRecovery.pin_triangle,
+    ``OpenNotebook.NormalizationRecovery.outside_counts,
+    ``OpenNotebook.NormalizationRecovery.external_rows,
+    ``OpenNotebook.NormalizationRecovery.rebuilt_iff,
+    ``OpenNotebook.NormalizationRecovery.linked_iff,
+    ``OpenNotebook.NormalizationRecovery.rep_least,
+    ``OpenNotebook.NormalizationRecovery.decode_rebuilt,
+    ``OpenNotebook.NormalizationRecovery.firstSlot_inj,
+    ``OpenNotebook.MatchingRun.step_eq,
+    ``OpenNotebook.MatchingRun.zero_column,
+    ``OpenNotebook.MatchingRun.accepted_tuples,
+    ``OpenNotebook.MatchingRun.column_table,
+    ``OpenNotebook.MatchingRun.oneCol_eq,
+    ``OpenNotebook.MatchingRun.one_column,
+    ``OpenNotebook.MatchingRun.off_code,
+    ``OpenNotebook.MatchingRun.length_chain,
+    ``OpenNotebook.MatchingRun.chain_bound,
+    ``OpenNotebook.MatchingRun.chain_split,
+    ``OpenNotebook.MatchingRun.column_spec,
+    ``OpenNotebook.MatchingRun.chain_spec,
+    ``OpenNotebook.MatchingRun.run_carry,
+    ``OpenNotebook.MatchingRun.zero_run,
+    ``OpenNotebook.ResidualExamples.nine_cycle_table,
+    ``OpenNotebook.ResidualExamples.nine_slots,
+    ``OpenNotebook.ResidualExamples.k23_table,
+    ``OpenNotebook.ResidualExamples.comp_sum,
+    ``OpenNotebook.ResidualExamples.replace_iff,
+    ``OpenNotebook.ResidualExamples.replace_rows,
+    ``OpenNotebook.ResidualExamples.cyclic_counts,
+    ``OpenNotebook.ResidualExamples.every_third,
+    ``OpenNotebook.ResidualExamples.cyclic_sum,
+    ``OpenNotebook.ResidualExamples.k4_system,
+    ``OpenNotebook.ResidualExamples.collapse_changes_answer,
+    ``OpenNotebook.SignatureBound.no_two,
+    ``OpenNotebook.SignatureBound.one_switch,
+    ``OpenNotebook.SignatureBound.witness_valid,
+    ``OpenNotebook.SignatureBound.union_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -943,6 +1350,7 @@ run_cmd do
 #print axioms OpenNotebook.Instances.two_constrained
 #print axioms OpenNotebook.Instances.two_degree
 #print axioms OpenNotebook.Instances.swap_twoCount
+#print axioms OpenNotebook.Instances.swap_perm
 #print axioms OpenNotebook.Instances.swapChain_count
 #print axioms OpenNotebook.Instances.top_carry_free
 #print axioms OpenNotebook.Instances.note10_swap_top
@@ -1036,3 +1444,380 @@ run_cmd do
 #print axioms OpenNotebook.Flows.endpoints_lt
 #print axioms OpenNotebook.Flows.cut_zero
 #print axioms OpenNotebook.Flows.conformal_reach
+#print axioms OpenNotebook.Flows.conformal_reach_step
+#print axioms OpenNotebook.Flows.closed_through
+#print axioms OpenNotebook.Flows.aug_single
+#print axioms OpenNotebook.Flows.split_first
+#print axioms OpenNotebook.Flows.not_inR_small
+#print axioms OpenNotebook.Flows.inR_triple
+#print axioms OpenNotebook.Flows.tournament
+#print axioms OpenNotebook.Flows.cycle_word
+#print axioms OpenNotebook.Flows.no_short_cycle
+#print axioms OpenNotebook.Flows.no_pair
+#print axioms OpenNotebook.Flows.triangle
+#print axioms OpenNotebook.Flows.no_flow_realization
+#print axioms OpenNotebook.Flows.no_flow_realization_R
+#print axioms OpenNotebook.Flows.flip_net
+#print axioms OpenNotebook.Flows.flip_feasible
+#print axioms OpenNotebook.Flows.flip_realizes
+#print axioms OpenNotebook.Flows.periodic_mod
+#print axioms OpenNotebook.Flows.no_flow_control
+#print axioms OpenNotebook.LocalMinima.sharpOrder_perm
+#print axioms OpenNotebook.LocalMinima.sharp_minima
+#print axioms OpenNotebook.LocalMinima.sharp_alternates
+#print axioms OpenNotebook.LocalMinima.cycleSum_append
+#print axioms OpenNotebook.LocalMinima.sharpSel_sum
+#print axioms OpenNotebook.LocalMinima.sharp_count
+#print axioms OpenNotebook.LocalMinima.sharp_weights
+#print axioms OpenNotebook.CycleIntervals.size_eq
+#print axioms OpenNotebook.CycleIntervals.monotone_threshold
+#print axioms OpenNotebook.CycleIntervals.arc_iff_ends
+#print axioms OpenNotebook.CycleIntervals.arc_iff
+#print axioms OpenNotebook.CycleIntervals.interval_iff
+#print axioms OpenNotebook.CircuitCompile.consts_forced
+#print axioms OpenNotebook.CircuitCompile.and_gadget
+#print axioms OpenNotebook.CircuitCompile.value_congr
+#print axioms OpenNotebook.CircuitCompile.sat_value
+#print axioms OpenNotebook.CircuitCompile.sat_canon
+#print axioms OpenNotebook.CircuitCompile.sat_pins
+#print axioms OpenNotebook.CircuitCompile.canon_sat
+#print axioms OpenNotebook.CircuitCompile.sat_iff_canon
+#print axioms OpenNotebook.CircuitCompile.canon_congr
+#print axioms OpenNotebook.CircuitCompile.formula_vars
+#print axioms OpenNotebook.CircuitCompile.formula_occurs
+#print axioms OpenNotebook.CircuitCompile.length_formula
+#print axioms OpenNotebook.CircuitCompile.exactOne_iff
+#print axioms OpenNotebook.CircuitCompile.exactOne_used
+#print axioms OpenNotebook.CircuitCompile.exactOne_ne_nil
+#print axioms OpenNotebook.CircuitCompile.witness_bijection
+#print axioms OpenNotebook.CircuitCompile.circuit_parsimonious
+#print axioms OpenNotebook.CircuitCompile.circuit_layout
+#print axioms OpenNotebook.CircuitCompile.closing_block
+#print axioms OpenNotebook.SparseCNF.clause_exclude
+#print axioms OpenNotebook.SparseCNF.localClauses_iff
+#print axioms OpenNotebook.SparseCNF.cnf_iff
+#print axioms OpenNotebook.SparseCNF.segment_iff
+#print axioms OpenNotebook.SparseCNF.columns_iff_segment
+#print axioms OpenNotebook.SparseCNF.cycleSum_iff_segment
+#print axioms OpenNotebook.SparseCNF.extend_spec
+#print axioms OpenNotebook.SparseCNF.sparse_parsimonious
+#print axioms OpenNotebook.SparseCNF.internal_clauses
+#print axioms OpenNotebook.SparseCNF.colClauses_le
+#print axioms OpenNotebook.SparseCNF.cnf_size
+#print axioms OpenNotebook.CubicSource.sat_iff
+#print axioms OpenNotebook.CubicSource.cycle_const
+#print axioms OpenNotebook.CubicSource.canon_sat
+#print axioms OpenNotebook.CubicSource.sat_canon
+#print axioms OpenNotebook.CubicSource.sat_first
+#print axioms OpenNotebook.CubicSource.cubic_vars
+#print axioms OpenNotebook.CubicSource.canon_congr
+#print axioms OpenNotebook.CubicSource.cubic_parsimonious
+#print axioms OpenNotebook.CubicSource.length_cubic
+#print axioms OpenNotebook.CubicSource.cubic_distinct
+#print axioms OpenNotebook.CubicSource.degree_cubic
+#print axioms OpenNotebook.CubicSource.cnt_aff
+#print axioms OpenNotebook.CubicSource.succ_inj
+#print axioms OpenNotebook.CubicSource.succ_surj
+#print axioms OpenNotebook.CubicSource.second_copy
+#print axioms OpenNotebook.CubicSource.second_high
+#print axioms OpenNotebook.CubicSource.cubic_degree
+#print axioms OpenNotebook.CnfTriples.length_positive
+#print axioms OpenNotebook.CnfTriples.pad_sat
+#print axioms OpenNotebook.CnfTriples.gadget_core
+#print axioms OpenNotebook.CnfTriples.gadget_holds
+#print axioms OpenNotebook.CnfTriples.canon_sat
+#print axioms OpenNotebook.CnfTriples.sat_T
+#print axioms OpenNotebook.CnfTriples.clause_forced
+#print axioms OpenNotebook.CnfTriples.sat_canon
+#print axioms OpenNotebook.CnfTriples.sat_cnf
+#print axioms OpenNotebook.CnfTriples.positive_parsimonious
+#print axioms OpenNotebook.CnfTriples.positive_source
+#print axioms OpenNotebook.CnfTriples.positive_var_lt
+#print axioms OpenNotebook.CnfTriples.positive_used
+#print axioms OpenNotebook.CnfTriples.cnf_cubic_parsimonious
+#print axioms OpenNotebook.CnfTriples.cnf_cubic_degree
+#print axioms OpenNotebook.CircuitCnf.gateCnf_iff
+#print axioms OpenNotebook.CircuitCnf.cnf_iff
+#print axioms OpenNotebook.CircuitCnf.tseitin_wf
+#print axioms OpenNotebook.CircuitCnf.tseitin_length
+#print axioms OpenNotebook.CircuitCnf.consistent_value
+#print axioms OpenNotebook.CircuitCnf.value_fn
+#print axioms OpenNotebook.CircuitCnf.tseitin_parsimonious
+#print axioms OpenNotebook.CircuitCnf.circuit_cubic_parsimonious
+#print axioms OpenNotebook.CircuitCnf.circuit_cubic_size
+#print axioms OpenNotebook.CircuitCnf.empty_clause
+#print axioms OpenNotebook.GuardedRows.guard_row
+#print axioms OpenNotebook.GuardedRows.physical_row
+#print axioms OpenNotebook.GuardedRows.top_row
+#print axioms OpenNotebook.GuardedRows.guard_physical
+#print axioms OpenNotebook.GuardedRows.guarded_chain_iff
+#print axioms OpenNotebook.GuardedRows.physical_chain_iff
+#print axioms OpenNotebook.GuardedRows.chain_correspondence
+#print axioms OpenNotebook.PinBlocks.tableB
+#print axioms OpenNotebook.PinBlocks.retained_B
+#print axioms OpenNotebook.PinBlocks.closedB
+#print axioms OpenNotebook.PinBlocks.closedB_pins
+#print axioms OpenNotebook.PinBlocks.H_split
+#print axioms OpenNotebook.PinBlocks.lowTable
+#print axioms OpenNotebook.PinBlocks.highTable
+#print axioms OpenNotebook.PinBlocks.combine
+#print axioms OpenNotebook.PinBlocks.tableH
+#print axioms OpenNotebook.PinBlocks.retained_H
+#print axioms OpenNotebook.OddFibers.dot_vadd
+#print axioms OpenNotebook.OddFibers.countP_translate
+#print axioms OpenNotebook.OddFibers.fiber_eq_kernel
+#print axioms OpenNotebook.OddFibers.feasible_affine
+#print axioms OpenNotebook.OddFibers.odd_affine
+#print axioms OpenNotebook.OddFibers.kernel_cons
+#print axioms OpenNotebook.OddFibers.kernel_pow_two
+#print axioms OpenNotebook.OddFibers.three_point
+#print axioms OpenNotebook.OddFibers.pinCount_B
+#print axioms OpenNotebook.OddFibers.no_linear_B
+#print axioms OpenNotebook.TripleObstruction.accepted_count
+#print axioms OpenNotebook.TripleObstruction.forbidden_count
+#print axioms OpenNotebook.TripleObstruction.G_count
+#print axioms OpenNotebook.TripleObstruction.accept_eq
+#print axioms OpenNotebook.TripleObstruction.no_directions
+#print axioms OpenNotebook.PinFamily.blockSum
+#print axioms OpenNotebook.PinFamily.family_sum
+#print axioms OpenNotebook.PinFamily.chain
+#print axioms OpenNotebook.PinFamily.TT_eq
+#print axioms OpenNotebook.PinFamily.LC_iff
+#print axioms OpenNotebook.PinFamily.family_witnesses
+#print axioms OpenNotebook.PinFamily.family_choice
+#print axioms OpenNotebook.PinFamily.choice_labels
+#print axioms OpenNotebook.PinFamily.famSel_surjective
+#print axioms OpenNotebook.PinFamily.famSel_length
+#print axioms OpenNotebook.PinFamily.famSel_eq_iff
+#print axioms OpenNotebook.PinFamily.flatChoice_injective
+#print axioms OpenNotebook.PinFamily.flat_witness_iff
+#print axioms OpenNotebook.PinFamily.flat_count
+#print axioms OpenNotebook.PinFamily.famOrder_perm
+#print axioms OpenNotebook.PinFamily.length_famOrder
+#print axioms OpenNotebook.PinFamily.pathWeightsTo_shift
+#print axioms OpenNotebook.PinFamily.famWeights_le
+#print axioms OpenNotebook.PinFamily.TT_ge
+#print axioms OpenNotebook.PinFamily.family_weights
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_append
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_shift
+#print axioms OpenNotebook.PinFamily.mem_shift
+#print axioms OpenNotebook.PinFamily.shift_mem
+#print axioms OpenNotebook.PinFamily.edgeOk_shift
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_H
+#print axioms OpenNotebook.PinFamily.pathEdgesTo_succ
+#print axioms OpenNotebook.PinFamily.famEdges_ok
+#print axioms OpenNotebook.PinFamily.famEdges_cover
+#print axioms OpenNotebook.PinFamily.cyclicEdges_famOrder
+#print axioms OpenNotebook.PinFamily.family_union
+#print axioms OpenNotebook.PinFamily.crosses_shift
+#print axioms OpenNotebook.PinFamily.not_crosses_of_low
+#print axioms OpenNotebook.PinFamily.not_crosses_of_high
+#print axioms OpenNotebook.PinFamily.idxOf_shift
+#print axioms OpenNotebook.PinFamily.mem_B_shift
+#print axioms OpenNotebook.PinFamily.pos_H
+#print axioms OpenNotebook.PinFamily.pos_B
+#print axioms OpenNotebook.PinFamily.pos_rest
+#print axioms OpenNotebook.PinFamily.pos_rest_ge
+#print axioms OpenNotebook.PinFamily.pos_B_lt
+#print axioms OpenNotebook.PinFamily.famPages
+#print axioms OpenNotebook.PinFamily.family_pages
+#print axioms OpenNotebook.PinFamily.chords_not_common
+#print axioms OpenNotebook.CutResidues.row_output
+#print axioms OpenNotebook.CutResidues.row_le
+#print axioms OpenNotebook.CutResidues.row_flow
+#print axioms OpenNotebook.CutResidues.row_of_carries
+#print axioms OpenNotebook.CutResidues.selWord_cons_cons
+#print axioms OpenNotebook.CutResidues.head_eq
+#print axioms OpenNotebook.CutResidues.isConst_replicate
+#print axioms OpenNotebook.CutResidues.isConst_eq_replicate
+#print axioms OpenNotebook.CutResidues.const_eq
+#print axioms OpenNotebook.CutResidues.selWord_const
+#print axioms OpenNotebook.CutResidues.isConst_bool
+#print axioms OpenNotebook.CutResidues.selWord_eq_iff
+#print axioms OpenNotebook.CutResidues.nodup_map_on
+#print axioms OpenNotebook.CutResidues.selWords_count
+#print axioms OpenNotebook.CutResidues.sum_map_add_int
+#print axioms OpenNotebook.CutResidues.sum_map_sub_int
+#print axioms OpenNotebook.CutResidues.sum_indicator
+#print axioms OpenNotebook.CutResidues.sum_keySum
+#print axioms OpenNotebook.CutResidues.cut_flow
+#print axioms OpenNotebook.CutResidues.cnt_step
+#print axioms OpenNotebook.CutResidues.residue_counts
+#print axioms OpenNotebook.CutResidues.cnt_ge
+#print axioms OpenNotebook.CutResidues.cnt_le
+#print axioms OpenNotebook.CutResidues.ceil_odd
+#print axioms OpenNotebook.CutResidues.cutWord_spec
+#print axioms OpenNotebook.CutResidues.pair_balanced
+#print axioms OpenNotebook.CutResidues.bottom_balanced
+#print axioms OpenNotebook.CutResidues.cut_residue
+#print axioms OpenNotebook.CutResidues.viable_bound
+#print axioms OpenNotebook.CutResidues.viable_bound_odd
+#print axioms OpenNotebook.CutResidues.noAdj_false
+#print axioms OpenNotebook.CutResidues.noAdj_true_false
+#print axioms OpenNotebook.CutResidues.noAdj_snoc_false
+#print axioms OpenNotebook.CutResidues.count_true_aux
+#print axioms OpenNotebook.CutResidues.path_count
+#print axioms OpenNotebook.CutResidues.cycle_count
+#print axioms OpenNotebook.CutResidues.le_of_injOn
+#print axioms OpenNotebook.CutResidues.join_lower_bound
+#print axioms OpenNotebook.CutResidues.pigeonhole_labels
+#print axioms OpenNotebook.PinFamily.cyclicNext_inj
+#print axioms OpenNotebook.PinFamily.mem_cyclicEdges
+#print axioms OpenNotebook.PinFamily.cyclic_out_unique
+#print axioms OpenNotebook.PinFamily.cyclic_in_unique
+#print axioms OpenNotebook.PinFamily.countP_or_le
+#print axioms OpenNotebook.PinFamily.countP_unique_le_one
+#print axioms OpenNotebook.PinFamily.degree_le_three
+#print axioms OpenNotebook.PinFamily.family_degree
+#print axioms OpenNotebook.TemplateOverlap.groups_wf
+#print axioms OpenNotebook.TemplateOverlap.case_count
+#print axioms OpenNotebook.TemplateOverlap.all_conflict
+#print axioms OpenNotebook.TemplateOverlap.mem_cases
+#print axioms OpenNotebook.TemplateOverlap.tedge_of_mem
+#print axioms OpenNotebook.TemplateOverlap.mem_of_tedge
+#print axioms OpenNotebook.TemplateOverlap.tedge_lt
+#print axioms OpenNotebook.TemplateOverlap.conflict_sound
+#print axioms OpenNotebook.TemplateOverlap.no_overlap_le
+#print axioms OpenNotebook.TemplateOverlap.no_overlap
+#print axioms OpenNotebook.TemplateOverlap.pinned_case_count
+#print axioms OpenNotebook.PfaffianTriples.mul_eq_zero'
+#print axioms OpenNotebook.PfaffianTriples.factor2
+#print axioms OpenNotebook.PfaffianTriples.triple_formula
+#print axioms OpenNotebook.PfaffianTriples.det_zero_of_left
+#print axioms OpenNotebook.PfaffianTriples.det_zero_of_right
+#print axioms OpenNotebook.PfaffianTriples.det_zero_iff
+#print axioms OpenNotebook.PfaffianTriples.exists_partner
+#print axioms OpenNotebook.PfaffianTriples.no_pfaffian_table
+#print axioms OpenNotebook.PaddingConnected.adj_symm
+#print axioms OpenNotebook.PaddingConnected.reach_trans
+#print axioms OpenNotebook.PaddingConnected.reach_symm
+#print axioms OpenNotebook.PaddingConnected.reach_append
+#print axioms OpenNotebook.PaddingConnected.isNode_append
+#print axioms OpenNotebook.PaddingConnected.inc_snoc
+#print axioms OpenNotebook.PaddingConnected.connected_snoc
+#print axioms OpenNotebook.PaddingConnected.padded_connected
+#print axioms OpenNotebook.PaddingConnected.exists_occurring
+#print axioms OpenNotebook.PaddingConnected.padded_connected_satisfiable
+#print axioms OpenNotebook.CapacityBounds.capacity_plain
+#print axioms OpenNotebook.CapacityBounds.exponent_bound
+#print axioms OpenNotebook.CapacityBounds.poly_budget
+#print axioms OpenNotebook.CapacityBounds.ratio_step
+#print axioms OpenNotebook.CapacityBounds.ratio_mono
+#print axioms OpenNotebook.CapacityBounds.linear_budget
+#print axioms OpenNotebook.CapacityBounds.padded_budgets
+#print axioms OpenNotebook.SubcubicCycle.pairs_append
+#print axioms OpenNotebook.SubcubicCycle.cyclic_flatMap
+#print axioms OpenNotebook.SubcubicCycle.pairs_block_sub
+#print axioms OpenNotebook.SubcubicCycle.expand_perm
+#print axioms OpenNotebook.SubcubicCycle.expand_degree
+#print axioms OpenNotebook.SubcubicCycle.expand_edges
+#print axioms OpenNotebook.SubcubicCycle.expand_bipartite
+#print axioms OpenNotebook.SubcubicCycle.expand_ne_ends
+#print axioms OpenNotebook.SubcubicCycle.expand_top_pair
+#print axioms OpenNotebook.SubcubicCycle.old_top_pair
+#print axioms OpenNotebook.SubcubicCycle.weight_lt
+#print axioms OpenNotebook.SubcubicCycle.expand_weights
+#print axioms OpenNotebook.SubcubicCycle.enlarged_alternates
+#print axioms OpenNotebook.SubcubicCycle.altTarget_bits
+#print axioms OpenNotebook.SubcubicCycle.old_target
+#print axioms OpenNotebook.SubcubicCycle.enlarged_target
+#print axioms OpenNotebook.SubcubicCycle.subcubic_promises
+#print axioms OpenNotebook.SubcubicCycle.six_cycle_hyps
+#print axioms OpenNotebook.SubcubicCycle.six_cycle_promises
+#print axioms OpenNotebook.SignedWindowStructure.row_linear_form
+#print axioms OpenNotebook.SignedWindowStructure.realization
+#print axioms OpenNotebook.SignedWindowStructure.field_solution
+#print axioms OpenNotebook.SignedWindowStructure.inRow_iff
+#print axioms OpenNotebook.SignedWindowStructure.occurrences
+#print axioms OpenNotebook.SignedWindowStructure.coef_ne_zero_iff
+#print axioms OpenNotebook.SignedWindowStructure.row_sum
+#print axioms OpenNotebook.SignedWindowStructure.circuit_dependent
+#print axioms OpenNotebook.SignedWindowStructure.circuit_minimal
+#print axioms OpenNotebook.SignedWindowStructure.not_parallel_x
+#print axioms OpenNotebook.SignedWindowStructure.not_parallel_z
+#print axioms OpenNotebook.SignedWindowStructure.column_nonzero
+#print axioms OpenNotebook.SignedWindowStructure.circuits_connected
+#print axioms OpenNotebook.SignedWindowStructure.meet_twice
+#print axioms OpenNotebook.SignedWindowStructure.live_sub
+#print axioms OpenNotebook.SignedWindowStructure.frontier_width
+#print axioms OpenNotebook.SharpCut.blocks_wellFormed
+#print axioms OpenNotebook.SharpCut.widths
+#print axioms OpenNotebook.SharpCut.plus_rows
+#print axioms OpenNotebook.SharpCut.zero_rows
+#print axioms OpenNotebook.SharpCut.minus_rows
+#print axioms OpenNotebook.SharpCut.free_rows
+#print axioms OpenNotebook.SharpCut.filterZero_rows
+#print axioms OpenNotebook.SharpCut.filterOne_rows
+#print axioms OpenNotebook.SharpCut.leftCap_rows
+#print axioms OpenNotebook.SharpCut.rightCap_rows
+#print axioms OpenNotebook.SharpCut.spacer_rows
+#print axioms OpenNotebook.SharpCut.swap_rows
+#print axioms OpenNotebook.SharpCut.register_iff
+#print axioms OpenNotebook.SharpCut.register_count
+#print axioms OpenNotebook.SharpCut.register_outputs
+#print axioms OpenNotebook.SharpCut.chain_iff
+#print axioms OpenNotebook.SharpCut.left_side
+#print axioms OpenNotebook.SharpCut.right_side
+#print axioms OpenNotebook.SharpCut.pcount_succ
+#print axioms OpenNotebook.SharpCut.residue_counts_pairs
+#print axioms OpenNotebook.OccurrenceNormalization.pin_iff
+#print axioms OpenNotebook.OccurrenceNormalization.link_iff
+#print axioms OpenNotebook.OccurrenceNormalization.link_iff_local
+#print axioms OpenNotebook.OccurrenceNormalization.link_extension_counts
+#print axioms OpenNotebook.OccurrenceNormalization.occurs_iff
+#print axioms OpenNotebook.OccurrenceNormalization.copies_eq
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_sound
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_complete
+#print axioms OpenNotebook.OccurrenceNormalization.restrict_ext
+#print axioms OpenNotebook.OccurrenceNormalization.ext_restrict
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_parsimonious
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_distinct
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_length
+#print axioms OpenNotebook.OccurrenceNormalization.links_length_le
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_le
+#print axioms OpenNotebook.OccurrenceNormalization.occ_normalize_pos
+#print axioms OpenNotebook.OccurrenceNormalization.normalize_range
+#print axioms OpenNotebook.NormalizationRecovery.normalize_pairwise
+#print axioms OpenNotebook.NormalizationRecovery.shared_pin
+#print axioms OpenNotebook.NormalizationRecovery.normalize_nodup
+#print axioms OpenNotebook.NormalizationRecovery.normalize_shared_le
+#print axioms OpenNotebook.NormalizationRecovery.normalize_share_two
+#print axioms OpenNotebook.NormalizationRecovery.triangle_is_pin
+#print axioms OpenNotebook.NormalizationRecovery.pin_triangle
+#print axioms OpenNotebook.NormalizationRecovery.outside_counts
+#print axioms OpenNotebook.NormalizationRecovery.external_rows
+#print axioms OpenNotebook.NormalizationRecovery.rebuilt_iff
+#print axioms OpenNotebook.NormalizationRecovery.linked_iff
+#print axioms OpenNotebook.NormalizationRecovery.rep_least
+#print axioms OpenNotebook.NormalizationRecovery.decode_rebuilt
+#print axioms OpenNotebook.NormalizationRecovery.firstSlot_inj
+#print axioms OpenNotebook.MatchingRun.step_eq
+#print axioms OpenNotebook.MatchingRun.zero_column
+#print axioms OpenNotebook.MatchingRun.accepted_tuples
+#print axioms OpenNotebook.MatchingRun.column_table
+#print axioms OpenNotebook.MatchingRun.oneCol_eq
+#print axioms OpenNotebook.MatchingRun.one_column
+#print axioms OpenNotebook.MatchingRun.off_code
+#print axioms OpenNotebook.MatchingRun.length_chain
+#print axioms OpenNotebook.MatchingRun.chain_bound
+#print axioms OpenNotebook.MatchingRun.chain_split
+#print axioms OpenNotebook.MatchingRun.column_spec
+#print axioms OpenNotebook.MatchingRun.chain_spec
+#print axioms OpenNotebook.MatchingRun.run_carry
+#print axioms OpenNotebook.MatchingRun.zero_run
+#print axioms OpenNotebook.ResidualExamples.nine_cycle_table
+#print axioms OpenNotebook.ResidualExamples.nine_slots
+#print axioms OpenNotebook.ResidualExamples.k23_table
+#print axioms OpenNotebook.ResidualExamples.comp_sum
+#print axioms OpenNotebook.ResidualExamples.replace_iff
+#print axioms OpenNotebook.ResidualExamples.replace_rows
+#print axioms OpenNotebook.ResidualExamples.cyclic_counts
+#print axioms OpenNotebook.ResidualExamples.every_third
+#print axioms OpenNotebook.ResidualExamples.cyclic_sum
+#print axioms OpenNotebook.ResidualExamples.k4_system
+#print axioms OpenNotebook.ResidualExamples.collapse_changes_answer
+#print axioms OpenNotebook.SignatureBound.no_two
+#print axioms OpenNotebook.SignatureBound.one_switch
+#print axioms OpenNotebook.SignatureBound.witness_valid
+#print axioms OpenNotebook.SignatureBound.union_bound

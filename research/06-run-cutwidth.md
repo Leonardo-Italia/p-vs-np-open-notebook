@@ -568,9 +568,9 @@ Not formalized: the counting theorem and its running time and space bounds, the 
 ### Eliminating cycle bits can leave an exact-one constraint on three switches
 
 Even one fixed carry profile on four runs can induce a genuinely ternary relation on the switch coordinates. Take run lengths $(4,3,3,3)$, target bits $0000\,111\,000\,111$ in increasing bit order and boundary carries $(0,1,0,1,0)$. Number columns from zero and traverse the simple selection cycle in order
-[
+$$
  (3,12,6,2,1,9,4,5,11,0,10,8,7).
-]
+$$
 Fix the fourth switch at slot 1. In the first three coordinates restrict to the one-based pairs $(2,4),(3,1),(1,3)$ respectively. Encode each pair's first entry by zero and its second by one. After eliminating all selection bits the relation on this cube is exactly $u+v+w=1$.
 
 The table gives the complete verification. Bits of a witness are on the outgoing edges in traversal order. A dash means neither cyclic seed works.
@@ -607,9 +607,9 @@ To reproduce the certificate, form the four degree words exactly as in the prece
 Prescribe a rising zero run for each variable. In bit order use a first slot $F$, a private slot $P$, one port per occurrence, and a last slot $L$. Encode false by a switch at $F$ and true by a switch at $L$. Every occurrence port then has degree $1-x$ for logical bit $x$. The cycle order can send different ports of the same run to different clauses.
 
 For a clause on $x,y,z$ put five columns of degrees $(1-x,1,1-y,1,1-z)$ in traversal order between zero edge bits. Starting from zero, the successive outgoing values are
-[
+$$
   1-x,\quad x,\quad 1-x-y,\quad x+y,\quad 1-x-y-z .
-]
+$$
 The last is zero exactly for Exact-One. In all three one-hot cases each intermediate value is binary, so the witness is unique. For the eight inputs in lexicographic order the acceptance bits are $0,1,1,0,1,0,0,0$.
 
 **Guard.** In a separate zero-ended segment use the traversal $(P,F,1,L,1)$, where the two numerical entries denote constant-degree-one columns. For an early switch the degrees are $(1,2,1,1,1)$ and the outgoing bits are $(1,1,0,1,0)$. For a late switch the degrees are $(0,0,1,2,1)$ and the bits are $(0,0,1,1,0)$. At any strictly interior switch $F$ has degree zero and $L$ degree one. The edge leaving $F$ must then be zero, and the last three columns are three flips, contradicting the zero exit. Thus under the prescribed profile the gadget itself enforces the two positions, independently of the occurrence count.
@@ -658,9 +658,9 @@ Consider summarizing a switch slot of one run by a class label: two slots may sh
 For $m\ge1$ take target runs in bit order of lengths $(3m+2,1,2m,1)$ with bits $(0,1,0,1)$. In the first zero run name the first $m+2$ slots $H_1,\ldots,H_{m+2}$ and its remaining slots $A_1,\ldots,A_{2m}$. Name the second zero run's slots $B_1,\ldots,B_{2m}$ and the singleton one columns $U,V$ respectively. In each zero run designate its odd *labelled* slots as candidate rises. On these choices both singletons must reset the carry: the second rise requires an incoming zero and the final carry is zero. All $H$ slots and both resets have degree zero. This restricts a submatrix of the instance's actual solution relation; other switch choices need not be excluded.
 
 Use one cycle consisting of the following blocks for $i=1,\ldots,m$, followed by $(H_{m+1},V,H_{m+2},U)$ and closure:
-[
+$$
   (H_i, A_{2i}, B_{2i-1}, A_{2i-1}, B_{2i}).
-]
+$$
 All $N=5m+4$ columns occur exactly once. The highest column $V$ touches only low prefix slots below $U$, so even its two weights are strictly below the target. For either axis the degree pair in labelled order within block $i$ is $(0,0)$ before the chosen block, $(2,1)$ at it, and $(1,1)$ after it. Write the two pairs as $(a,b),(c,d)$. Anchors require zero edge bits at both ends of the four-column word $(b,c,a,d)$. Starting at zero, the outgoing bits are $b,c-b,a-c+b,d-a+c-b$. Testing the three pair types on each side gives the identity relation on types. For equal types in the order just given the bit words are $0000,1110,1010$ respectively; for unequal types some bit is nonbinary or the last bit is nonzero.
 
 Thus selecting $A_{2j-1}$ and $B_{2k-1}$ extends precisely when $j=k$, with a unique full edge subset then. The $m$ rows have distinct completion sets, witnessed by the $m$ columns. A label sent from the first axis that must answer every second-axis query needs at least $m$ values; likewise a union of all-accepting Cartesian rectangles needs at least $m$ rectangles on this submatrix. This lower bound already applies after gluing, on targets outside the alternating compiler image. Equality of the two indices itself gives a succinct joint rule and a linear-time count of the designated cells; the bound concerns row equivalence and rectangle covers.
@@ -697,9 +697,9 @@ Use one representative of each nonempty parity range to compute its increment. A
 ### A joint sweep for noncontiguous monotone slot subsequences
 
 For the same two-switch profile let $z(k)$ be the cycle position of slot $k$ on the second axis. Suppose the indices can be coloured with $t$ colours such that $z(k)$ is increasing within each colour, even though the colours may alternate in both orders. Let $C$ be the number of distinct signatures defined below. The whole profile can be counted deterministically in
-[
+$$
  O((N+q t^2+p C(t+1)^3)\log(N+1))
-]
+$$
 word operations and $O(N+qt)$ words ($p,q$ are the two domain sizes). In particular two interleaved increasing subsequences suffice for $O(N\log N)$, even when the previous contiguous-batch and record-height bounds are both quadratic up to logarithms. One can construct the colouring in $O(q\log(q+1))$ by appending each position to the subsequence with largest last position smaller than it, opening a new one if necessary. The bound uses the actual number of colours obtained.
 
 For each threshold $k$ record the last active slot in each colour (its **tip**), or absence if it has none. The signature stores the active colours in order of their tips' cycle positions, the position parity of each tip, and the colour containing slot $k$. Only this last tip has the switch pin; all other active slots have the prefix pin. There are $C\le\min(q,\, t\,t!\,4^t)$ signatures: encode the active subset, its order, tip parities and switch colour. Build these lists by scanning the thresholds, sorting the signatures lexicographically, and retaining the sorted threshold indices of each class. Each class has its own range-add minimum/count tree initialized by the ordinary first-row sweep. Maintain the sum of their zero multiplicities by subtracting and restoring a root contribution at each update.
@@ -715,15 +715,15 @@ Within each refined interval and signature, all comparisons are fixed: tip again
 **Theorem.** For any fixed carry profile with two free switches the exact count takes deterministic $O(N^{3/2}\log^2(N+1))$ word operations and $O(N^{3/2}\log(N+1))$ words, with no hypothesis on the two permutations. In particular this improves the packed-tile time bound for balanced domains, at a higher space cost. The two-run problem needs at most a constant number of profiles. Thin domains can still use the earlier sweep.
 
 **Rank normalization.** Cut the selection cycle, fix the incoming seed $e$, and number traversal positions $t=0,\ldots,N-1$. Let $F$ be the fixed anchors; let $A_{\le j},B_{\le k}$ be the active slot prefixes including their switches. For a vertex set $D$ write $P_D(t)$ for the parity of the number of its members at or before $t$. A degree-one vertex flips the bit; an anchor preserves it modulo two. The only possible outgoing bit modulo two is therefore
-[
+$$
  e\oplus ((t+1)\bmod 2)\oplus P_F(t)\oplus P_{A_{\le j}}(t)\oplus P_{B_{\le k}}(t).
-]
+$$
 This candidate solves the integer equations exactly if it equals the required pin at every anchor and $N-|F|-j-k$ is even. Indeed equal incoming and outgoing bits at an anchor give exactly twice the bit as degree, while unequal bits give degree one elsewhere. The parity condition returns to the seed even on odd cycles.
 
 **Mutual prefix tests.** Build the first dictionary in coordinate order “all $F$ in a fixed order, then all $A$ in bit-slot order”. Its stored word for threshold $k$ is $P_{B_{\le k}}(t)$ read in that coordinate order. For $j$ the desired prefix, of length $|F|+j$, has letter
-[
+$$
  \mathrm{pin}_j(t)\oplus e\oplus((t+1)\bmod2)\oplus P_F(t)\oplus P_{A_{\le j}}(t).
-]
+$$
 It enforces every fixed and active $A$ anchor at once. In the second dictionary read only the $B$ slots in bit-slot order, store $P_{A_{\le j}}(t)$ for each $j$, and query the analogous length-$k$ prefix (including $P_F$ in its formula). This enforces the active $B$ anchors. The dictionaries are sorted lexicographically, breaking ties by threshold index. Every query yields one interval of ranks by two binary searches. No interval assertion in the original slot order is required.
 
 At the rank of $j$ in the second dictionary, draw a vertical segment spanning its answer interval of $k$ ranks in the first. At each $k$ rank draw a horizontal segment spanning its interval of $j$ ranks. Omit empty intervals. The intersections are precisely the pairs passing both tests. Count them by sweeping $j$ ranks, adding and removing horizontal segments at their inclusive interval endpoints (remove after the query), with a range-sum tree on $k$ ranks. Separate the two parities of $k$ to enforce closure. This costs $O((p+q)\log(N+1))$ after the intervals are found. Sum over both seeds; every feasible pair has one selection because a switch is an anchor.
@@ -1058,10 +1058,10 @@ For target 2113, above every edge weight, exhaustive subset addition gives exact
 In the twelve-column example, fix the two phases: process the six low columns, with column 0 inserted somewhere in the visit to $L$, then the six high columns, with 11 inserted into the visit to $R$. Allow every internal order in both phases. Width five forces **exactly** the paused subsets $\{3,4,5\}$ before 0 and $\{9,10\}$ before 11. These are conditional uniqueness statements for this phase schedule.
 
 **Single-suspension composition.** Let $J$ be a child, $P$ the already visited exterior, and $X$ a disjoint ordered exterior excursion. Write $C(U)$ for the full physical cut. For each $S\subseteq J$, minimize the prefix peak $A(S)$ for visiting exactly $S$ with exterior $P$ frozen. Minimize the suffix peak $B(S)$ for completing $J$ from $S$ with exterior $P\cup X$ frozen. Include both endpoints of each scan. For a specified pause signature (the visit bits of the four internal port endpoints), minimize over subsets with that signature:
-[
+$$
  \min_S\max\{A(S),\ H(S),\ B(S)\},\qquad
  H(S)=\max_{Y\text{ prefix of }X} C(P\cup S\cup Y).
-]
+$$
 Indeed the two optimal scans concatenate whenever they use the *same* $S$, and restricting any schedule to its three pieces gives the reverse bound. For unrestricted internal orders the forward subset recurrence takes the maximum of the current cut and the minimum predecessor peak; the backward recurrence uses successors. For fixed signature, $H(S)$ equals the number of open wires internal to $J$ at $S$ plus a common excursion cost: every other wire has its cut status determined by the signature and exterior prefix. Thus for this excursion and fixed outside contexts it suffices to retain jointly attainable nondominated triples (prefix peak, internal cut at pause, suffix peak). For a single exterior column the two endpoint cuts already cover $H$, so attainable pairs suffice.
 
 **False splice on the actual layout.** In the low phase prescribe that exactly terminals 1 and 2 have been visited (terminal 5 carries two ports). The four possible paused subsets are $\{1,2\}$ with any subset of $\{3,4\}$ added. In order of adding neither, just 3, just 4, or both, the optimal prefix/suffix peak pairs are $(4,7),(6,7),(6,7),(6,5)$. The first and last even have identical full cut sizes immediately before and after column 0, namely 4 and 5. Independent minima would admit width five for this signature; its true minimum is six. The high phase exhibits the same failure with only terminal 6 visited: its nondominated pairs are $(5,6),(7,4)$. The checker independently enumerates the 120 orders and six insertion positions per phase. These tradeoffs rule out merging the two sides by separate minima even with the instantaneous cut recorded. The lemma gives no size bound on profiles for repeated suspensions.

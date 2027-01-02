@@ -558,6 +558,81 @@ instances and measure whether every balanced cut still has many
 distinguishable states. Saturating one chosen cut does not settle
 that question.
 
+## Lean coverage
+
+[CutResidues](../lean/OpenNotebook/CutResidues.lean) verifies the
+following parts in Lean 4, without `sorry` or new axioms.
+
+* On the four rows \(acbd=0011,0100,1000,1101\) of a pair
+  (`GuardedRows.Row`), `row_output` proves that the output depends only
+  on the ordinary sum \(a+c\), `row_le` that \(b\le d\), and `row_flow`
+  the integer identity \(b+d-a-c=3b-1\). `row_of_carries` proves that
+  the two carries determine the row by \(a=[c=d]\), \(b=(1-c)d\).
+* For Theorem 1, `path_count` and `cycle_count` count independent sets,
+  with \(F_0=0,F_1=1\): \(F_{l+2}\) for a path on \(l\ge0\) vertices and
+  \(F_{l-1}+F_{l+1}\) for a cycle on \(l\ge2\) vertices. The component
+  structure of \(H\), the product over components, the tables and the
+  bound \(O^*(C)\) are not formalized.
+* For the local estimate of Theorem 2, `selWord_eq_iff` proves that two
+  carry sequences of the same length \(t+1\ge1\) give the same selector
+  word exactly when they are equal or both constant, and
+  `selWords_count` that there are exactly \(2^{t+1}-1\) selector words.
+  The automata, the sweep and the planar family are not formalized.
+* For part 1 of Theorem 3, nodes and directed wires with bits model the
+  instance. `cut_flow` proves that over any set of nodes the outgoing
+  minus incoming bits add up to the bits leaving the set minus those
+  entering it. `residue_counts` proves that for \(W\) signed bits the
+  three residue classes of the signed sum modulo three have sizes adding
+  up to \(2^W\) and differing pairwise by at most one, so `cnt_le` bounds
+  each by \(\lceil 2^W/3\rceil\). `viable_bound` assumes a left side made
+  of a bottom node whose outgoing minus incoming bits are \(\equiv0\)
+  and \(j\) pair nodes with \(\equiv-1\) modulo three, in every solution.
+  Then every list of distinct viable words at the cut has at most
+  \(\lceil 2^W/3\rceil\) entries, where \(W\) is the number of crossing
+  wires. `viable_bound_odd` gives \(M_k=(2\cdot4^k+1)/3\) for
+  \(W=2k+1\). `pair_balanced` derives the residue of a pair whose
+  incoming bits are \(a,c\) and outgoing bits \(b,d\) on one of the
+  rows, and `bottom_balanced` that of a bottom singleton sending
+  \(\beta\) on three outgoing wires and receiving nothing.
+* For part 3 of Theorem 3, `join_lower_bound` proves the final step:
+  if left sides \(L_i\) and right sides \(R_j\), \(i,j<M\), give YES
+  exactly when \(i=j\), then every rule
+  \(\bigvee_{\lambda<t}(P_\lambda(L)\land Q_\lambda(R))\) equal to YES has
+  \(t\ge M\), for arbitrary predicates. `pigeonhole_labels` proves that
+  if each of \(M\) diagonal entries has one of \(s\ge1\) labels, some
+  label is carried by at least \(\lceil M/s\rceil\) of them, as used
+  for the at most six singleton settings.
+
+* For part 2 of Theorem 3, [SharpCut](../lean/OpenNotebook/SharpCut.lean)
+  checks the finite arithmetic certificates. A block is a list of
+  paths in local indices, and `supports` is the criterion of the note:
+  some set of internal edges has sum
+  \(T_l+2^ld-c-\sum_p(2^{\mathrm{first}(p)}u_p+2^{\mathrm{last}(p)}v_p)\).
+  `blocks_wellFormed` proves that the paths of every block partition
+  its columns, have even length and alternate in parity from an even
+  column. `plus_rows`, `zero_rows`, `minus_rows`, `free_rows`,
+  `filterZero_rows`, `filterOne_rows`, `leftCap_rows`, `rightCap_rows`,
+  `spacer_rows` and `swap_rows` prove the ten rows of the table, each
+  under its stated carry conditions. `register_iff` proves that the
+  program \(+_{01},+_{02},0_{01},-_{02},-_{01}\) allows exactly the pairs
+  of triples of equal weight modulo three, `register_count` that there
+  are 22, and `register_outputs` lists the three output sets. For a
+  nonempty sequence of stages, each the register program with its data
+  bit on channel 0, `chain_iff` proves that the stages join the
+  register states \(s\) and \(e\) exactly when
+  \(|s|+\sum\text{inputs}\equiv|e|+\sum\text{outputs}\pmod 3\).
+  Hence `left_side`, with the register from \(00\) to \(z0\), and
+  `right_side`, from \(z0\) to \(00\) with outputs
+  \(x_{i+1\bmod k}\), both allow exactly (1), for every \(k\ge1\).
+  `residue_counts_pairs` proves the counts \((4^k+2)/3\) for \(z=0\) and
+  \((4^k-1)/3\) for \(z=1\), which sum to \(M_k\).
+
+Not formalized: in part 2 of Theorem 3, the closing of the registers
+by caps, filters and swap insertions, the numerical placement and the
+forced zero carries, the width \(144k+84\), planarity, connectedness
+and the separating curve; the test sides of part 3, with the lifting
+through the compilers; the example at \(N=18\); and the later sections.
+
 ## Reproduction and scope of the evidence
 
 Run from the checkout root after applying the patch, with Python
@@ -613,7 +688,8 @@ pinned bank settings at widths 228 and 372. The bank check uses raw
 column addition, without the local signature tables or the generated
 witnesses. It tests exclusion as well as existence before planarization;
 the inverse disk argument supplies exclusion after the two compilers.
-The results are not formalized in Lean.
+Apart from the parts listed under [Lean coverage](#lean-coverage), the
+results are not formalized in Lean.
 
 ## The sharp family also forces wide decompositions
 

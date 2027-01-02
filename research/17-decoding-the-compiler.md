@@ -8,7 +8,7 @@ Read the two set-bit positions of each weight and build the selector graph. The 
 
 Use the 16- and 22-column patterns of [Note 12](12-subcubic-alternating.md#planar-hardness-with-a-shared-matching), the crossover X and phase-zero end pin F of [Note 11](11-planar-bipartite-alternating.md#a-bipartite-crossover), and the Note 10 pin P and two-path swap S of [Note 10](10-bipartite-alternating.md#two-small-blocks). Reversing any path leaves its undirected template unchanged.
 
-The accompanying checker exhausts these four groups: {16,22}, {X,F}, {X,P,S}, {P,S}. In each group two distinct occurrences cannot overlap. Put their left endpoints at 0 and s for each possible offset with overlapping intervals, in both template orders, skipping only the same template at the same start. The combined required edges either give degree greater than two or include an edge forbidden by one of the induced tests. There are 301 checks, each on at most the combined widths of the two templates. This is an edge-set test, not a heuristic based on finding a familiar non-induced path.
+The accompanying checker exhausts these four groups: {16,22}, {X,F}, {X,P,S}, {P,S}. In each group two distinct occurrences cannot overlap. Put their left endpoints at 0 and s for each possible offset with overlapping intervals, in both template orders, skipping only the same template at the same start. The combined required edges either give degree greater than two or include an edge forbidden by one of the induced tests. There are 301 checks, each on at most the combined widths of the two templates. This is an edge-set test, not a heuristic based on finding a familiar non-induced path. The overlap check is verified in Lean ([Lean coverage](#lean-coverage)).
 
 ## Why erasing the outer blocks is unambiguous
 
@@ -621,3 +621,32 @@ More generally, if a set of h original free coordinates can be fixed so that at 
 There are connected unpinned cubic quotients with arbitrarily large nullity and h=0. For k groups use variables aᵢ,bᵢ,cᵢ and two copies of the clause (aᵢ,bᵢ,cᵢ) plus one clause (aᵢ,bᵢ,cᵢ₊₁), with cyclic indexing. The duplicated clauses are distinct vertices, and every variable has three occurrences in distinct clauses. Subtracting the twisted equation from a local one makes every cᵢ equal to a single c. Free variables are the k values aᵢ and c; bᵢ=1−aᵢ−c uses only two of them. There are 2^k+1 Boolean witnesses: c=0 permits either value of each aᵢ, and c=1 forces all aᵢ=0. Ordering b variables before c and a yields these supports by ordinary elimination. Ordering all c variables first instead yields forms bᵢ= aₖ+bₖ−aᵢ for i<k, using three coordinates, but fixing the single free bₖ again leaves at most two per form. Thus both the nullity and elimination order have observable effects even on the same core.
 
 The [reproduction](parity/mod3_affine_boolean_quotient.py) compares independent Boolean enumeration on all 330 six-element regular controls and 360 additional sampled cubic systems. On the first set, 30 NO controls have consistent linear equations but are rejected by the Boolean filter without branching. On the additional set, 359 need no branch and one needs the single-coordinate branch under the chosen order. The connected ring is checked through nullity 65 under both orders. Two physical controls decode from the final sparse weights without pins (SAT at 174,162 columns, NO from the Boolean filter at 165,114). This combines elementary elimination and 2-SAT specifically on the recovered quotient; the algebraic hypothesis is not proved for the general hard subclass.
+
+## Lean coverage
+
+[TemplateOverlap](../lean/OpenNotebook/TemplateOverlap.lean) verifies
+the overlap check of [An induced-pattern test](#an-induced-pattern-test)
+in Lean 4, without `sorry` or new axioms. A template is a list of local
+selector paths. It occurs at \(a\) in a selector graph when the edges
+induced on its columns are exactly its translated path edges. The
+templates are the 16- and 22-column blocks of Note 12, the crossover
+\(X\) and the phase-zero end pin \(F\) of Note 11, and the pin \(P\) and
+the swap \(S\) of Note 10. `case_count` confirms the 301 cases: ordered
+pairs of templates of one group, starts \(0\) and \(s\) with overlapping
+intervals, omitting the same template at the same start.
+`all_conflict` checks by kernel evaluation that in every case the
+combined edges give a column three distinct neighbors or contain an
+edge that one induced test forbids. `conflict_sound` turns such a
+conflict into a contradiction, and `no_overlap` concludes: in a
+selector graph in which every column has at most two distinct
+neighbors, two occurrences of templates of one group with overlapping
+intervals are the same template at the same start. The same holds
+for the five patterns of the pinned decoder in
+[Optional numerical pins on matched core carries](#optional-numerical-pins-on-matched-core-carries):
+the pin and swap of Note 10, the crossing and the two straight pins of
+Note 11, a fifth group in `no_overlap`. `pinned_case_count` confirms
+the 630 cases of that checker, whose offsets \(k\) of the second pattern
+run over \(1-m\le k<n\); `no_overlap` covers them in either order.
+
+Not formalized: the decoding procedure, the round trips, the other
+parts of the pinned extensions and the later sections.

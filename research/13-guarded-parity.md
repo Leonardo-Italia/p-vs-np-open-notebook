@@ -5,7 +5,10 @@
 This note concerns the whole instance and its conditional counts.
 A separate review checked the source bijection, the interfaces between
 Notes 10–12, and the two representation arguments. None of these
-three theorems is verified in Lean.
+three theorems is verified in Lean. The parsimony of the
+[cubic source](#a-parsimonious-cubic-source-with-12c-clauses), from an
+AND/NOT circuit or a signed CNF with clauses of one to three literals,
+is; see [Lean coverage](#lean-coverage).
 
 ## Scalar parity and two representation questions
 
@@ -619,6 +622,184 @@ sums of several such Pfaffians, or unconditioned algorithms.
 One concrete next step is to test two marked edges per parameter.
 The two-by-two rank-one deduction is exactly where the proof
 would need an additional invariant.
+
+## Lean coverage
+
+[CubicSource](../lean/OpenNotebook/CubicSource.lean) verifies the
+steps *Occurrence copies* and *Five triples per original clause*. A
+source is a list of \(C\) positive exact-one triples in which repeated
+slots count with multiplicity. Its first triple is \(E(F,F,T)\) and
+\(T\) occurs nowhere else (`Source`). Position \(p=3j+k\) is slot
+\(k\) of triple \(j\). The cubic formula `cubic` has the copies
+\(x_p\), the variables \(a_p,b_p\), and \(z_j,w_j,t_j\) for
+\(1\le j\le C\), with \(t_0=x_\tau\). Its triples are those of the
+note, with \(p^+\) the next position of the same variable in
+increasing order, cyclically.
+
+`canon_sat` proves that the extension displayed in the note satisfies
+every triple. Conversely `sat_canon` proves that every solution is the
+extension of the values of the first copies: copies of a variable are
+equal along the cyclic successor (`cycle_const`), \(x_\tau=1\), all
+\(t_j=1\), all \(z_j=w_j=0\), and the auxiliaries take the displayed
+values. For a source on the variables \(0,\ldots,n-1\), all of which
+occur, `cubic_parsimonious` gives mutually inverse maps between the
+satisfying assignments of the source and of the cubic formula.
+The occurrence hypothesis matters. With just \(E(F,F,T)\), declaring
+one extra variable doubles the number of source assignments from one
+to two without changing the cubic formula. In the CNF translation,
+\(E(x,\bar x,F)\) accounts for every declared input, including those
+absent from the clauses.
+`length_cubic` counts \(12C\) triples, `cubic_vars` places all
+variables below \(12C\), and `cubic_distinct` proves that every triple
+has three distinct variables. [CubicDegree](../lean/OpenNotebook/CubicDegree.lean)
+proves *Degrees and size*: `cubic_degree` shows that every variable below
+\(12C\) occupies exactly three slots. Its proof counts each column of the
+construction; the successor is a permutation of the positions
+(`succ_inj`, `succ_surj`) fixing \(\tau\), so `second_copy` shows that the
+second equality triples hold every copy once except \(x_\tau\), whose
+place goes to \(t_C\). Thus the incidence graph is simple, bipartite and
+cubic on \(12C\) vertices per side.
+
+[CnfTriples](../lean/OpenNotebook/CnfTriples.lean) verifies the step
+*Positive triples*. A signed CNF on the inputs \(0,\ldots,n-1\) is a
+list of \(m\) clauses, each nonempty, with at most three literals on
+these inputs (`WellFormed`). The formula `positive` lists
+\(E(F,F,T)\), the triples \(E(x,\bar x,F)\) and, for each clause
+padded by repeating its last literal, the seven triples of the note on
+nine private variables; `length_positive` counts \(C=1+n+7m\)
+triples. `clause_forced` proves that in every solution the chosen
+\(u_i\) indicates the first true literal and every slack is forced,
+with \(F=0\), \(T=1\) (`sat_T`) and \(\bar x=1-x\). Hence
+`positive_parsimonious` gives mutually inverse maps between the models
+of the CNF and the solutions of the positive formula. By
+`positive_source` this formula is a source in the sense above, with
+\(T\) in a single slot, and all its variables occur. Composing the
+two bijections, `cnf_cubic_parsimonious` puts the models of the CNF in
+bijection with the solutions of a cubic formula of \(12(1+n+7m)\)
+triples in which every variable occupies exactly three slots
+(`cnf_cubic_degree`).
+
+[CircuitCnf](../lean/OpenNotebook/CircuitCnf.lean) verifies the
+passage from circuits. The circuits are those of Note 04, with AND and
+NOT gates reading earlier signals. `tseitin` constrains every gate
+output by the clauses of the note, requires the output by a unit
+clause and may pin the first inputs by unit clauses, which fixes the
+instance bits. `tseitin_parsimonious` proves that every gate bit is
+forced, so the models correspond one to one to the witnesses, the
+values of the free inputs with output one; there are at most
+\(3g+k+1\) clauses for \(g\) gates and \(k\) pinned bits
+(`tseitin_length`). `circuit_cubic_parsimonious` composes the three
+bijections, from the witnesses to the solutions of the cubic formula.
+`empty_clause` checks the replacement of an empty clause by two
+conflicting units on a fresh variable: both formulas have no models.
+
+[GuardedRows](../lean/OpenNotebook/GuardedRows.lean) verifies the
+local steps of *Start from the guarded equations*, with the parity row
+taken in its derived form \(d_i=1+a_i+d_{i-1}\). `guard_row` shows
+that the guards and this row hold exactly on the four rows
+\((a_i,c,b,d_i)\), with \(h_i=a_id_i\) and disjoint summands of
+\(d_i\). `physical_row` shows that the two physical equations have
+exactly these rows, with the unique carries \(x=d_i\) and
+\(e=a_ic\), and `top_row` gives the integer equation
+\(u+v+d_{q-1}=1\) at the top. Along the pairs
+\(1\le i<q\), `guarded_chain_iff` and `physical_chain_iff` prove
+that both systems have exactly one solution for given incoming
+selectors and \(s_0\), and `chain_correspondence` that they carry
+the same data. The reduction of the parity row to its derived form
+uses the adjacency of the cycle and is not formalized.
+
+[PinBlocks](../lean/OpenNotebook/PinBlocks.lean) verifies the finite
+identities of *A family on 12r+6 columns*. `tableB` and `tableH` give
+the complete nonempty mask lists of \(B\) and \(H\) for every input
+and output state. The \(2^{17}\) masks of \(H\) are not enumerated
+one by one: only the edge from \(2\) to \(15\) crosses the
+numerical gap between the columns \(6\) and \(7\), so `H_split`
+reduces the sum to a low half of \(2^6\) masks and a high half of
+\(2^{10}\) masks joined by one binary carry. `retained_B` and
+`retained_H` show that the retained labels are outgoing selector bits
+and read \(0101,1010\) on the two masks of each 00 row and
+\(0000\) on the mask 97. `closedB` shows that \(B\) closed alone has
+exactly the three witnesses 390, 1560 and 97, with bits \(01,10,00\)
+at the columns \(2,4\) (`closedB_pins`).
+[OddFibers](../lean/OpenNotebook/OddFibers.lean) verifies the
+elementary linear obstruction for a system \(Lx+My=b\) over
+\(\mathbb F_2\) with any number of hidden variables.
+`fiber_eq_kernel` shows that every nonempty fiber has the size of the
+solution set of \(My=0\), a power of two (`kernel_pow_two`).
+`feasible_affine` and `odd_affine` show that the feasible pins and the
+pins with odd fibers are closed under \(x_1+x_2+x_3\). Hence
+`three_point`: no such system has odd fibers exactly at
+\(01,10,00\). With `pinCount_B`, which counts the witnesses of
+\(B\) closed alone by their bits at the columns \(2,4\),
+`no_linear_B` excludes a linear description of \(B\).
+[TripleObstruction](../lean/OpenNotebook/TripleObstruction.lean)
+verifies the finite parts of Theorem 3. `accepted_count` counts the
+157 accepted inputs of the prescribed table, with 64 forbidden among
+the 220 triples (`forbidden_count`). `G_count` shows that
+\(G_{i,j}\) tests for at least \(j\) ones and `accept_eq` that
+the acceptance gate computes the table. `no_directions` proves the
+final count: directions at the centers that differ on every permitted
+triple cannot agree at some center of every forbidden triple, since
+each center covers at most four of the 64. The directions take values
+in an arbitrary type.
+[PfaffianTriples](../lean/OpenNotebook/PfaffianTriples.lean) derives
+these directions over every field of characteristic two, where the
+Pfaffian is the matching sum expanded without signs.
+`no_pfaffian_table` proves that no symmetric matrix \(K\) on the 24
+ports has principal Pfaffians equal to the table on the ports of every
+set of one, two or three pins. The matching sums ignore the diagonal
+entries of \(K\), so one may first set them to zero as in the main
+proof. Zero singleton values then give zero diagonal blocks.
+Zero pair values give blocks of determinant zero, which factor as
+\(K_{ij}=v_{ij}v_{ji}^{\mathsf T}\) (`factor2`), and `triple_formula`
+gives the triple value as the product of the three determinants at the
+centers. Permitted triples make every \(v_{ij}\) nonzero, and
+`det_zero_iff` turns vanishing determinants into equal projective
+directions, which contradicts `no_directions`. The passage from the
+claimed single Pfaffian to these principal Pfaffians, through the
+square-free coefficients, the reference set \(P\) and the
+path-exchange identity, and the instance with its twelve pins are not
+formalized.
+[PinFamily](../lean/OpenNotebook/PinFamily.lean) concatenates the
+translated paths of \(r-1\) copies of \(B\) and of \(H\) and closes
+the cycle on \(12r+6\) columns. `family_sum` and `chain` split its
+sum at every block boundary with a binary carry, so a selection meets
+\(T_N\) exactly when the blocks satisfy their local equations.
+`family_witnesses` shows that \(H\) forces the closing bit to zero
+and every boundary to 00, with the masks 390 or 1560 in every \(B\)
+and 24984 or 99864 in \(H\). `family_choice` and `choice_labels`
+give one independent binary choice per block, with retained labels
+\(0101\) or \(1010\), so the witnesses correspond to the \(2^r\)
+choices and \(f=(|0101\rangle+|1010\rangle)^{\otimes r}\).
+[PinSelection](../lean/OpenNotebook/PinSelection.lean) connects this
+description to arbitrary lists of edge bits. With \(m=r-1\),
+`famSel_surjective`, `famSel_length` and `famSel_eq_iff` give a unique
+decomposition on block indices \(0,\ldots,m\) of every list of length
+\(12m+18\). The theorem `flat_witness_iff` identifies each list of
+that length meeting the numerical target with exactly one function
+from \(\mathrm{Fin}(m+1)\) to bits. The theorem `flat_count` counts
+exactly \(2^{m+1}\) such lists, including the bit of the closing edge.
+`family_weights` proves that the cycle visits every column once and
+that its weights are distinct and smaller than \(T_N\).
+`family_union` proves that the columns alternate in parity along the
+cycle, so the parity coloring is proper on the simple union, and that
+the edges of the cycle between consecutive columns are exactly the
+designated pairs \((2i+1,2i+2)\) with \(2i+2\le N-2\). These form a
+matching that covers every column except \(0\) and \(N-1\).
+`family_pages` and `chords_not_common` prove that the nonshared
+numerical edges \((2i,2i+1)\) are chords of the cycle and that two
+chords on the same page \(i\bmod 2\) never interlace along it.
+`family_degree` proves that every column has at most three neighbors
+in the simple union, from `degree_le_three`: a column of a simple
+cycle with at most one successor and one predecessor, which is an end
+of the numerical path or shares a cycle edge with a numerical
+neighbor. The planar drawing obtained from the two pages, the rank
+bounds of Theorem 2 and the Pfaffian identities of Theorem 3 are not
+formalized.
+
+Not formalized: the unrolling of a polynomial-time predicate into a
+circuit, which needs a model of computation, the cited source steps of
+Valiant, the transfer to the promises, and Theorems 1–3.
 
 ## Reproduction and scope of the checks
 
