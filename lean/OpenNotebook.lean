@@ -98,6 +98,7 @@ import OpenNotebook.EulerInstance
 import OpenNotebook.GroupedInstance
 import OpenNotebook.SeparationInstance
 import OpenNotebook.TwoRunCertificates
+import OpenNotebook.TwoRunFamilies
 import Lean
 
 set_option autoImplicit false
@@ -1092,7 +1093,22 @@ run_cmd do
     ``OpenNotebook.TwoRunCertificates.monge_zero_cost,
     ``OpenNotebook.TwoRunCertificates.gadget_degrees,
     ``OpenNotebook.TwoRunCertificates.gadget_degrees_one,
-    ``OpenNotebook.TwoRunCertificates.gadget_table
+    ``OpenNotebook.TwoRunCertificates.gadget_table,
+    ``OpenNotebook.TwoRunFamilies.coll_internal,
+    ``OpenNotebook.TwoRunFamilies.coll_count,
+    ``OpenNotebook.TwoRunFamilies.coll_signatures,
+    ``OpenNotebook.TwoRunFamilies.coll_closes,
+    ``OpenNotebook.TwoRunFamilies.coll_band,
+    ``OpenNotebook.TwoRunFamilies.coll_collisions,
+    ``OpenNotebook.TwoRunFamilies.coll_solution,
+    ``OpenNotebook.TwoRunFamilies.anchorOrder_perm,
+    ``OpenNotebook.TwoRunFamilies.anchorWord_eq,
+    ``OpenNotebook.TwoRunFamilies.anchor_count,
+    ``OpenNotebook.TwoRunFamilies.anchor_solutions,
+    ``OpenNotebook.TwoRunFamilies.anchor_filters,
+    ``OpenNotebook.TwoRunFamilies.closes_of_selection,
+    ``OpenNotebook.TwoRunFamilies.switchCarries_inj,
+    ``OpenNotebook.TwoRunFamilies.internal_eq
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2084,3 +2100,18 @@ run_cmd do
 #print axioms OpenNotebook.TwoRunCertificates.gadget_degrees
 #print axioms OpenNotebook.TwoRunCertificates.gadget_degrees_one
 #print axioms OpenNotebook.TwoRunCertificates.gadget_table
+#print axioms OpenNotebook.TwoRunFamilies.coll_internal
+#print axioms OpenNotebook.TwoRunFamilies.coll_count
+#print axioms OpenNotebook.TwoRunFamilies.coll_signatures
+#print axioms OpenNotebook.TwoRunFamilies.coll_closes
+#print axioms OpenNotebook.TwoRunFamilies.coll_band
+#print axioms OpenNotebook.TwoRunFamilies.coll_collisions
+#print axioms OpenNotebook.TwoRunFamilies.coll_solution
+#print axioms OpenNotebook.TwoRunFamilies.anchorOrder_perm
+#print axioms OpenNotebook.TwoRunFamilies.anchorWord_eq
+#print axioms OpenNotebook.TwoRunFamilies.anchor_count
+#print axioms OpenNotebook.TwoRunFamilies.anchor_solutions
+#print axioms OpenNotebook.TwoRunFamilies.anchor_filters
+#print axioms OpenNotebook.TwoRunFamilies.closes_of_selection
+#print axioms OpenNotebook.TwoRunFamilies.switchCarries_inj
+#print axioms OpenNotebook.TwoRunFamilies.internal_eq

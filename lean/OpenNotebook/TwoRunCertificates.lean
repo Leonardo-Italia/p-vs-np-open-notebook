@@ -1,6 +1,7 @@
 import OpenNotebook.DegreeBalance
 import OpenNotebook.SwitchRelations
 import OpenNotebook.CarryProfiles
+import OpenNotebook.SeparationFamily
 
 set_option autoImplicit false
 set_option warningAsError true
@@ -139,9 +140,10 @@ theorem switch_count (D : List Nat) (hD : D ≠ []) :
 
 /-! ## Filters -/
 
-/-- The number `h` of selection edges internal to a run, the closing edge included. -/
+/-- The number `h` of selection edges internal to a run: pairs of consecutive vertices of the
+traversal, the closing edge included, in the same run. -/
 def internal (p : Nat) (order : List Nat) : Nat :=
-  ((order.zip (order.drop 1 ++ order.take 1)).filter (fun e => decide (e.1 < p) == decide (e.2 < p))).length
+  (RunTrees.pathEdges (order ++ order.take 1)).countP (fun e => decide (e.1 < p) == decide (e.2 < p))
 
 /-- The band and parity tests: `4 - h ≤ j + k ≤ 4 + h` and `j + k ≡ 4 + h (mod 2)`. -/
 def Band (h j k : Nat) : Prop := 4 ≤ j + k + h ∧ j + k ≤ 4 + h ∧ (j + k) % 2 = (4 + h) % 2
