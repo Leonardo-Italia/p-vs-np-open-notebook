@@ -104,6 +104,7 @@ import OpenNotebook.TwoRunHoles
 import OpenNotebook.ConsecutiveAnchors
 import OpenNotebook.ReturnExcursions
 import OpenNotebook.TwoRunThresholds
+import OpenNotebook.ThresholdGadgets
 import Lean
 
 set_option autoImplicit false
@@ -1161,7 +1162,21 @@ run_cmd do
     ``OpenNotebook.TwoRunThresholds.ps_gap,
     ``OpenNotebook.TwoRunThresholds.thr_gap,
     ``OpenNotebook.TwoRunThresholds.thr_cells,
-    ``OpenNotebook.TwoRunThresholds.thr_designated
+    ``OpenNotebook.TwoRunThresholds.thr_designated,
+    ``OpenNotebook.ThresholdGadgets.gadOrder_perm,
+    ``OpenNotebook.ThresholdGadgets.map_rank,
+    ``OpenNotebook.ThresholdGadgets.gadget_block,
+    ``OpenNotebook.ThresholdGadgets.gadWord_eq,
+    ``OpenNotebook.ThresholdGadgets.ps_gadget,
+    ``OpenNotebook.ThresholdGadgets.gad_segments,
+    ``OpenNotebook.ThresholdGadgets.gad_ps,
+    ``OpenNotebook.ThresholdGadgets.gad_count,
+    ``OpenNotebook.ThresholdGadgets.gad_signatures,
+    ``OpenNotebook.ThresholdGadgets.rowLen_iff,
+    ``OpenNotebook.ThresholdGadgets.gad_rows,
+    ``OpenNotebook.ThresholdGadgets.gad_total,
+    ``OpenNotebook.ThresholdGadgets.gad_solutions,
+    ``OpenNotebook.ThresholdGadgets.realize
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2216,3 +2231,17 @@ run_cmd do
 #print axioms OpenNotebook.TwoRunThresholds.thr_gap
 #print axioms OpenNotebook.TwoRunThresholds.thr_cells
 #print axioms OpenNotebook.TwoRunThresholds.thr_designated
+#print axioms OpenNotebook.ThresholdGadgets.gadOrder_perm
+#print axioms OpenNotebook.ThresholdGadgets.map_rank
+#print axioms OpenNotebook.ThresholdGadgets.gadget_block
+#print axioms OpenNotebook.ThresholdGadgets.gadWord_eq
+#print axioms OpenNotebook.ThresholdGadgets.ps_gadget
+#print axioms OpenNotebook.ThresholdGadgets.gad_segments
+#print axioms OpenNotebook.ThresholdGadgets.gad_ps
+#print axioms OpenNotebook.ThresholdGadgets.gad_count
+#print axioms OpenNotebook.ThresholdGadgets.gad_signatures
+#print axioms OpenNotebook.ThresholdGadgets.rowLen_iff
+#print axioms OpenNotebook.ThresholdGadgets.gad_rows
+#print axioms OpenNotebook.ThresholdGadgets.gad_total
+#print axioms OpenNotebook.ThresholdGadgets.gad_solutions
+#print axioms OpenNotebook.ThresholdGadgets.realize
