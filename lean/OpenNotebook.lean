@@ -86,6 +86,7 @@ import OpenNotebook.MatchingExchange
 import OpenNotebook.SignatureConstruction
 import OpenNotebook.ThreePaths
 import OpenNotebook.SlackPropagation
+import OpenNotebook.DeficiencyBound
 import Lean
 
 set_option autoImplicit false
@@ -979,7 +980,11 @@ run_cmd do
     ``OpenNotebook.SlackPropagation.slack_internal,
     ``OpenNotebook.SlackPropagation.slack_one_marked,
     ``OpenNotebook.SlackPropagation.slack_both_marked,
-    ``OpenNotebook.SlackPropagation.slack_move_mark
+    ``OpenNotebook.SlackPropagation.slack_move_mark,
+    ``OpenNotebook.DeficiencyBound.tot_cov_weighted,
+    ``OpenNotebook.DeficiencyBound.inside_matching,
+    ``OpenNotebook.DeficiencyBound.marks_bound,
+    ``OpenNotebook.DeficiencyBound.true_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1870,3 +1875,7 @@ run_cmd do
 #print axioms OpenNotebook.SlackPropagation.slack_one_marked
 #print axioms OpenNotebook.SlackPropagation.slack_both_marked
 #print axioms OpenNotebook.SlackPropagation.slack_move_mark
+#print axioms OpenNotebook.DeficiencyBound.tot_cov_weighted
+#print axioms OpenNotebook.DeficiencyBound.inside_matching
+#print axioms OpenNotebook.DeficiencyBound.marks_bound
+#print axioms OpenNotebook.DeficiencyBound.true_bound
