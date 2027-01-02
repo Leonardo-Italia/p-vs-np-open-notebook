@@ -91,6 +91,8 @@ import OpenNotebook.CapacityForms
 import OpenNotebook.SwitchRelations
 import OpenNotebook.ExactOneLayout
 import OpenNotebook.CarryPin
+import OpenNotebook.CarryProfiles
+import OpenNotebook.IdentityMatrix
 import Lean
 
 set_option autoImplicit false
@@ -1024,7 +1026,26 @@ run_cmd do
     ``OpenNotebook.CarryPin.spurious_boundaries,
     ``OpenNotebook.CarryPin.pinned_excludes,
     ``OpenNotebook.CarryPin.pin_zero,
-    ``OpenNotebook.CarryPin.pin_one
+    ``OpenNotebook.CarryPin.pin_one,
+    ``OpenNotebook.CarryProfiles.requiredAt_fun,
+    ``OpenNotebook.CarryProfiles.carryFeasible_fun,
+    ``OpenNotebook.IdentityMatrix.pair_degrees,
+    ``OpenNotebook.IdentityMatrix.types_accept,
+    ``OpenNotebook.IdentityMatrix.type_words,
+    ``OpenNotebook.IdentityMatrix.outputs,
+    ``OpenNotebook.IdentityMatrix.identity,
+    ``OpenNotebook.IdentityMatrix.identity_count,
+    ``OpenNotebook.IdentityMatrix.order_perm,
+    ``OpenNotebook.IdentityMatrix.profile_feasible,
+    ``OpenNotebook.IdentityMatrix.required_word,
+    ``OpenNotebook.IdentityMatrix.identity_count_sel,
+    ``OpenNotebook.IdentityMatrix.extends_iff,
+    ``OpenNotebook.IdentityMatrix.solutions,
+    ``OpenNotebook.IdentityMatrix.distinct_rows,
+    ``OpenNotebook.IdentityMatrix.label_bound_of,
+    ``OpenNotebook.IdentityMatrix.rect_bound_of,
+    ``OpenNotebook.IdentityMatrix.label_bound,
+    ``OpenNotebook.IdentityMatrix.rect_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1955,3 +1976,22 @@ run_cmd do
 #print axioms OpenNotebook.CarryPin.pinned_excludes
 #print axioms OpenNotebook.CarryPin.pin_zero
 #print axioms OpenNotebook.CarryPin.pin_one
+#print axioms OpenNotebook.CarryProfiles.requiredAt_fun
+#print axioms OpenNotebook.CarryProfiles.carryFeasible_fun
+#print axioms OpenNotebook.IdentityMatrix.pair_degrees
+#print axioms OpenNotebook.IdentityMatrix.types_accept
+#print axioms OpenNotebook.IdentityMatrix.type_words
+#print axioms OpenNotebook.IdentityMatrix.outputs
+#print axioms OpenNotebook.IdentityMatrix.identity
+#print axioms OpenNotebook.IdentityMatrix.identity_count
+#print axioms OpenNotebook.IdentityMatrix.order_perm
+#print axioms OpenNotebook.IdentityMatrix.profile_feasible
+#print axioms OpenNotebook.IdentityMatrix.required_word
+#print axioms OpenNotebook.IdentityMatrix.identity_count_sel
+#print axioms OpenNotebook.IdentityMatrix.extends_iff
+#print axioms OpenNotebook.IdentityMatrix.solutions
+#print axioms OpenNotebook.IdentityMatrix.distinct_rows
+#print axioms OpenNotebook.IdentityMatrix.label_bound_of
+#print axioms OpenNotebook.IdentityMatrix.rect_bound_of
+#print axioms OpenNotebook.IdentityMatrix.label_bound
+#print axioms OpenNotebook.IdentityMatrix.rect_bound
