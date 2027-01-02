@@ -83,6 +83,7 @@ import OpenNotebook.MatchingRun
 import OpenNotebook.ResidualExamples
 import OpenNotebook.SignatureBound
 import OpenNotebook.MatchingExchange
+import OpenNotebook.SignatureConstruction
 import Lean
 
 set_option autoImplicit false
@@ -952,7 +953,11 @@ run_cmd do
     ``OpenNotebook.MatchingExchange.feasible_parity,
     ``OpenNotebook.MatchingExchange.signature_exchange,
     ``OpenNotebook.MatchingExchange.exchange_comp,
-    ``OpenNotebook.MatchingExchange.matching_bound
+    ``OpenNotebook.MatchingExchange.matching_bound,
+    ``OpenNotebook.SignatureConstruction.graph_simple,
+    ``OpenNotebook.SignatureConstruction.sig_iff,
+    ``OpenNotebook.SignatureConstruction.exact_union,
+    ``OpenNotebook.SignatureConstruction.exactly_L
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1819,3 +1824,7 @@ run_cmd do
 #print axioms OpenNotebook.MatchingExchange.signature_exchange
 #print axioms OpenNotebook.MatchingExchange.exchange_comp
 #print axioms OpenNotebook.MatchingExchange.matching_bound
+#print axioms OpenNotebook.SignatureConstruction.graph_simple
+#print axioms OpenNotebook.SignatureConstruction.sig_iff
+#print axioms OpenNotebook.SignatureConstruction.exact_union
+#print axioms OpenNotebook.SignatureConstruction.exactly_L
