@@ -94,6 +94,7 @@ import OpenNotebook.CarryPin
 import OpenNotebook.CarryProfiles
 import OpenNotebook.IdentityMatrix
 import OpenNotebook.SmallSharpCut
+import OpenNotebook.EulerInstance
 import Lean
 
 set_option autoImplicit false
@@ -1060,7 +1061,10 @@ run_cmd do
     ``OpenNotebook.SmallSharpCut.common_pairs,
     ``OpenNotebook.SmallSharpCut.bipartite,
     ``OpenNotebook.SmallSharpCut.subcubic,
-    ``OpenNotebook.SmallSharpCut.pages
+    ``OpenNotebook.SmallSharpCut.pages,
+    ``OpenNotebook.EulerInstance.walk_cut,
+    ``OpenNotebook.EulerInstance.mem_euler,
+    ``OpenNotebook.EulerInstance.pathEdges_append
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2024,3 +2028,6 @@ run_cmd do
 #print axioms OpenNotebook.SmallSharpCut.bipartite
 #print axioms OpenNotebook.SmallSharpCut.subcubic
 #print axioms OpenNotebook.SmallSharpCut.pages
+#print axioms OpenNotebook.EulerInstance.walk_cut
+#print axioms OpenNotebook.EulerInstance.mem_euler
+#print axioms OpenNotebook.EulerInstance.pathEdges_append
