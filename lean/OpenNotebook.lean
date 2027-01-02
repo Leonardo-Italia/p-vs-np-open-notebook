@@ -102,6 +102,7 @@ import OpenNotebook.TwoRunCertificates
 import OpenNotebook.TwoRunFamilies
 import OpenNotebook.TwoRunHoles
 import OpenNotebook.ConsecutiveAnchors
+import OpenNotebook.ReturnExcursions
 import Lean
 
 set_option autoImplicit false
@@ -1135,7 +1136,24 @@ run_cmd do
     ``OpenNotebook.ConsecutiveAnchors.single_anchor,
     ``OpenNotebook.ConsecutiveAnchors.no_anchor,
     ``OpenNotebook.ConsecutiveAnchors.exists_word,
-    ``OpenNotebook.ConsecutiveAnchors.anchor_subsets
+    ``OpenNotebook.ConsecutiveAnchors.anchor_subsets,
+    ``OpenNotebook.ReturnExcursions.excOrder_perm,
+    ``OpenNotebook.ReturnExcursions.excWord_eq,
+    ``OpenNotebook.ReturnExcursions.exc_ps,
+    ``OpenNotebook.ReturnExcursions.exc_count,
+    ``OpenNotebook.ReturnExcursions.exc_total,
+    ``OpenNotebook.ReturnExcursions.exc_pattern,
+    ``OpenNotebook.ReturnExcursions.altSum_excOrder,
+    ``OpenNotebook.ReturnExcursions.exc_split,
+    ``OpenNotebook.ReturnExcursions.sigA_low,
+    ``OpenNotebook.ReturnExcursions.sigB_low,
+    ``OpenNotebook.ReturnExcursions.sigA_tail,
+    ``OpenNotebook.ReturnExcursions.sigB_tail,
+    ``OpenNotebook.ReturnExcursions.exc_signatures,
+    ``OpenNotebook.ReturnExcursions.exc_filters,
+    ``OpenNotebook.ReturnExcursions.count_le_one,
+    ``OpenNotebook.ReturnExcursions.inClass_iff,
+    ``OpenNotebook.ReturnExcursions.class_gap
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2166,3 +2184,20 @@ run_cmd do
 #print axioms OpenNotebook.ConsecutiveAnchors.no_anchor
 #print axioms OpenNotebook.ConsecutiveAnchors.exists_word
 #print axioms OpenNotebook.ConsecutiveAnchors.anchor_subsets
+#print axioms OpenNotebook.ReturnExcursions.excOrder_perm
+#print axioms OpenNotebook.ReturnExcursions.excWord_eq
+#print axioms OpenNotebook.ReturnExcursions.exc_ps
+#print axioms OpenNotebook.ReturnExcursions.exc_count
+#print axioms OpenNotebook.ReturnExcursions.exc_total
+#print axioms OpenNotebook.ReturnExcursions.exc_pattern
+#print axioms OpenNotebook.ReturnExcursions.altSum_excOrder
+#print axioms OpenNotebook.ReturnExcursions.exc_split
+#print axioms OpenNotebook.ReturnExcursions.sigA_low
+#print axioms OpenNotebook.ReturnExcursions.sigB_low
+#print axioms OpenNotebook.ReturnExcursions.sigA_tail
+#print axioms OpenNotebook.ReturnExcursions.sigB_tail
+#print axioms OpenNotebook.ReturnExcursions.exc_signatures
+#print axioms OpenNotebook.ReturnExcursions.exc_filters
+#print axioms OpenNotebook.ReturnExcursions.count_le_one
+#print axioms OpenNotebook.ReturnExcursions.inClass_iff
+#print axioms OpenNotebook.ReturnExcursions.class_gap
