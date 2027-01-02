@@ -82,6 +82,7 @@ import OpenNotebook.NormalizationRecovery
 import OpenNotebook.MatchingRun
 import OpenNotebook.ResidualExamples
 import OpenNotebook.SignatureBound
+import OpenNotebook.MatchingExchange
 import Lean
 
 set_option autoImplicit false
@@ -945,7 +946,13 @@ run_cmd do
     ``OpenNotebook.SignatureBound.no_two,
     ``OpenNotebook.SignatureBound.one_switch,
     ``OpenNotebook.SignatureBound.witness_valid,
-    ``OpenNotebook.SignatureBound.union_bound
+    ``OpenNotebook.SignatureBound.union_bound,
+    ``OpenNotebook.MatchingExchange.exchange,
+    ``OpenNotebook.MatchingExchange.pm_card,
+    ``OpenNotebook.MatchingExchange.feasible_parity,
+    ``OpenNotebook.MatchingExchange.signature_exchange,
+    ``OpenNotebook.MatchingExchange.exchange_comp,
+    ``OpenNotebook.MatchingExchange.matching_bound
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1806,3 +1813,9 @@ run_cmd do
 #print axioms OpenNotebook.SignatureBound.one_switch
 #print axioms OpenNotebook.SignatureBound.witness_valid
 #print axioms OpenNotebook.SignatureBound.union_bound
+#print axioms OpenNotebook.MatchingExchange.exchange
+#print axioms OpenNotebook.MatchingExchange.pm_card
+#print axioms OpenNotebook.MatchingExchange.feasible_parity
+#print axioms OpenNotebook.MatchingExchange.signature_exchange
+#print axioms OpenNotebook.MatchingExchange.exchange_comp
+#print axioms OpenNotebook.MatchingExchange.matching_bound
