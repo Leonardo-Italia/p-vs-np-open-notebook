@@ -87,6 +87,7 @@ import OpenNotebook.SignatureConstruction
 import OpenNotebook.ThreePaths
 import OpenNotebook.SlackPropagation
 import OpenNotebook.DeficiencyBound
+import OpenNotebook.CapacityForms
 import Lean
 
 set_option autoImplicit false
@@ -984,7 +985,10 @@ run_cmd do
     ``OpenNotebook.DeficiencyBound.tot_cov_weighted,
     ``OpenNotebook.DeficiencyBound.inside_matching,
     ``OpenNotebook.DeficiencyBound.marks_bound,
-    ``OpenNotebook.DeficiencyBound.true_bound
+    ``OpenNotebook.DeficiencyBound.true_bound,
+    ``OpenNotebook.CapacityForms.rational_form,
+    ``OpenNotebook.CapacityForms.floor_form,
+    ``OpenNotebook.CapacityForms.padded_floor_form
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1879,3 +1883,6 @@ run_cmd do
 #print axioms OpenNotebook.DeficiencyBound.inside_matching
 #print axioms OpenNotebook.DeficiencyBound.marks_bound
 #print axioms OpenNotebook.DeficiencyBound.true_bound
+#print axioms OpenNotebook.CapacityForms.rational_form
+#print axioms OpenNotebook.CapacityForms.floor_form
+#print axioms OpenNotebook.CapacityForms.padded_floor_form
