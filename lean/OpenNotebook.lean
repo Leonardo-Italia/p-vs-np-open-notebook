@@ -105,6 +105,7 @@ import OpenNotebook.ConsecutiveAnchors
 import OpenNotebook.ReturnExcursions
 import OpenNotebook.TwoRunThresholds
 import OpenNotebook.ThresholdGadgets
+import OpenNotebook.BalancedSignatures
 import Lean
 
 set_option autoImplicit false
@@ -1176,7 +1177,13 @@ run_cmd do
     ``OpenNotebook.ThresholdGadgets.gad_rows,
     ``OpenNotebook.ThresholdGadgets.gad_total,
     ``OpenNotebook.ThresholdGadgets.gad_solutions,
-    ``OpenNotebook.ThresholdGadgets.realize
+    ``OpenNotebook.ThresholdGadgets.realize,
+    ``OpenNotebook.BalancedSignatures.balOrder_perm,
+    ``OpenNotebook.BalancedSignatures.altSum_balOrder,
+    ``OpenNotebook.BalancedSignatures.bal_signatures,
+    ``OpenNotebook.BalancedSignatures.bal_internal,
+    ``OpenNotebook.BalancedSignatures.bal_twice,
+    ``OpenNotebook.BalancedSignatures.bal_closure
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2245,3 +2252,9 @@ run_cmd do
 #print axioms OpenNotebook.ThresholdGadgets.gad_total
 #print axioms OpenNotebook.ThresholdGadgets.gad_solutions
 #print axioms OpenNotebook.ThresholdGadgets.realize
+#print axioms OpenNotebook.BalancedSignatures.balOrder_perm
+#print axioms OpenNotebook.BalancedSignatures.altSum_balOrder
+#print axioms OpenNotebook.BalancedSignatures.bal_signatures
+#print axioms OpenNotebook.BalancedSignatures.bal_internal
+#print axioms OpenNotebook.BalancedSignatures.bal_twice
+#print axioms OpenNotebook.BalancedSignatures.bal_closure
