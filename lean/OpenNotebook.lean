@@ -106,6 +106,7 @@ import OpenNotebook.ReturnExcursions
 import OpenNotebook.TwoRunThresholds
 import OpenNotebook.ThresholdGadgets
 import OpenNotebook.BalancedSignatures
+import OpenNotebook.FourRectangles
 import Lean
 
 set_option autoImplicit false
@@ -1183,7 +1184,17 @@ run_cmd do
     ``OpenNotebook.BalancedSignatures.bal_signatures,
     ``OpenNotebook.BalancedSignatures.bal_internal,
     ``OpenNotebook.BalancedSignatures.bal_twice,
-    ``OpenNotebook.BalancedSignatures.bal_closure
+    ``OpenNotebook.BalancedSignatures.bal_closure,
+    ``OpenNotebook.FourRectangles.fourOrder_perm,
+    ``OpenNotebook.FourRectangles.fourWord_eq,
+    ``OpenNotebook.FourRectangles.four_ps,
+    ``OpenNotebook.FourRectangles.four_count,
+    ``OpenNotebook.FourRectangles.four_total,
+    ``OpenNotebook.FourRectangles.four_solutions,
+    ``OpenNotebook.FourRectangles.four_signatures,
+    ``OpenNotebook.FourRectangles.four_no_pin,
+    ``OpenNotebook.FourRectangles.four_width,
+    ``OpenNotebook.FourRectangles.four_segments
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2258,3 +2269,13 @@ run_cmd do
 #print axioms OpenNotebook.BalancedSignatures.bal_internal
 #print axioms OpenNotebook.BalancedSignatures.bal_twice
 #print axioms OpenNotebook.BalancedSignatures.bal_closure
+#print axioms OpenNotebook.FourRectangles.fourOrder_perm
+#print axioms OpenNotebook.FourRectangles.fourWord_eq
+#print axioms OpenNotebook.FourRectangles.four_ps
+#print axioms OpenNotebook.FourRectangles.four_count
+#print axioms OpenNotebook.FourRectangles.four_total
+#print axioms OpenNotebook.FourRectangles.four_solutions
+#print axioms OpenNotebook.FourRectangles.four_signatures
+#print axioms OpenNotebook.FourRectangles.four_no_pin
+#print axioms OpenNotebook.FourRectangles.four_width
+#print axioms OpenNotebook.FourRectangles.four_segments
