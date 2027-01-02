@@ -84,6 +84,7 @@ import OpenNotebook.ResidualExamples
 import OpenNotebook.SignatureBound
 import OpenNotebook.MatchingExchange
 import OpenNotebook.SignatureConstruction
+import OpenNotebook.ThreePaths
 import Lean
 
 set_option autoImplicit false
@@ -957,7 +958,15 @@ run_cmd do
     ``OpenNotebook.SignatureConstruction.graph_simple,
     ``OpenNotebook.SignatureConstruction.sig_iff,
     ``OpenNotebook.SignatureConstruction.exact_union,
-    ``OpenNotebook.SignatureConstruction.exactly_L
+    ``OpenNotebook.SignatureConstruction.exactly_L,
+    ``OpenNotebook.ThreePaths.unmarked_independent,
+    ``OpenNotebook.ThreePaths.prefix_law,
+    ``OpenNotebook.ThreePaths.exactly_one_mark,
+    ``OpenNotebook.ThreePaths.path_iff,
+    ``OpenNotebook.ThreePaths.unique_matching,
+    ``OpenNotebook.ThreePaths.complementary,
+    ``OpenNotebook.ThreePaths.not_forced,
+    ``OpenNotebook.ThreePaths.shared_marks
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1828,3 +1837,11 @@ run_cmd do
 #print axioms OpenNotebook.SignatureConstruction.sig_iff
 #print axioms OpenNotebook.SignatureConstruction.exact_union
 #print axioms OpenNotebook.SignatureConstruction.exactly_L
+#print axioms OpenNotebook.ThreePaths.unmarked_independent
+#print axioms OpenNotebook.ThreePaths.prefix_law
+#print axioms OpenNotebook.ThreePaths.exactly_one_mark
+#print axioms OpenNotebook.ThreePaths.path_iff
+#print axioms OpenNotebook.ThreePaths.unique_matching
+#print axioms OpenNotebook.ThreePaths.complementary
+#print axioms OpenNotebook.ThreePaths.not_forced
+#print axioms OpenNotebook.ThreePaths.shared_marks
