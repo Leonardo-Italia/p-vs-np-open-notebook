@@ -98,5 +98,41 @@ theorem carryFeasible_fun (n : Nat) (t c : Nat → Bool)
       rw [List.getD_cons_succ, getD_map_range (n + 1) c n (by omega)]
       exact hlast (by omega)
 
+/-! ## A selection from its degrees and closing bit -/
+
+/-- The outgoing bits around a cycle from the bit `e` entering the first column, by
+`xᵢ = dᵢ - xᵢ₋₁`. -/
+def propagate : List Nat → Nat → List Bool
+  | [], _ => []
+  | d :: rest, e => decide (d - e = 1) :: propagate rest (d - e)
+
+/-- A selection is recovered from its degrees and its closing bit. -/
+theorem propagate_cycle (init : List Bool) (z : Bool) :
+    propagate (cycleDegrees (init ++ [z])) z.toNat = init ++ [z] := by
+  unfold cycleDegrees
+  rw [List.map_append, List.map_cons, List.map_nil, cyclicPrev_concat]
+  have general : ∀ (xs : List Bool) (e : Nat),
+      propagate (List.zipWith (· + ·) (e :: xs.map Bool.toNat) (xs.map Bool.toNat ++ [z.toNat])) e =
+        xs ++ [z] := by
+    intro xs
+    induction xs with
+    | nil =>
+      intro e
+      cases z <;> simp [propagate]
+    | cons x xs ih =>
+      intro e
+      simp only [List.map_cons, List.cons_append, List.zipWith_cons_cons, propagate,
+        Nat.add_sub_cancel_left]
+      rw [ih x.toNat]
+      cases x <;> rfl
+  exact general init z.toNat
+
+theorem eq_propagate (sel : List Bool) (hne : sel ≠ []) :
+    sel = propagate (cycleDegrees sel) (sel.getLast hne).toNat := by
+  have e := List.dropLast_concat_getLast hne
+  have h := propagate_cycle sel.dropLast (sel.getLast hne)
+  rw [e] at h
+  exact h.symm
+
 end CarryProfiles
 end OpenNotebook

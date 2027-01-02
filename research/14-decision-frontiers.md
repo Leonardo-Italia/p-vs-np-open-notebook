@@ -627,11 +627,28 @@ following parts in Lean 4, without `sorry` or new axioms.
   `residue_counts_pairs` proves the counts \((4^k+2)/3\) for \(z=0\) and
   \((4^k-1)/3\) for \(z=1\), which sum to \(M_k\).
 
+* For the [smallest interior example](#a-smallest-interior-example),
+  [SmallSharpCut](../lean/OpenNotebook/SmallSharpCut.lean) builds the
+  instance with \(N=18\), \(A=(2,4)\) and \(B=(3,5,1,8,7,6)\) in the
+  carry model of [Note 02](02-counting-and-parameters.md#lean-coverage).
+  `cut_edges` identifies the two selector wires crossing the cut after
+  \(j=5\) pairs. `viable_iff` proves that, in cycle order starting up
+  \(A\) with the carry last, the viable words are exactly
+  \(100,010,001\), and `solution_total` that there are five solutions.
+  `weights_distinct`, `weights_below`, `common_pairs`, `bipartite`,
+  `subcubic` and `pages` check the promises at this size: distinct
+  weights below the target, common edges exactly the pairs, the parity
+  coloring, at most three neighbors, and the numerical chords on two
+  pages without same-page interlacing. The proof enumerates the admissible
+  carry vectors and recovers each selection from its degrees and closing
+  bit (`CarryProfiles.eq_propagate`).
+
 Not formalized: in part 2 of Theorem 3, the closing of the registers
 by caps, filters and swap insertions, the numerical placement and the
 forced zero carries, the width \(144k+84\), planarity, connectedness
 and the separating curve; the test sides of part 3, with the lifting
-through the compilers; the example at \(N=18\); and the later sections.
+through the compilers; the minimality of the example at \(N=18\); and
+the later sections.
 
 ## Reproduction and scope of the evidence
 

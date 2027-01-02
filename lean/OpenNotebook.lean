@@ -93,6 +93,7 @@ import OpenNotebook.ExactOneLayout
 import OpenNotebook.CarryPin
 import OpenNotebook.CarryProfiles
 import OpenNotebook.IdentityMatrix
+import OpenNotebook.SmallSharpCut
 import Lean
 
 set_option autoImplicit false
@@ -1045,7 +1046,21 @@ run_cmd do
     ``OpenNotebook.IdentityMatrix.label_bound_of,
     ``OpenNotebook.IdentityMatrix.rect_bound_of,
     ``OpenNotebook.IdentityMatrix.label_bound,
-    ``OpenNotebook.IdentityMatrix.rect_bound
+    ``OpenNotebook.IdentityMatrix.rect_bound,
+    ``OpenNotebook.CarryProfiles.propagate_cycle,
+    ``OpenNotebook.CarryProfiles.eq_propagate,
+    ``OpenNotebook.SmallSharpCut.order_eq,
+    ``OpenNotebook.SmallSharpCut.target_eq,
+    ``OpenNotebook.SmallSharpCut.cut_edges,
+    ``OpenNotebook.SmallSharpCut.viable_iff,
+    ``OpenNotebook.SmallSharpCut.viable_solutions,
+    ``OpenNotebook.SmallSharpCut.solution_total,
+    ``OpenNotebook.SmallSharpCut.weights_distinct,
+    ``OpenNotebook.SmallSharpCut.weights_below,
+    ``OpenNotebook.SmallSharpCut.common_pairs,
+    ``OpenNotebook.SmallSharpCut.bipartite,
+    ``OpenNotebook.SmallSharpCut.subcubic,
+    ``OpenNotebook.SmallSharpCut.pages
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1995,3 +2010,17 @@ run_cmd do
 #print axioms OpenNotebook.IdentityMatrix.rect_bound_of
 #print axioms OpenNotebook.IdentityMatrix.label_bound
 #print axioms OpenNotebook.IdentityMatrix.rect_bound
+#print axioms OpenNotebook.CarryProfiles.propagate_cycle
+#print axioms OpenNotebook.CarryProfiles.eq_propagate
+#print axioms OpenNotebook.SmallSharpCut.order_eq
+#print axioms OpenNotebook.SmallSharpCut.target_eq
+#print axioms OpenNotebook.SmallSharpCut.cut_edges
+#print axioms OpenNotebook.SmallSharpCut.viable_iff
+#print axioms OpenNotebook.SmallSharpCut.viable_solutions
+#print axioms OpenNotebook.SmallSharpCut.solution_total
+#print axioms OpenNotebook.SmallSharpCut.weights_distinct
+#print axioms OpenNotebook.SmallSharpCut.weights_below
+#print axioms OpenNotebook.SmallSharpCut.common_pairs
+#print axioms OpenNotebook.SmallSharpCut.bipartite
+#print axioms OpenNotebook.SmallSharpCut.subcubic
+#print axioms OpenNotebook.SmallSharpCut.pages
