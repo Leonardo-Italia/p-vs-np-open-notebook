@@ -85,6 +85,7 @@ import OpenNotebook.SignatureBound
 import OpenNotebook.MatchingExchange
 import OpenNotebook.SignatureConstruction
 import OpenNotebook.ThreePaths
+import OpenNotebook.SlackPropagation
 import Lean
 
 set_option autoImplicit false
@@ -966,7 +967,19 @@ run_cmd do
     ``OpenNotebook.ThreePaths.unique_matching,
     ``OpenNotebook.ThreePaths.complementary,
     ``OpenNotebook.ThreePaths.not_forced,
-    ``OpenNotebook.ThreePaths.shared_marks
+    ``OpenNotebook.ThreePaths.shared_marks,
+    ``OpenNotebook.SlackPropagation.nu_exists,
+    ``OpenNotebook.SlackPropagation.nu_erase_le,
+    ``OpenNotebook.SlackPropagation.nu_erase,
+    ``OpenNotebook.SlackPropagation.nu_pair,
+    ``OpenNotebook.SlackPropagation.nu_insert,
+    ``OpenNotebook.SlackPropagation.internal_edge,
+    ``OpenNotebook.SlackPropagation.one_marked,
+    ``OpenNotebook.SlackPropagation.move_mark,
+    ``OpenNotebook.SlackPropagation.slack_internal,
+    ``OpenNotebook.SlackPropagation.slack_one_marked,
+    ``OpenNotebook.SlackPropagation.slack_both_marked,
+    ``OpenNotebook.SlackPropagation.slack_move_mark
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1845,3 +1858,15 @@ run_cmd do
 #print axioms OpenNotebook.ThreePaths.complementary
 #print axioms OpenNotebook.ThreePaths.not_forced
 #print axioms OpenNotebook.ThreePaths.shared_marks
+#print axioms OpenNotebook.SlackPropagation.nu_exists
+#print axioms OpenNotebook.SlackPropagation.nu_erase_le
+#print axioms OpenNotebook.SlackPropagation.nu_erase
+#print axioms OpenNotebook.SlackPropagation.nu_pair
+#print axioms OpenNotebook.SlackPropagation.nu_insert
+#print axioms OpenNotebook.SlackPropagation.internal_edge
+#print axioms OpenNotebook.SlackPropagation.one_marked
+#print axioms OpenNotebook.SlackPropagation.move_mark
+#print axioms OpenNotebook.SlackPropagation.slack_internal
+#print axioms OpenNotebook.SlackPropagation.slack_one_marked
+#print axioms OpenNotebook.SlackPropagation.slack_both_marked
+#print axioms OpenNotebook.SlackPropagation.slack_move_mark
