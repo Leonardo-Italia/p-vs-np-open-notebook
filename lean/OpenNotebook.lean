@@ -88,6 +88,9 @@ import OpenNotebook.ThreePaths
 import OpenNotebook.SlackPropagation
 import OpenNotebook.DeficiencyBound
 import OpenNotebook.CapacityForms
+import OpenNotebook.SwitchRelations
+import OpenNotebook.ExactOneLayout
+import OpenNotebook.CarryPin
 import Lean
 
 set_option autoImplicit false
@@ -988,7 +991,40 @@ run_cmd do
     ``OpenNotebook.DeficiencyBound.true_bound,
     ``OpenNotebook.CapacityForms.rational_form,
     ``OpenNotebook.CapacityForms.floor_form,
-    ``OpenNotebook.CapacityForms.padded_floor_form
+    ``OpenNotebook.CapacityForms.padded_floor_form,
+    ``OpenNotebook.SwitchRelations.required_word,
+    ``OpenNotebook.SwitchRelations.count_eq,
+    ``OpenNotebook.SwitchRelations.exact_one,
+    ``OpenNotebook.SwitchRelations.witness_233,
+    ``OpenNotebook.SwitchRelations.witness_211,
+    ``OpenNotebook.SwitchRelations.witness_431,
+    ``OpenNotebook.SwitchRelations.integer_closure,
+    ``OpenNotebook.SwitchRelations.intClosed_of_selection,
+    ``OpenNotebook.SwitchRelations.not_pairwise,
+    ``OpenNotebook.SwitchRelations.splice_count,
+    ``OpenNotebook.SwitchRelations.splice_total,
+    ``OpenNotebook.SwitchRelations.splice_equated,
+    ``OpenNotebook.SwitchRelations.share_first,
+    ``OpenNotebook.SwitchRelations.share_second,
+    ``OpenNotebook.SwitchRelations.share_third,
+    ``OpenNotebook.ExactOneLayout.segment_outputs,
+    ``OpenNotebook.ExactOneLayout.segment_iff,
+    ``OpenNotebook.ExactOneLayout.acceptance,
+    ``OpenNotebook.ExactOneLayout.guard_iff,
+    ``OpenNotebook.ExactOneLayout.anchored_iff,
+    ``OpenNotebook.ExactOneLayout.anchored_count,
+    ``OpenNotebook.ExactOneLayout.layout_iff,
+    ``OpenNotebook.ExactOneLayout.layout_count_le,
+    ``OpenNotebook.ExactOneLayout.encode_iff,
+    ``OpenNotebook.ExactOneLayout.encode_decode,
+    ``OpenNotebook.ExactOneLayout.layout_length,
+    ``OpenNotebook.CarryPin.cyclic_triples,
+    ``OpenNotebook.CarryPin.spurious_solution,
+    ``OpenNotebook.CarryPin.spurious_carries,
+    ``OpenNotebook.CarryPin.spurious_boundaries,
+    ``OpenNotebook.CarryPin.pinned_excludes,
+    ``OpenNotebook.CarryPin.pin_zero,
+    ``OpenNotebook.CarryPin.pin_one
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -1886,3 +1922,36 @@ run_cmd do
 #print axioms OpenNotebook.CapacityForms.rational_form
 #print axioms OpenNotebook.CapacityForms.floor_form
 #print axioms OpenNotebook.CapacityForms.padded_floor_form
+#print axioms OpenNotebook.SwitchRelations.required_word
+#print axioms OpenNotebook.SwitchRelations.count_eq
+#print axioms OpenNotebook.SwitchRelations.exact_one
+#print axioms OpenNotebook.SwitchRelations.witness_233
+#print axioms OpenNotebook.SwitchRelations.witness_211
+#print axioms OpenNotebook.SwitchRelations.witness_431
+#print axioms OpenNotebook.SwitchRelations.integer_closure
+#print axioms OpenNotebook.SwitchRelations.intClosed_of_selection
+#print axioms OpenNotebook.SwitchRelations.not_pairwise
+#print axioms OpenNotebook.SwitchRelations.splice_count
+#print axioms OpenNotebook.SwitchRelations.splice_total
+#print axioms OpenNotebook.SwitchRelations.splice_equated
+#print axioms OpenNotebook.SwitchRelations.share_first
+#print axioms OpenNotebook.SwitchRelations.share_second
+#print axioms OpenNotebook.SwitchRelations.share_third
+#print axioms OpenNotebook.ExactOneLayout.segment_outputs
+#print axioms OpenNotebook.ExactOneLayout.segment_iff
+#print axioms OpenNotebook.ExactOneLayout.acceptance
+#print axioms OpenNotebook.ExactOneLayout.guard_iff
+#print axioms OpenNotebook.ExactOneLayout.anchored_iff
+#print axioms OpenNotebook.ExactOneLayout.anchored_count
+#print axioms OpenNotebook.ExactOneLayout.layout_iff
+#print axioms OpenNotebook.ExactOneLayout.layout_count_le
+#print axioms OpenNotebook.ExactOneLayout.encode_iff
+#print axioms OpenNotebook.ExactOneLayout.encode_decode
+#print axioms OpenNotebook.ExactOneLayout.layout_length
+#print axioms OpenNotebook.CarryPin.cyclic_triples
+#print axioms OpenNotebook.CarryPin.spurious_solution
+#print axioms OpenNotebook.CarryPin.spurious_carries
+#print axioms OpenNotebook.CarryPin.spurious_boundaries
+#print axioms OpenNotebook.CarryPin.pinned_excludes
+#print axioms OpenNotebook.CarryPin.pin_zero
+#print axioms OpenNotebook.CarryPin.pin_one
