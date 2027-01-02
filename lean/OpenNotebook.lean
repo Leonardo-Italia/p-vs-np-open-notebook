@@ -103,6 +103,7 @@ import OpenNotebook.TwoRunFamilies
 import OpenNotebook.TwoRunHoles
 import OpenNotebook.ConsecutiveAnchors
 import OpenNotebook.ReturnExcursions
+import OpenNotebook.TwoRunThresholds
 import Lean
 
 set_option autoImplicit false
@@ -1153,7 +1154,14 @@ run_cmd do
     ``OpenNotebook.ReturnExcursions.exc_filters,
     ``OpenNotebook.ReturnExcursions.count_le_one,
     ``OpenNotebook.ReturnExcursions.inClass_iff,
-    ``OpenNotebook.ReturnExcursions.class_gap
+    ``OpenNotebook.ReturnExcursions.class_gap,
+    ``OpenNotebook.TwoRunThresholds.thrOrder_perm,
+    ``OpenNotebook.TwoRunThresholds.thr_arc,
+    ``OpenNotebook.TwoRunThresholds.thrWord_eq,
+    ``OpenNotebook.TwoRunThresholds.ps_gap,
+    ``OpenNotebook.TwoRunThresholds.thr_gap,
+    ``OpenNotebook.TwoRunThresholds.thr_cells,
+    ``OpenNotebook.TwoRunThresholds.thr_designated
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2201,3 +2209,10 @@ run_cmd do
 #print axioms OpenNotebook.ReturnExcursions.count_le_one
 #print axioms OpenNotebook.ReturnExcursions.inClass_iff
 #print axioms OpenNotebook.ReturnExcursions.class_gap
+#print axioms OpenNotebook.TwoRunThresholds.thrOrder_perm
+#print axioms OpenNotebook.TwoRunThresholds.thr_arc
+#print axioms OpenNotebook.TwoRunThresholds.thrWord_eq
+#print axioms OpenNotebook.TwoRunThresholds.ps_gap
+#print axioms OpenNotebook.TwoRunThresholds.thr_gap
+#print axioms OpenNotebook.TwoRunThresholds.thr_cells
+#print axioms OpenNotebook.TwoRunThresholds.thr_designated
