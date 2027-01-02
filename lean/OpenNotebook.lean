@@ -100,6 +100,7 @@ import OpenNotebook.GroupedInstance
 import OpenNotebook.SeparationInstance
 import OpenNotebook.TwoRunCertificates
 import OpenNotebook.TwoRunFamilies
+import OpenNotebook.TwoRunHoles
 import Lean
 
 set_option autoImplicit false
@@ -1116,7 +1117,18 @@ run_cmd do
     ``OpenNotebook.TwoRunFamilies.anchor_filters,
     ``OpenNotebook.TwoRunFamilies.closes_of_selection,
     ``OpenNotebook.TwoRunFamilies.switchCarries_inj,
-    ``OpenNotebook.TwoRunFamilies.internal_eq
+    ``OpenNotebook.TwoRunFamilies.internal_eq,
+    ``OpenNotebook.TwoRunHoles.rowOrder_perm,
+    ``OpenNotebook.TwoRunHoles.rowWord_eq,
+    ``OpenNotebook.TwoRunHoles.active_table,
+    ``OpenNotebook.TwoRunHoles.row_ps,
+    ``OpenNotebook.TwoRunHoles.row_count,
+    ``OpenNotebook.TwoRunHoles.row_count_k,
+    ``OpenNotebook.TwoRunHoles.row_subset,
+    ``OpenNotebook.TwoRunHoles.row_total,
+    ``OpenNotebook.TwoRunHoles.row_filters,
+    ``OpenNotebook.TwoRunHoles.row_intervals,
+    ``OpenNotebook.TwoRunHoles.row_solutions
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2130,3 +2142,14 @@ run_cmd do
 #print axioms OpenNotebook.TwoRunFamilies.closes_of_selection
 #print axioms OpenNotebook.TwoRunFamilies.switchCarries_inj
 #print axioms OpenNotebook.TwoRunFamilies.internal_eq
+#print axioms OpenNotebook.TwoRunHoles.rowOrder_perm
+#print axioms OpenNotebook.TwoRunHoles.rowWord_eq
+#print axioms OpenNotebook.TwoRunHoles.active_table
+#print axioms OpenNotebook.TwoRunHoles.row_ps
+#print axioms OpenNotebook.TwoRunHoles.row_count
+#print axioms OpenNotebook.TwoRunHoles.row_count_k
+#print axioms OpenNotebook.TwoRunHoles.row_subset
+#print axioms OpenNotebook.TwoRunHoles.row_total
+#print axioms OpenNotebook.TwoRunHoles.row_filters
+#print axioms OpenNotebook.TwoRunHoles.row_intervals
+#print axioms OpenNotebook.TwoRunHoles.row_solutions
