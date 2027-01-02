@@ -644,6 +644,11 @@ equal along the cyclic successor (`cycle_const`), \(x_\tau=1\), all
 values. For a source on the variables \(0,\ldots,n-1\), all of which
 occur, `cubic_parsimonious` gives mutually inverse maps between the
 satisfying assignments of the source and of the cubic formula.
+The occurrence hypothesis matters. With just \(E(F,F,T)\), declaring
+one extra variable doubles the number of source assignments from one
+to two without changing the cubic formula. In the CNF translation,
+\(E(x,\bar x,F)\) accounts for every declared input, including those
+absent from the clauses.
 `length_cubic` counts \(12C\) triples, `cubic_vars` places all
 variables below \(12C\), and `cubic_distinct` proves that every triple
 has three distinct variables. [CubicDegree](../lean/OpenNotebook/CubicDegree.lean)
@@ -742,8 +747,10 @@ these directions over every field of characteristic two, where the
 Pfaffian is the matching sum expanded without signs.
 `no_pfaffian_table` proves that no symmetric matrix \(K\) on the 24
 ports has principal Pfaffians equal to the table on the ports of every
-set of one, two or three pins. Zero singletons give zero diagonal
-blocks, zero pairs give blocks of determinant zero, which factor as
+set of one, two or three pins. The matching sums ignore the diagonal
+entries of \(K\), so one may first set them to zero as in the main
+proof. Zero singleton values then give zero diagonal blocks.
+Zero pair values give blocks of determinant zero, which factor as
 \(K_{ij}=v_{ij}v_{ji}^{\mathsf T}\) (`factor2`), and `triple_formula`
 gives the triple value as the product of the three determinants at the
 centers. Permitted triples make every \(v_{ij}\) nonzero, and
@@ -764,6 +771,14 @@ and 24984 or 99864 in \(H\). `family_choice` and `choice_labels`
 give one independent binary choice per block, with retained labels
 \(0101\) or \(1010\), so the witnesses correspond to the \(2^r\)
 choices and \(f=(|0101\rangle+|1010\rangle)^{\otimes r}\).
+[PinSelection](../lean/OpenNotebook/PinSelection.lean) connects this
+description to arbitrary lists of edge bits. With \(m=r-1\),
+`famSel_surjective`, `famSel_length` and `famSel_eq_iff` give a unique
+decomposition on block indices \(0,\ldots,m\) of every list of length
+\(12m+18\). The theorem `flat_witness_iff` identifies each list of
+that length meeting the numerical target with exactly one function
+from \(\mathrm{Fin}(m+1)\) to bits. The theorem `flat_count` counts
+exactly \(2^{m+1}\) such lists, including the bit of the closing edge.
 `family_weights` proves that the cycle visits every column once and
 that its weights are distinct and smaller than \(T_N\).
 `family_union` proves that the columns alternate in parity along the
