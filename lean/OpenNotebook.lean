@@ -101,6 +101,7 @@ import OpenNotebook.SeparationInstance
 import OpenNotebook.TwoRunCertificates
 import OpenNotebook.TwoRunFamilies
 import OpenNotebook.TwoRunHoles
+import OpenNotebook.ConsecutiveAnchors
 import Lean
 
 set_option autoImplicit false
@@ -1128,7 +1129,13 @@ run_cmd do
     ``OpenNotebook.TwoRunHoles.row_total,
     ``OpenNotebook.TwoRunHoles.row_filters,
     ``OpenNotebook.TwoRunHoles.row_intervals,
-    ``OpenNotebook.TwoRunHoles.row_solutions
+    ``OpenNotebook.TwoRunHoles.row_solutions,
+    ``OpenNotebook.ConsecutiveAnchors.ps_word,
+    ``OpenNotebook.ConsecutiveAnchors.anchor_lemma,
+    ``OpenNotebook.ConsecutiveAnchors.single_anchor,
+    ``OpenNotebook.ConsecutiveAnchors.no_anchor,
+    ``OpenNotebook.ConsecutiveAnchors.exists_word,
+    ``OpenNotebook.ConsecutiveAnchors.anchor_subsets
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2153,3 +2160,9 @@ run_cmd do
 #print axioms OpenNotebook.TwoRunHoles.row_filters
 #print axioms OpenNotebook.TwoRunHoles.row_intervals
 #print axioms OpenNotebook.TwoRunHoles.row_solutions
+#print axioms OpenNotebook.ConsecutiveAnchors.ps_word
+#print axioms OpenNotebook.ConsecutiveAnchors.anchor_lemma
+#print axioms OpenNotebook.ConsecutiveAnchors.single_anchor
+#print axioms OpenNotebook.ConsecutiveAnchors.no_anchor
+#print axioms OpenNotebook.ConsecutiveAnchors.exists_word
+#print axioms OpenNotebook.ConsecutiveAnchors.anchor_subsets
