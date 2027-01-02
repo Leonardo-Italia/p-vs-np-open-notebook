@@ -95,6 +95,8 @@ import OpenNotebook.CarryProfiles
 import OpenNotebook.IdentityMatrix
 import OpenNotebook.SmallSharpCut
 import OpenNotebook.EulerInstance
+import OpenNotebook.GroupedInstance
+import OpenNotebook.SeparationInstance
 import Lean
 
 set_option autoImplicit false
@@ -1064,7 +1066,19 @@ run_cmd do
     ``OpenNotebook.SmallSharpCut.pages,
     ``OpenNotebook.EulerInstance.walk_cut,
     ``OpenNotebook.EulerInstance.mem_euler,
-    ``OpenNotebook.EulerInstance.pathEdges_append
+    ``OpenNotebook.EulerInstance.pathEdges_append,
+    ``OpenNotebook.GroupedInstance.order_perm,
+    ``OpenNotebook.GroupedInstance.runOf_col,
+    ``OpenNotebook.GroupedInstance.runGraph_cut,
+    ``OpenNotebook.GroupedInstance.dup_solution,
+    ``OpenNotebook.GroupedInstance.cycleDegrees_pairSel,
+    ``OpenNotebook.SeparationInstance.euler_sub,
+    ``OpenNotebook.SeparationInstance.length_euler,
+    ``OpenNotebook.SeparationInstance.departures_quotient,
+    ``OpenNotebook.SeparationInstance.visits_quotient,
+    ``OpenNotebook.SeparationInstance.quotient_widths,
+    ``OpenNotebook.SeparationInstance.visits_solution,
+    ``OpenNotebook.SeparationInstance.height_nine
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2031,3 +2045,15 @@ run_cmd do
 #print axioms OpenNotebook.EulerInstance.walk_cut
 #print axioms OpenNotebook.EulerInstance.mem_euler
 #print axioms OpenNotebook.EulerInstance.pathEdges_append
+#print axioms OpenNotebook.GroupedInstance.order_perm
+#print axioms OpenNotebook.GroupedInstance.runOf_col
+#print axioms OpenNotebook.GroupedInstance.runGraph_cut
+#print axioms OpenNotebook.GroupedInstance.dup_solution
+#print axioms OpenNotebook.GroupedInstance.cycleDegrees_pairSel
+#print axioms OpenNotebook.SeparationInstance.euler_sub
+#print axioms OpenNotebook.SeparationInstance.length_euler
+#print axioms OpenNotebook.SeparationInstance.departures_quotient
+#print axioms OpenNotebook.SeparationInstance.visits_quotient
+#print axioms OpenNotebook.SeparationInstance.quotient_widths
+#print axioms OpenNotebook.SeparationInstance.visits_solution
+#print axioms OpenNotebook.SeparationInstance.height_nine
