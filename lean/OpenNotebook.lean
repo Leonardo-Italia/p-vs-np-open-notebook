@@ -97,6 +97,7 @@ import OpenNotebook.SmallSharpCut
 import OpenNotebook.EulerInstance
 import OpenNotebook.GroupedInstance
 import OpenNotebook.SeparationInstance
+import OpenNotebook.TwoRunCertificates
 import Lean
 
 set_option autoImplicit false
@@ -1078,7 +1079,20 @@ run_cmd do
     ``OpenNotebook.SeparationInstance.visits_quotient,
     ``OpenNotebook.SeparationInstance.quotient_widths,
     ``OpenNotebook.SeparationInstance.visits_solution,
-    ``OpenNotebook.SeparationInstance.height_nine
+    ``OpenNotebook.SeparationInstance.height_nine,
+    ``OpenNotebook.TwoRunCertificates.switch_feasible,
+    ``OpenNotebook.TwoRunCertificates.switch_required,
+    ``OpenNotebook.TwoRunCertificates.switch_solution,
+    ``OpenNotebook.TwoRunCertificates.hole_filters,
+    ``OpenNotebook.TwoRunCertificates.hole_seeds,
+    ``OpenNotebook.TwoRunCertificates.hole_not_interval,
+    ``OpenNotebook.TwoRunCertificates.cost_mixed,
+    ``OpenNotebook.TwoRunCertificates.monge_table,
+    ``OpenNotebook.TwoRunCertificates.monge_minors,
+    ``OpenNotebook.TwoRunCertificates.monge_zero_cost,
+    ``OpenNotebook.TwoRunCertificates.gadget_degrees,
+    ``OpenNotebook.TwoRunCertificates.gadget_degrees_one,
+    ``OpenNotebook.TwoRunCertificates.gadget_table
   ]
   for theoremName in theorems do
     let dependencies ← Lean.collectAxioms theoremName
@@ -2057,3 +2071,16 @@ run_cmd do
 #print axioms OpenNotebook.SeparationInstance.quotient_widths
 #print axioms OpenNotebook.SeparationInstance.visits_solution
 #print axioms OpenNotebook.SeparationInstance.height_nine
+#print axioms OpenNotebook.TwoRunCertificates.switch_feasible
+#print axioms OpenNotebook.TwoRunCertificates.switch_required
+#print axioms OpenNotebook.TwoRunCertificates.switch_solution
+#print axioms OpenNotebook.TwoRunCertificates.hole_filters
+#print axioms OpenNotebook.TwoRunCertificates.hole_seeds
+#print axioms OpenNotebook.TwoRunCertificates.hole_not_interval
+#print axioms OpenNotebook.TwoRunCertificates.cost_mixed
+#print axioms OpenNotebook.TwoRunCertificates.monge_table
+#print axioms OpenNotebook.TwoRunCertificates.monge_minors
+#print axioms OpenNotebook.TwoRunCertificates.monge_zero_cost
+#print axioms OpenNotebook.TwoRunCertificates.gadget_degrees
+#print axioms OpenNotebook.TwoRunCertificates.gadget_degrees_one
+#print axioms OpenNotebook.TwoRunCertificates.gadget_table
