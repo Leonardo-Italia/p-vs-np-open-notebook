@@ -69,6 +69,7 @@ import OpenNotebook.PinBlocks
 import OpenNotebook.OddFibers
 import OpenNotebook.TripleObstruction
 import OpenNotebook.PinFamily
+import OpenNotebook.PinSelection
 import OpenNotebook.CutResidues
 import OpenNotebook.TemplateOverlap
 import OpenNotebook.PfaffianTriples
@@ -482,6 +483,7 @@ run_cmd do
     ``OpenNotebook.Instances.two_constrained,
     ``OpenNotebook.Instances.two_degree,
     ``OpenNotebook.Instances.swap_twoCount,
+    ``OpenNotebook.Instances.swap_perm,
     ``OpenNotebook.Instances.swapChain_count,
     ``OpenNotebook.Instances.top_carry_free,
     ``OpenNotebook.Instances.note10_swap_top,
@@ -717,6 +719,12 @@ run_cmd do
     ``OpenNotebook.PinFamily.family_witnesses,
     ``OpenNotebook.PinFamily.family_choice,
     ``OpenNotebook.PinFamily.choice_labels,
+    ``OpenNotebook.PinFamily.famSel_surjective,
+    ``OpenNotebook.PinFamily.famSel_length,
+    ``OpenNotebook.PinFamily.famSel_eq_iff,
+    ``OpenNotebook.PinFamily.flatChoice_injective,
+    ``OpenNotebook.PinFamily.flat_witness_iff,
+    ``OpenNotebook.PinFamily.flat_count,
     ``OpenNotebook.PinFamily.famOrder_perm,
     ``OpenNotebook.PinFamily.length_famOrder,
     ``OpenNotebook.PinFamily.pathWeightsTo_shift,
@@ -1342,6 +1350,7 @@ run_cmd do
 #print axioms OpenNotebook.Instances.two_constrained
 #print axioms OpenNotebook.Instances.two_degree
 #print axioms OpenNotebook.Instances.swap_twoCount
+#print axioms OpenNotebook.Instances.swap_perm
 #print axioms OpenNotebook.Instances.swapChain_count
 #print axioms OpenNotebook.Instances.top_carry_free
 #print axioms OpenNotebook.Instances.note10_swap_top
@@ -1577,6 +1586,12 @@ run_cmd do
 #print axioms OpenNotebook.PinFamily.family_witnesses
 #print axioms OpenNotebook.PinFamily.family_choice
 #print axioms OpenNotebook.PinFamily.choice_labels
+#print axioms OpenNotebook.PinFamily.famSel_surjective
+#print axioms OpenNotebook.PinFamily.famSel_length
+#print axioms OpenNotebook.PinFamily.famSel_eq_iff
+#print axioms OpenNotebook.PinFamily.flatChoice_injective
+#print axioms OpenNotebook.PinFamily.flat_witness_iff
+#print axioms OpenNotebook.PinFamily.flat_count
 #print axioms OpenNotebook.PinFamily.famOrder_perm
 #print axioms OpenNotebook.PinFamily.length_famOrder
 #print axioms OpenNotebook.PinFamily.pathWeightsTo_shift
