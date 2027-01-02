@@ -1033,6 +1033,9 @@ run_cmd do
     ``OpenNotebook.ExactOneLayout.segment_outputs,
     ``OpenNotebook.ExactOneLayout.segment_iff,
     ``OpenNotebook.ExactOneLayout.acceptance,
+    ``OpenNotebook.ExactOneLayout.segment_unique,
+    ``OpenNotebook.ExactOneLayout.guard_early_edges,
+    ``OpenNotebook.ExactOneLayout.guard_late_edges,
     ``OpenNotebook.ExactOneLayout.guard_iff,
     ``OpenNotebook.ExactOneLayout.anchored_iff,
     ``OpenNotebook.ExactOneLayout.anchored_count,
@@ -2117,6 +2120,9 @@ run_cmd do
 #print axioms OpenNotebook.ExactOneLayout.segment_outputs
 #print axioms OpenNotebook.ExactOneLayout.segment_iff
 #print axioms OpenNotebook.ExactOneLayout.acceptance
+#print axioms OpenNotebook.ExactOneLayout.segment_unique
+#print axioms OpenNotebook.ExactOneLayout.guard_early_edges
+#print axioms OpenNotebook.ExactOneLayout.guard_late_edges
 #print axioms OpenNotebook.ExactOneLayout.guard_iff
 #print axioms OpenNotebook.ExactOneLayout.anchored_iff
 #print axioms OpenNotebook.ExactOneLayout.anchored_count

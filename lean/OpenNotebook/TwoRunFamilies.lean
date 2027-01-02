@@ -337,7 +337,7 @@ theorem countP_parity (r : Nat) : ∀ n, ((List.range' 1 (2 * n)).countP (fun k 
     all_goals omega
 
 /-- **Quadratic collisions.** Precisely the `L²/2` pairs of equal parity pass closure and the band,
-and exactly one of them has a selection. -/
+and exactly one of them has a selection for positive even `L`. At `L = 0` the grid is empty. -/
 theorem coll_collisions (L : Nat) (hL : L % 2 = 0) :
     (cells L).countP (fun c => decide (Band (2 * L - 2) c.1 c.2 ∧ Closes (collWord L c.1 c.2))) =
       L * L / 2 ∧

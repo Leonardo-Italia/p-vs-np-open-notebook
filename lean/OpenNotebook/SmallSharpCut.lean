@@ -88,7 +88,27 @@ def candidates : List (List Bool × List Bool) :=
 def good (p : List Bool × List Bool) : Bool :=
   !decide (cycleDegrees p.1 = order.map (requiredAt bits p.2)) || decide (word p.1 p.2 ∈ words)
 
-theorem candidates_good : candidates.all good = true := by decide +kernel
+-- Check the original list in contiguous batches to bound the memory used by each kernel reduction.
+private theorem joinAll (l : List (List Bool × List Bool)) (k : Nat)
+    (a : (l.take k).all good = true) (b : (l.drop k).all good = true) :
+    l.all good = true := by
+  have h := List.all_append (xs := l.take k) (ys := l.drop k) (f := good)
+  rw [List.take_append_drop, a, b] at h
+  exact h
+
+private theorem blockAll0 : (candidates.take 2200).all good = true := by decide +kernel
+
+private theorem blockAll1 : ((candidates.drop 2200).take 2200).all good = true := by decide +kernel
+
+private theorem blockAll2 : (((candidates.drop 2200).drop 2200).take 2200).all good = true := by decide +kernel
+
+private theorem blockAll3 : (((candidates.drop 2200).drop 2200).drop 2200).all good = true := by decide +kernel
+
+theorem candidates_good : candidates.all good = true := by
+  refine joinAll _ 2200 blockAll0 ?_
+  refine joinAll _ 2200 blockAll1 ?_
+  refine joinAll _ 2200 blockAll2 ?_
+  exact blockAll3
 
 theorem candidates_words : ∀ p ∈ candidates,
     cycleDegrees p.1 = order.map (requiredAt bits p.2) → word p.1 p.2 ∈ words := by
@@ -159,6 +179,21 @@ theorem viable_solutions (sel : List Bool) (hlen : sel.length = 18) :
       ∃ carries, CarryFeasible bits false carries ∧ cycleDegrees sel = order.map (requiredAt bits carries) :=
   cycleSolution_iff order bits order_perm sel (by rw [hlen, order_eq]; rfl)
 
+private def counts : List Nat :=
+  (carryVectors bits false).map (fun c => cycleCount (order.map (requiredAt bits c)))
+
+private theorem splitCounts (l : List Nat) (k : Nat) :
+    l.sum = (l.take k).sum + (l.drop k).sum := by
+  rw [← List.sum_append, List.take_append_drop]
+
+private theorem blockSum0 : (counts.take 1100).sum = 3 := by decide +kernel
+
+private theorem blockSum1 : ((counts.drop 1100).take 1100).sum = 1 := by decide +kernel
+
+private theorem blockSum2 : (((counts.drop 1100).drop 1100).take 1100).sum = 0 := by decide +kernel
+
+private theorem blockSum3 : (((counts.drop 1100).drop 1100).drop 1100).sum = 1 := by decide +kernel
+
 /-- The instance has five solutions. -/
 theorem solution_total :
     (allBoolLists 18).countP (fun sel => decide (cycleSum order sel = binaryValue bits)) = 5 := by
@@ -166,7 +201,11 @@ theorem solution_total :
   have hl : order.length = 18 := by rw [order_eq]; rfl
   rw [hl] at h
   rw [h]
-  decide +kernel
+  change counts.sum = 5
+  rw [splitCounts counts 1100, blockSum0]
+  rw [splitCounts (counts.drop 1100) 1100, blockSum1]
+  rw [splitCounts ((counts.drop 1100).drop 1100) 1100, blockSum2]
+  rw [blockSum3]
 
 /-! ## The promises at this size -/
 

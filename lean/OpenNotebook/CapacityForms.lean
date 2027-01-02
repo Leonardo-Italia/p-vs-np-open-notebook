@@ -8,12 +8,12 @@ set_option warningAsError true
 
 The Note 02 section *Witness capacity of a few-run replacement* states the bound
 `2^m ≤ 2(1 + N/r)^r` equivalently as `N ≥ r(2^{(m-1)/r} - 1)`. The library has no real numbers;
-`witness_capacity` proves the integer form `r^r 2^m ≤ 2(r + N)^r`. This module derives the real
-form for every rational lower approximation of `2^{(m-1)/r}`.
+`witness_capacity` proves the integer form `r^r 2^m ≤ 2(r + N)^r`. For `m,r ≥ 1` this module proves an integer
+inequality for each rational lower approximation of `2^{(m-1)/r}`.
 
-* `rational_form`: if `(a/c)^r ≤ 2^{m-1}`, that is `a^r ≤ 2^{m-1} c^r`, then `r·a/c ≤ r + N`,
-  that is `r a ≤ c (r + N)`. Since `2^{(m-1)/r}` is the supremum of such fractions `a/c`, this is
-  the real form `r·2^{(m-1)/r} ≤ r + N`.
+* `rational_form`: for `c > 0`, if `(a/c)^r ≤ 2^{m-1}`, that is `a^r ≤ 2^{m-1} c^r`, then `r·a/c ≤ r + N`,
+  that is `r a ≤ c (r + N)`. Taking the supremum over these fractions gives the real form
+  `r·2^{(m-1)/r} ≤ r + N`. This last step is in prose.
 * `floor_form`: with `q = ⌊(m-1)/r⌋` this gives `N ≥ r(2^q - 1)`.
 * `padded_floor_form`: the floor form for the padded instances of `few_run_capacity`.
 -/

@@ -12,8 +12,8 @@ Infrastructure for constructions that make one bit column for every entry of a c
 order of a list `P` of labels, and give successive groups alternating target bits. The selection
 cycle visits the columns in the order of `D`.
 
-* `order_perm`: the selection order is a permutation of the `|D|` columns, so it is a single simple
-  cycle.
+* `order_perm`: the selection order is a permutation of the `|D|` columns. Closing the order
+  gives a simple cycle if `|D| ≥ 3`.
 * `runOf_col`: when every label occurs, the target runs are exactly the groups: the run of the
   column of an entry is the position of its label in `P`.
 * `runGraph_cut`: the run graph of the instance (the selection wires between the runs of
@@ -525,7 +525,7 @@ theorem length_dup {α : Type} : ∀ D : List α, (dup D).length = 2 * D.length
   | [] => rfl
   | v :: D => by simp only [dup, List.length_cons, length_dup D]; omega
 
-/-- The selection order is one simple cycle through all the columns. -/
+/-- The order visits each column once. For at least three columns its closure is a simple cycle. -/
 theorem order_cycle (P D : List V) (hP : P.Nodup) (hD : ∀ x ∈ D, x ∈ P) :
     (order P D).Perm (List.range (bits P D).length) := by
   rw [length_bits, size_eq P D hP hD]

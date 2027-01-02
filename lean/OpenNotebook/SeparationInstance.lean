@@ -263,8 +263,9 @@ theorem quotient_widths (h q : Nat) (D : List (List Bool)) (hQ : IsSepQuotient h
 /-! ## The satisfiable instance -/
 
 /-- **The satisfiable instance.** With two consecutive columns for every departure, the
-selection order is one simple cycle through all the columns, and selecting the internal edge of
-every two-column visit in a one run, and no other edge, hits the target with carries zero. -/
+selection order visits each column once. Its closure is a simple cycle when there are at
+least three columns. Selecting exactly the internal edges of two-column visits in one runs
+hits the target with carries zero. -/
 theorem visits_solution (q h : Nat) :
     (order (subVerts [] h) (dup (euler q [] h))).Perm
         (List.range (bits (subVerts [] h) (dup (euler q [] h))).length) ∧
